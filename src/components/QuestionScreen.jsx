@@ -1,4 +1,4 @@
-function QuestionScreen({ question, onAnswer }) {
+function QuestionScreen({ question, onAnswer, hasAnswered = false }) {
   return (
     <div>
       <h2>{question.text}</h2>
@@ -7,6 +7,7 @@ function QuestionScreen({ question, onAnswer }) {
         <button
           key={answer.id}
           onClick={() => onAnswer(answer.id)}
+          disabled={hasAnswered}
         >
           {answer.text}
         </button>

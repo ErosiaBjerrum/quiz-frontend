@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
 
-function StartScreen({ onStart, error }) {
+function StartScreen({ onStart, onCreateRoom, onJoinRoom, error }) {
   const [username, setUsername] = useState("");
   const [numberOfQuestions, setNumberOfQuestions] = useState(5);
   const [difficulty, setDifficulty] = useState("");
   const [categories, setCategories] = useState([]);
   const [categoryId, setCategoryId] = useState("");
+  const [roomCode, setRoomCode] = useState("");
+  
 
   useEffect(() => {
     fetch("https://quizapi.bybjerrum.dk/categories")
@@ -77,6 +79,40 @@ function handleSubmit(event) {
 
       {error && <p style={{ color: "salmon" }}>{error}</p>}
       <button type="submit">Start quiz</button>
+
+      <button
+        type="button"
+        onClick={() =>
+          onCreateRoom({
+            username,
+            numberOfQuestions,
+            difficulty: difficulty || null,
+            categoryId: categoryId ? Number(categoryId) : null,
+          })
+        }
+      >
+        Opret multiplayer
+      </button>
+
+
+      <hr />
+
+      <label htmlFor="room-code">Rumkode</label>
+      <input
+        id="room-code"
+        value={roomCode}
+        onChange={(e) => setRoomCode(e.target.value)}
+      />
+
+      <button
+        type="button"
+        disabled={!username.trim() || !roomCode.trim()}
+        onClick={() => onJoinRoom(username, roomCode)}
+      >
+        Deltag i multiplayer
+      </button>
+
+
     </form>
   );
 }

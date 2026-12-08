@@ -1,13 +1,22 @@
 import { useState, useEffect } from "react";
 
-function StartScreen({ onStart, onCreateRoom, onJoinRoom, error }) {
+function StartScreen({
+  onStart,
+  onCreateRoom,
+  onJoinRoom,
+  onShowRegister,
+  onShowLogin,
+  onVerifyToken,
+  onLogout,
+  user,
+  error,
+}) {
   const [username, setUsername] = useState("");
   const [numberOfQuestions, setNumberOfQuestions] = useState(5);
   const [difficulty, setDifficulty] = useState("");
   const [categories, setCategories] = useState([]);
   const [categoryId, setCategoryId] = useState("");
   const [roomCode, setRoomCode] = useState("");
-  
 
   useEffect(() => {
     fetch("https://quizapi.bybjerrum.dk/categories")
@@ -16,20 +25,26 @@ function StartScreen({ onStart, onCreateRoom, onJoinRoom, error }) {
       .catch(console.error);
   }, []);
 
-function handleSubmit(event) {
-  event.preventDefault();
+  function handleSubmit(event) {
+    event.preventDefault();
 
-  onStart({
-    username,
-    numberOfQuestions,
-    difficulty: difficulty || null,
-    categoryId: categoryId ? Number(categoryId) : null,
-  });
-}
+    onStart({
+      username,
+      numberOfQuestions,
+      difficulty: difficulty || null,
+      categoryId: categoryId ? Number(categoryId) : null,
+    });
+  }
 
   return (
     <form onSubmit={handleSubmit}>
       <h2>Start en quiz</h2>
+
+      {user ? (
+        <p>Logget på som: {user.username}</p>
+      ) : (
+        <p>Du spiller som gæst</p>
+      )}
 
       <label htmlFor="username">Dit navn</label>
       <input
@@ -94,7 +109,6 @@ function handleSubmit(event) {
         Opret multiplayer
       </button>
 
-
       <hr />
 
       <label htmlFor="room-code">Rumkode</label>
@@ -112,7 +126,25 @@ function handleSubmit(event) {
         Deltag i multiplayer
       </button>
 
+      <button type="button" onClick={onShowRegister}>
+        Opret bruger
+      </button>
 
+      <button type="button" onClick={onShowLogin}>
+        Log på
+      </button>
+
+      {user && (
+        <button type="button" onClick={onVerifyToken}>
+          Test JWT
+        </button>
+      )}
+
+      {user && (
+        <button type="button" onClick={onLogout}>
+          Log af
+        </button>
+      )}
     </form>
   );
 }

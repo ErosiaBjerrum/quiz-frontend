@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import QuestionScreen from "./QuestionScreen";
 import { API_URL, WS_URL } from "../backendConfig";
+import screen from "./Screen.module.css";
 
 function LobbyScreen({ room }) {
   const [participants, setParticipants] = useState([]);
@@ -79,39 +80,44 @@ function LobbyScreen({ room }) {
 
   if (finished) {
     return (
-      <div>
+      <main>
         <h2>Quiz afsluttet!</h2>
         <h3>Endelig pointstilling</h3>
 
-        {Object.entries(scoreboard)
-          .sort((a, b) => b[1] - a[1])
-          .map(([name, score], index) => (
-            <p key={name}>
-              {index + 1}. {name}: {score} point
-            </p>
-          ))}
-      </div>
+        <ol className={screen.leaderboard}>
+          {Object.entries(scoreboard)
+            .sort((a, b) => b[1] - a[1])
+            .map(([name, score]) => (
+              <li key={name}>
+                <span>{name}</span> <strong>{score} point</strong>
+              </li>
+            ))}
+        </ol>
+      </main>
     );
   }
 
   if (correctAnswer !== null) {
     return (
-      <div>
+      <main>
         <h2>Runden er afsluttet</h2>
-        <p>Korrekt svar: {correctAnswer}</p>
+        <p className={screen.answerNotice}>Korrekt svar: <strong>{correctAnswer}</strong></p>
 
         <h3>Pointstilling</h3>
 
-        {Object.entries(scoreboard).map(([name, score]) => (
-          <p key={name}>
-            {name}: {score} point
-          </p>
-        ))}
+        <dl className={screen.stats}>
+          {Object.entries(scoreboard).map(([name, score]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{score} point</dd>
+            </div>
+          ))}
+        </dl>
 
         {room.isHost && (
           <button onClick={nextMultiplayerQuestion}>Næste spørgsmål</button>
         )}
-      </div>
+      </main>
     );
   }
 
@@ -126,22 +132,24 @@ function LobbyScreen({ room }) {
   }
 
   return (
-    <div>
+    <main>
       <h2>Multiplayer-lobby</h2>
 
-      <p>Rumkode: {room.roomCode}</p>
-      <p>Session ID: {room.sessionId}</p>
+      <p className={screen.roomCode}>Rumkode <strong>{room.roomCode}</strong></p>
+      <p className={screen.session}>Session ID: {room.sessionId}</p>
 
       <h3>Deltagere ({participants.length})</h3>
 
-      {participants.map((participant, index) => (
-        <p key={index}>{participant}</p>
-      ))}
+      <ul className={screen.players}>
+        {participants.map((participant, index) => (
+          <li key={index}>{participant}</li>
+        ))}
+      </ul>
 
       {room.isHost && (
         <button onClick={startMultiplayerQuiz}>Start quiz</button>
       )}
-    </div>
+    </main>
   );
 }
 

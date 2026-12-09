@@ -1,0 +1,170 @@
+.form,
+.fields,
+.field,
+.buttons,
+.answers {
+  display: grid;
+  gap: .75rem;
+  min-width: 0;
+}
+
+.form > :is(h2, .buttons, button) {
+  margin-top: .35rem;
+}
+
+.form > label + input {
+  margin-top: -.4rem;
+}
+
+.field {
+  gap: .3rem;
+}
+
+.fields {
+  gap: .85rem;
+}
+
+.fields > :last-child {
+  grid-column: 1 / -1;
+}
+
+.secondary {
+  --button-fill: var(--secondary-fill);
+  --button-border: var(--secondary-border);
+  --button-edge: var(--secondary-edge);
+  --button-text: var(--secondary-ink);
+}
+
+.buttons {
+  gap: .75rem;
+}
+
+.signedIn,
+.error,
+.answerNotice {
+  padding: .8rem 1rem;
+  border-radius: .75rem;
+  background: var(--tint);
+  color: var(--secondary-ink);
+}
+
+.error,
+.wrong {
+  background: #fae7e2;
+  color: #852d2b;
+}
+
+.correct {
+  background: #e6eee0;
+  color: #345539;
+}
+
+.question {
+  --screen-gap: 1.5rem;
+  --screen-width: 54rem;
+}
+
+.answer {
+  --button-fill: #f7fbf5;
+  --button-hover: var(--tint);
+  --button-border: var(--border);
+  --button-edge: #d6e4da;
+  --button-text: var(--ink);
+  min-width: 0;
+  min-height: 3.5rem;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.stats {
+  display: grid;
+  gap: .5rem;
+  margin: 0;
+}
+
+.stats > div,
+.players > li,
+.leaderboard > li {
+  min-width: 0;
+  padding: .65rem .85rem;
+  border-radius: .65rem;
+  background: var(--tint);
+  overflow-wrap: anywhere;
+}
+
+.stats > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .2rem .75rem;
+}
+
+.stats dt {
+  color: var(--muted);
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.roomCode {
+  justify-self: start;
+  display: grid;
+  gap: .2rem;
+  max-width: 100%;
+  padding: .75rem 1.1rem;
+  border: 1px dashed #729b8d;
+  border-radius: .85rem;
+  background: var(--tint);
+  color: var(--secondary-ink);
+  font-weight: 650;
+}
+
+.roomCode strong {
+  font-size: clamp(1.6rem, 6vw, 2.45rem);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .12em;
+}
+
+.session {
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+.players,
+.leaderboard {
+  display: grid;
+  gap: .4rem;
+  margin: 0;
+  padding: 0;
+}
+
+.players {
+  padding-inline-start: 1.15rem;
+}
+
+.players > li::marker,
+.leaderboard > li::marker {
+  color: var(--accent);
+  font-weight: 750;
+}
+
+.leaderboard {
+  padding-inline-start: 1.5rem;
+}
+
+.leaderboard > li > span {
+  display: inline-block;
+  margin-right: .55rem;
+}
+
+@media (min-width: 40rem) {
+  .fields,
+  .answers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

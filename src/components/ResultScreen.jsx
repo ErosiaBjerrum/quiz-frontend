@@ -1,14 +1,27 @@
+import screen from "./Screen.module.css";
+
 function ResultScreen({ result, onRestart }) {
   return (
-    <div>
+    <main>
       <h2>Quiz afsluttet!</h2>
 
-      <p>Spiller: {result.username}</p>
-      <p>Besvarede spørgsmål: {result.answeredQuestions}/{result.totalQuestions}</p>
-      <p>Samlede point: {result.score}/{result.maxScore}</p>
+      <dl className={screen.stats}>
+        <div>
+          <dt>Spiller</dt>
+          <dd>{result.username}</dd>
+        </div>
+        <div>
+          <dt>Besvarede spørgsmål</dt>
+          <dd>{result.answeredQuestions}/{result.totalQuestions}</dd>
+        </div>
+        <div>
+          <dt>Samlede point</dt>
+          <dd>{result.score}/{result.maxScore}</dd>
+        </div>
+      </dl>
 
       <button onClick={onRestart}>Start en ny quiz</button>
-    </div>
+    </main>
   );
 }
 

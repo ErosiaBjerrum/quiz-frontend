@@ -1,4 +1,5 @@
 import { useState } from "react";
+import screen from "./Screen.module.css";
 
 function LoginScreen({ onLogin, error }) {
   const [username, setUsername] = useState("");
@@ -11,7 +12,7 @@ function LoginScreen({ onLogin, error }) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className={screen.form} onSubmit={handleSubmit}>
       <h2>Log på</h2>
 
       <label htmlFor="login-username">Brugernavn</label>
@@ -31,7 +32,7 @@ function LoginScreen({ onLogin, error }) {
         required
       />
 
-      {error && <p style={{ color: "salmon" }}>{error}</p>}
+      {error && <p className={screen.error} role="alert">{error}</p>}
 
       <button type="submit">Log på</button>
     </form>

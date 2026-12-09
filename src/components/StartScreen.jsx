@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router";
 import { API_URL } from "../backendConfig";
 import styles from "../pages/Navigation.module.css";
+import screen from "./Screen.module.css";
 
 function StartScreen({
   action,
@@ -54,11 +55,11 @@ function StartScreen({
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className={screen.form} onSubmit={handleSubmit}>
       <h2>{isCreating ? "Start en quiz" : "Deltag i quiz"}</h2>
 
       {user ? (
-        <p>Logget på som: {user.username}</p>
+        <p className={screen.signedIn}>Logget på som: {user.username}</p>
       ) : (
         <>
           <label htmlFor="username">Dit navn</label>
@@ -72,45 +73,49 @@ function StartScreen({
       )}
 
       {isCreating ? (
-        <>
-          <label htmlFor="question-count">Antal spørgsmål</label>
-          <select
-            id="question-count"
-            value={numberOfQuestions}
-            onChange={(e) => setNumberOfQuestions(Number(e.target.value))}
-          >
-            <option value={5}>5</option>
-            <option value={10}>10</option>
-            <option value={15}>15</option>
-            <option value={20}>20</option>
-          </select>
-
-          <label htmlFor="difficulty">Sværhedsgrad</label>
-          <select
-            id="difficulty"
-            value={difficulty}
-            onChange={(e) => setDifficulty(e.target.value)}
-          >
-            <option value="">Blandet</option>
-            <option value="EASY">Let</option>
-            <option value="MEDIUM">Middel</option>
-            <option value="HARD">Svær</option>
-          </select>
-
-          <label htmlFor="category">Kategori</label>
-          <select
-            id="category"
-            value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-          >
-            <option value="">Alle kategorier</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-        </>
+        <div className={screen.fields}>
+          <div className={screen.field}>
+            <label htmlFor="question-count">Antal spørgsmål</label>
+            <select
+              id="question-count"
+              value={numberOfQuestions}
+              onChange={(e) => setNumberOfQuestions(Number(e.target.value))}
+            >
+              <option value={5}>5</option>
+              <option value={10}>10</option>
+              <option value={15}>15</option>
+              <option value={20}>20</option>
+            </select>
+          </div>
+          <div className={screen.field}>
+            <label htmlFor="difficulty">Sværhedsgrad</label>
+            <select
+              id="difficulty"
+              value={difficulty}
+              onChange={(e) => setDifficulty(e.target.value)}
+            >
+              <option value="">Blandet</option>
+              <option value="EASY">Let</option>
+              <option value="MEDIUM">Middel</option>
+              <option value="HARD">Svær</option>
+            </select>
+          </div>
+          <div className={screen.field}>
+            <label htmlFor="category">Kategori</label>
+            <select
+              id="category"
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+            >
+              <option value="">Alle kategorier</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
       ) : (
         <>
           <label htmlFor="room-code">Rumkode</label>
@@ -123,15 +128,15 @@ function StartScreen({
         </>
       )}
 
-      {error && <p role="alert" style={{ color: "salmon" }}>{error}</p>}
+      {error && <p className={screen.error} role="alert">{error}</p>}
 
       {isCreating ? (
-        <>
+        <div className={screen.buttons}>
           <button type="submit" disabled={!username.trim()}>Start quiz</button>
-          <button type="submit" value="multiplayer" disabled={!username.trim()}>
+          <button className={screen.secondary} type="submit" value="multiplayer" disabled={!username.trim()}>
             Opret multiplayer
           </button>
-        </>
+        </div>
       ) : (
         <button type="submit" disabled={!username.trim() || !roomCode.trim()}>
           Deltag i multiplayer
@@ -139,10 +144,10 @@ function StartScreen({
       )}
 
       {user && (
-        <>
-          <button type="button" onClick={onVerifyToken}>Test JWT</button>
-          <button type="button" onClick={onLogout}>Log af</button>
-        </>
+        <div className={screen.buttons}>
+          <button className={screen.secondary} type="button" onClick={onVerifyToken}>Test JWT</button>
+          <button className={screen.secondary} type="button" onClick={onLogout}>Log af</button>
+        </div>
       )}
 
       <Link className={styles.back} to={user ? "/" : ".."}>

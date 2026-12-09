@@ -1,18 +1,23 @@
+import screen from "./Screen.module.css";
+
 function QuestionScreen({ question, onAnswer, hasAnswered = false }) {
   return (
-    <div>
+    <main className={screen.question}>
       <h2>{question.text}</h2>
 
-      {question.answers.map((answer) => (
-        <button
-          key={answer.id}
-          onClick={() => onAnswer(answer.id)}
-          disabled={hasAnswered}
-        >
-          {answer.text}
-        </button>
-      ))}
-    </div>
+      <div className={screen.answers}>
+        {question.answers.map((answer) => (
+          <button
+            className={screen.answer}
+            key={answer.id}
+            onClick={() => onAnswer(answer.id)}
+            disabled={hasAnswered}
+          >
+            {answer.text}
+          </button>
+        ))}
+      </div>
+    </main>
   );
 }
 

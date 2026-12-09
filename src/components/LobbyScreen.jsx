@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import QuestionScreen from "./QuestionScreen";
+import { API_URL, WS_URL } from "../backendConfig";
 
 function LobbyScreen({ room }) {
   const [participants, setParticipants] = useState([]);
@@ -13,7 +14,7 @@ function LobbyScreen({ room }) {
   useEffect(() => {
     function loadParticipants() {
       fetch(
-        `https://quizapi.bybjerrum.dk/quizzes/rooms/${room.sessionId}/participants`,
+        `${API_URL}/quizzes/rooms/${room.sessionId}/participants`,
       )
         .then((response) => response.json())
         .then(setParticipants)
@@ -23,7 +24,7 @@ function LobbyScreen({ room }) {
     loadParticipants();
 
     const socket = new WebSocket(
-      `wss://quizapi.bybjerrum.dk/ws/quiz/${room.sessionId}`,
+      `${WS_URL}/ws/quiz/${room.sessionId}`,
     );
 
     socketRef.current = socket;

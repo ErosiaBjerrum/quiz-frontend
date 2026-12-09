@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { API_URL } from "../backendConfig";
 
 function StartScreen({
   onStart,
@@ -19,7 +20,7 @@ function StartScreen({
   const [roomCode, setRoomCode] = useState("");
 
   useEffect(() => {
-    fetch("https://quizapi.bybjerrum.dk/categories")
+    fetch(`${API_URL}/categories`)
       .then((response) => response.json())
       .then(setCategories)
       .catch(console.error);

@@ -7,7 +7,7 @@ import LobbyScreen from "./components/LobbyScreen";
 import RegisterScreen from "./components/RegisterScreen";
 import LoginScreen from "./components/LoginScreen";
 
-const API_URL = "https://quizapi.bybjerrum.dk";
+import { API_URL } from "./backendConfig";
 
 function App() {
   const [sessionId, setSessionId] = useState(null);

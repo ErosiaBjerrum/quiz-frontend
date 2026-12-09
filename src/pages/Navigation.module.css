@@ -1,0 +1,36 @@
+.page {
+  display: grid;
+  gap: 12px;
+  padding: clamp(16px, 5vw, 32px);
+  background: #1f2937;
+  border-radius: 16px;
+}
+
+.page h1 {
+  margin: 0 0 8px;
+  text-align: center;
+}
+
+.action,
+.back {
+  display: block;
+  padding: 12px 16px;
+  border-radius: 8px;
+  color: inherit;
+  text-align: center;
+}
+
+.action {
+  background: #2563eb;
+  text-decoration: none;
+}
+
+.action:hover {
+  background: #1d4ed8;
+}
+
+.action:focus-visible,
+.back:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

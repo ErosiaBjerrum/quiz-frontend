@@ -1,151 +1,153 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router";
 import { API_URL } from "../backendConfig";
+import styles from "../pages/Navigation.module.css";
 
 function StartScreen({
+  action,
   onStart,
   onCreateRoom,
   onJoinRoom,
-  onShowRegister,
-  onShowLogin,
   onVerifyToken,
   onLogout,
   user,
   error,
 }) {
-  const [username, setUsername] = useState("");
+  const [guestName, setGuestName] = useState("");
   const [numberOfQuestions, setNumberOfQuestions] = useState(5);
   const [difficulty, setDifficulty] = useState("");
   const [categories, setCategories] = useState([]);
   const [categoryId, setCategoryId] = useState("");
   const [roomCode, setRoomCode] = useState("");
+  const isCreating = action === "opret";
+  const username = user?.username ?? guestName;
 
   useEffect(() => {
+    if (!isCreating) return;
+
     fetch(`${API_URL}/categories`)
       .then((response) => response.json())
       .then(setCategories)
       .catch(console.error);
-  }, []);
+  }, [isCreating]);
 
   function handleSubmit(event) {
     event.preventDefault();
 
-    onStart({
+    if (!isCreating) {
+      onJoinRoom(username, roomCode);
+      return;
+    }
+
+    const settings = {
       username,
       numberOfQuestions,
       difficulty: difficulty || null,
       categoryId: categoryId ? Number(categoryId) : null,
-    });
+    };
+
+    if (event.nativeEvent.submitter?.value === "multiplayer") {
+      onCreateRoom(settings);
+    } else {
+      onStart(settings);
+    }
   }
 
   return (
     <form onSubmit={handleSubmit}>
-      <h2>Start en quiz</h2>
+      <h2>{isCreating ? "Start en quiz" : "Deltag i quiz"}</h2>
 
       {user ? (
         <p>Logget på som: {user.username}</p>
       ) : (
-        <p>Du spiller som gæst</p>
+        <>
+          <label htmlFor="username">Dit navn</label>
+          <input
+            id="username"
+            value={guestName}
+            onChange={(e) => setGuestName(e.target.value)}
+            required
+          />
+        </>
       )}
 
-      <label htmlFor="username">Dit navn</label>
-      <input
-        id="username"
-        value={username}
-        onChange={(e) => setUsername(e.target.value)}
-        required
-      />
+      {isCreating ? (
+        <>
+          <label htmlFor="question-count">Antal spørgsmål</label>
+          <select
+            id="question-count"
+            value={numberOfQuestions}
+            onChange={(e) => setNumberOfQuestions(Number(e.target.value))}
+          >
+            <option value={5}>5</option>
+            <option value={10}>10</option>
+            <option value={15}>15</option>
+            <option value={20}>20</option>
+          </select>
 
-      <label htmlFor="question-count">Antal spørgsmål</label>
-      <select
-        id="question-count"
-        value={numberOfQuestions}
-        onChange={(e) => setNumberOfQuestions(Number(e.target.value))}
-      >
-        <option value={5}>5</option>
-        <option value={10}>10</option>
-        <option value={15}>15</option>
-        <option value={20}>20</option>
-      </select>
+          <label htmlFor="difficulty">Sværhedsgrad</label>
+          <select
+            id="difficulty"
+            value={difficulty}
+            onChange={(e) => setDifficulty(e.target.value)}
+          >
+            <option value="">Blandet</option>
+            <option value="EASY">Let</option>
+            <option value="MEDIUM">Middel</option>
+            <option value="HARD">Svær</option>
+          </select>
 
-      <label htmlFor="difficulty">Sværhedsgrad</label>
-      <select
-        id="difficulty"
-        value={difficulty}
-        onChange={(e) => setDifficulty(e.target.value)}
-      >
-        <option value="">Blandet</option>
-        <option value="EASY">Let</option>
-        <option value="MEDIUM">Middel</option>
-        <option value="HARD">Svær</option>
-      </select>
+          <label htmlFor="category">Kategori</label>
+          <select
+            id="category"
+            value={categoryId}
+            onChange={(e) => setCategoryId(e.target.value)}
+          >
+            <option value="">Alle kategorier</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </>
+      ) : (
+        <>
+          <label htmlFor="room-code">Rumkode</label>
+          <input
+            id="room-code"
+            value={roomCode}
+            onChange={(e) => setRoomCode(e.target.value)}
+            required
+          />
+        </>
+      )}
 
-      <label htmlFor="category">Kategori</label>
-      <select
-        id="category"
-        value={categoryId}
-        onChange={(e) => setCategoryId(e.target.value)}
-      >
-        <option value="">Alle kategorier</option>
-        {categories.map((category) => (
-          <option key={category.id} value={category.id}>
-            {category.name}
-          </option>
-        ))}
-      </select>
+      {error && <p role="alert" style={{ color: "salmon" }}>{error}</p>}
 
-      {error && <p style={{ color: "salmon" }}>{error}</p>}
-      <button type="submit">Start quiz</button>
-
-      <button
-        type="button"
-        onClick={() =>
-          onCreateRoom({
-            username,
-            numberOfQuestions,
-            difficulty: difficulty || null,
-            categoryId: categoryId ? Number(categoryId) : null,
-          })
-        }
-      >
-        Opret multiplayer
-      </button>
-
-      <hr />
-
-      <label htmlFor="room-code">Rumkode</label>
-      <input
-        id="room-code"
-        value={roomCode}
-        onChange={(e) => setRoomCode(e.target.value)}
-      />
-
-      <button
-        type="button"
-        disabled={!username.trim() || !roomCode.trim()}
-        onClick={() => onJoinRoom(username, roomCode)}
-      >
-        Deltag i multiplayer
-      </button>
-
-      <button type="button" onClick={onShowRegister}>
-        Opret bruger
-      </button>
-
-      <button type="button" onClick={onShowLogin}>
-        Log på
-      </button>
-
-      {user && (
-        <button type="button" onClick={onVerifyToken}>
-          Test JWT
+      {isCreating ? (
+        <>
+          <button type="submit" disabled={!username.trim()}>Start quiz</button>
+          <button type="submit" value="multiplayer" disabled={!username.trim()}>
+            Opret multiplayer
+          </button>
+        </>
+      ) : (
+        <button type="submit" disabled={!username.trim() || !roomCode.trim()}>
+          Deltag i multiplayer
         </button>
       )}
 
       {user && (
-        <button type="button" onClick={onLogout}>
-          Log af
-        </button>
+        <>
+          <button type="button" onClick={onVerifyToken}>Test JWT</button>
+          <button type="button" onClick={onLogout}>Log af</button>
+        </>
       )}
+
+      <Link className={styles.back} to={user ? "/" : ".."}>
+        {user ? "Tilbage til forsiden" : "Tilbage til brugervalg"}
+      </Link>
     </form>
   );
 }

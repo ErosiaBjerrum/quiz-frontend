@@ -1,0 +1,138 @@
+.feedback {
+  composes: roundScreen from "./Screen.module.css";
+  --screen-gap: clamp(1.15rem, 3vw, 1.65rem);
+  --correct-ink: #24633d;
+  --incorrect-ink: #982f36;
+  text-align: center;
+}
+
+.outcome {
+  display: grid;
+  justify-items: center;
+  gap: .65rem;
+}
+
+.correct {
+  --mark-background: #dceddf;
+  color: var(--correct-ink);
+}
+
+.correctPoints {
+  margin-block: clamp(.65rem, 2vw, 1rem);
+  font-size: clamp(2.15rem, 6vw, 3.1rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.incorrect {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  color: var(--incorrect-ink);
+}
+
+.incorrect h2 {
+  font-size: clamp(2rem, 5.5vw, 3rem);
+}
+
+.incorrect ~ button {
+  margin-block-start: clamp(2.5rem, 7vw, 3rem);
+}
+
+.mark {
+  display: grid;
+  width: clamp(3.2rem, 13vw, 4.5rem);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--mark-background);
+  font-size: clamp(1.8rem, 8vw, 2.5rem);
+  font-weight: 750;
+  line-height: 1;
+}
+
+.incorrect .mark {
+  flex: none;
+  width: .9em;
+  border: 1.5px solid currentColor;
+  background: transparent;
+  font-size: clamp(1.35rem, 6vw, 1.875rem);
+}
+
+.incorrect .mark::before {
+  width: .42em;
+  aspect-ratio: 1;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% .075em no-repeat,
+    linear-gradient(currentColor, currentColor) center / .075em 100% no-repeat;
+  transform: rotate(45deg);
+  content: "";
+}
+
+.answer {
+  display: grid;
+  justify-items: center;
+  gap: .45rem;
+  color: var(--muted);
+}
+
+.plainAnswer {
+  color: var(--ink);
+  font-size: clamp(1.25rem, 4vw, 1.6rem);
+  line-height: 1.25;
+}
+
+.revealedAnswer {
+  composes: answerSurface from "./Screen.module.css";
+  composes: compactActions from "./Screen.module.css";
+  border: 0;
+  justify-content: center;
+  background: #e6f4e8;
+  color: var(--correct-ink);
+  font-size: clamp(1.05rem, 4vw, 1.3rem);
+  line-height: 1.35;
+}
+
+.points {
+  justify-self: center;
+  margin: 0;
+}
+
+.points > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: .2rem;
+  min-width: 0;
+  align-items: center;
+}
+
+.points dt {
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+.points dd {
+  margin: 0;
+  font-size: clamp(1.6rem, 7vw, 2.2rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.zeroPoints {
+  color: #000;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .correct .mark {
+    animation: mark-in 230ms ease-out both;
+  }
+
+  @keyframes mark-in {
+    from { transform: scale(.8); }
+    70% { transform: scale(1.08); }
+    to { transform: scale(1); }
+  }
+}

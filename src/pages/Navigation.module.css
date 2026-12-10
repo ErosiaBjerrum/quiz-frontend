@@ -1,15 +1,9 @@
-.choice {
-  --screen-gap: 1.75rem;
-}
-
 .choiceActions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .65rem;
 }
 
-.choiceActions > :first-child {
-  grid-column: 1 / -1;
+.choiceActions > .back {
+  margin-top: 1.1rem;
 }
 
 .back {
@@ -23,9 +17,7 @@
   color: var(--muted);
   font-size: .9rem;
   font-weight: 650;
-  text-decoration: underline;
-  text-decoration-color: #729b8d;
-  text-underline-offset: .25em;
+  text-decoration: none;
 }
 
 .back::before {

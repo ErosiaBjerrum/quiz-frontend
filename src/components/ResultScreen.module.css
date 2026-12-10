@@ -1,0 +1,138 @@
+.result {
+  --screen-gap: clamp(1.05rem, 3svh, 1.55rem);
+  align-self: start;
+  justify-items: center;
+  text-align: center;
+}
+
+@media (max-width: 47.99rem) {
+  .result {
+    margin-block-start: clamp(0rem, calc((100svh - 33rem) / 8), 2rem);
+  }
+}
+
+.heading {
+  display: grid;
+  justify-items: center;
+  gap: .95rem;
+}
+
+.heading h2 {
+  font-size: clamp(1.45rem, 5vw, 1.85rem);
+}
+
+.trophy {
+  display: grid;
+  justify-items: center;
+  margin-bottom: .15rem;
+  color: #a9791e;
+}
+
+.cup {
+  position: relative;
+  width: 1.6rem;
+  height: 1.5rem;
+  border: .18rem solid currentColor;
+  border-radius: .2rem .2rem .8rem .8rem;
+}
+
+.cup::before,
+.cup::after {
+  position: absolute;
+  top: .12rem;
+  width: .44rem;
+  height: .7rem;
+  border: .18rem solid currentColor;
+  content: "";
+}
+
+.cup::before {
+  right: 100%;
+  border-right: 0;
+  border-radius: .22rem 0 0 .45rem;
+}
+
+.cup::after {
+  left: 100%;
+  border-left: 0;
+  border-radius: 0 .22rem .45rem 0;
+}
+
+.stem {
+  position: relative;
+  width: .18rem;
+  height: .28rem;
+  background: currentColor;
+}
+
+.stem::after {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1.2rem;
+  height: .45rem;
+  border: .16rem solid currentColor;
+  border-radius: .2rem;
+  transform: translateX(-50%);
+  content: "";
+}
+
+.outcome {
+  display: grid;
+  justify-items: center;
+  gap: .55rem;
+  width: 100%;
+}
+
+.outcome img {
+  display: block;
+  width: min(100%, clamp(13rem, 66vw, 17rem));
+  height: auto;
+}
+
+.outcome h3 {
+  color: var(--accent);
+  font-size: clamp(1.8rem, 7vw, 2.65rem);
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.points {
+  display: grid;
+  gap: .55rem;
+  width: min(100%, 22rem);
+  color: var(--muted);
+  font-size: clamp(1rem, 3.5vw, 1.2rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  height: .6rem;
+}
+
+.correctCount {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .55rem;
+  color: #24633d;
+}
+
+.correctCount span {
+  display: grid;
+  flex: none;
+  width: 1.15em;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: .85em;
+  line-height: 1;
+}
+
+.result button {
+  margin-block-start: .65rem;
+}

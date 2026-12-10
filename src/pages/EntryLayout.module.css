@@ -1,0 +1,17 @@
+:global(.screen-area):has(> .entry) {
+  align-items: start;
+}
+
+.entry {
+  --screen-gap: 1.75rem;
+  grid-template-rows: minmax(8rem, auto) auto;
+  align-items: end;
+  justify-items: center;
+  margin-block-start: clamp(0rem, 40svh - 12rem, 7rem);
+}
+
+.actionGroup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(63%, 13.5rem);
+}

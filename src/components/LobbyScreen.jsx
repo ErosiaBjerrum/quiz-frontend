@@ -1,31 +1,50 @@
 import { useState, useEffect, useRef } from "react";
 import QuestionScreen from "./QuestionScreen";
+import FeedbackScreen from "./FeedbackScreen";
 import { API_URL, WS_URL } from "../backendConfig";
 import screen from "./Screen.module.css";
 
-function LobbyScreen({ room }) {
+const leaveConnectionError = "Forbindelsen til quizzen er afbrudt.";
+
+function LobbyScreen({ room, onLeave }) {
+  const { sessionId, username, totalQuestions } = room;
   const [participants, setParticipants] = useState([]);
   const socketRef = useRef(null);
+  const leaveRequest = useRef(null);
   const [question, setQuestion] = useState(null);
   const [hasAnswered, setHasAnswered] = useState(false);
+  const [answerAccepted, setAnswerAccepted] = useState(false);
+  const [questionNumber, setQuestionNumber] = useState(0);
   const [correctAnswer, setCorrectAnswer] = useState(null);
-  const [scoreboard, setScoreboard] = useState({});
+  const [scoreboard, setScoreboard] = useState({ totals: {}, pointsEarned: null });
   const [finished, setFinished] = useState(false);
+  const [hostLeft, setHostLeft] = useState(false);
+  const progress = { current: questionNumber, total: totalQuestions };
 
   useEffect(() => {
+    let participantRequest = 0;
+
     function loadParticipants() {
+      const request = ++participantRequest;
       fetch(
-        `${API_URL}/quizzes/rooms/${room.sessionId}/participants`,
+        `${API_URL}/quizzes/rooms/${sessionId}/participants`,
       )
         .then((response) => response.json())
-        .then(setParticipants)
+        .then((names) => {
+          if (request !== participantRequest || !Array.isArray(names)) return;
+          setParticipants(names);
+          setScoreboard((previous) => ({
+            ...previous,
+            totals: Object.fromEntries(Object.entries(previous.totals).filter(([name]) => names.includes(name))),
+          }));
+        })
         .catch(console.error);
     }
 
     loadParticipants();
 
     const socket = new WebSocket(
-      `${WS_URL}/ws/quiz/${room.sessionId}`,
+      `${WS_URL}/ws/quiz/${sessionId}`,
     );
 
     socketRef.current = socket;
@@ -35,8 +54,16 @@ function LobbyScreen({ room }) {
 
       if (event.data === "PARTICIPANTS_UPDATED") {
         loadParticipants();
+      } else if (event.data === "QUIZ_LEFT") {
+        leaveRequest.current?.();
+      } else if (event.data === "LEAVE_FAILED") {
+        leaveRequest.current?.(new Error("Quizzen kunne ikke forlades. Prøv igen."));
+      } else if (event.data === "HOST_LEFT") {
+        setHostLeft(true);
       } else if (event.data === "QUIZ_FINISHED") {
         setFinished(true);
+      } else if (event.data === "ANSWER_RECEIVED") {
+        setAnswerAccepted(true);
       } else if (event.data.startsWith("CORRECT_ANSWER:")) {
         setCorrectAnswer(event.data.substring(15));
       } else if (event.data.startsWith("{")) {
@@ -44,10 +71,20 @@ function LobbyScreen({ room }) {
 
         if (data.id && Array.isArray(data.answers)) {
           setQuestion(data);
+          setQuestionNumber((previous) => previous + 1);
           setHasAnswered(false);
+          setAnswerAccepted(false);
           setCorrectAnswer(null);
+          setScoreboard((previous) => ({ ...previous, pointsEarned: null }));
         } else {
-          setScoreboard(data);
+          // The server sends cumulative totals, so use their change for round feedback.
+          setScoreboard(({ totals }) => {
+            const previousScore = Object.hasOwn(totals, username) ? totals[username] : 0;
+            return {
+              totals: data,
+              pointsEarned: typeof data[username] === "number" ? data[username] - previousScore : null,
+            };
+          });
         }
       }
     };
@@ -56,8 +93,43 @@ function LobbyScreen({ room }) {
       console.error("WebSocket-fejl:", error);
     };
 
-    return () => socket.close();
-  }, [room.sessionId]);
+    socket.onclose = () => leaveRequest.current?.(new Error(leaveConnectionError));
+
+    return () => {
+      participantRequest++;
+      socket.onmessage = null;
+      socket.onclose = null;
+      leaveRequest.current?.(new Error(leaveConnectionError));
+      socket.close();
+    };
+  }, [sessionId, username]);
+
+  async function leaveRoom() {
+    const socket = socketRef.current;
+    if (socket?.readyState !== WebSocket.OPEN) {
+      throw new Error(leaveConnectionError);
+    }
+
+    await new Promise((resolve, reject) => {
+      function complete(error) {
+        window.clearTimeout(timeout);
+        leaveRequest.current = null;
+        if (error) reject(error);
+        else resolve();
+      }
+
+      const timeout = window.setTimeout(() => {
+        complete(new Error("Serveren har ikke bekræftet afbrydelsen. Prøv igen."));
+      }, 8000);
+      leaveRequest.current = complete;
+      try {
+        socket.send(`LEAVE:${room.participantToken}`);
+      } catch {
+        complete(new Error(leaveConnectionError));
+      }
+    });
+    onLeave();
+  }
 
   function startMultiplayerQuiz() {
     if (socketRef.current?.readyState === WebSocket.OPEN) {
@@ -78,6 +150,16 @@ function LobbyScreen({ room }) {
     }
   }
 
+  if (hostLeft) {
+    return (
+      <main className={screen.quizInterrupted}>
+        <h2>Quizzen er afbrudt</h2>
+        <p role="status">Værten har forladt quizzen.</p>
+        <button className={screen.compactActions} onClick={onLeave}>Til forsiden</button>
+      </main>
+    );
+  }
+
   if (finished) {
     return (
       <main>
@@ -85,7 +167,7 @@ function LobbyScreen({ room }) {
         <h3>Endelig pointstilling</h3>
 
         <ol className={screen.leaderboard}>
-          {Object.entries(scoreboard)
+          {Object.entries(scoreboard.totals)
             .sort((a, b) => b[1] - a[1])
             .map(([name, score]) => (
               <li key={name}>
@@ -98,26 +180,15 @@ function LobbyScreen({ room }) {
   }
 
   if (correctAnswer !== null) {
+    const { pointsEarned } = scoreboard;
+    const correct = pointsEarned != null && (answerAccepted || pointsEarned > 0) ? pointsEarned > 0 : null;
+
     return (
-      <main>
-        <h2>Runden er afsluttet</h2>
-        <p className={screen.answerNotice}>Korrekt svar: <strong>{correctAnswer}</strong></p>
-
-        <h3>Pointstilling</h3>
-
-        <dl className={screen.stats}>
-          {Object.entries(scoreboard).map(([name, score]) => (
-            <div key={name}>
-              <dt>{name}</dt>
-              <dd>{score} point</dd>
-            </div>
-          ))}
-        </dl>
-
-        {room.isHost && (
-          <button onClick={nextMultiplayerQuestion}>Næste spørgsmål</button>
-        )}
-      </main>
+      <FeedbackScreen
+        feedback={{ correct, correctAnswer, pointsEarned }}
+        progress={progress}
+        onNext={room.isHost ? nextMultiplayerQuestion : undefined}
+      />
     );
   }
 
@@ -125,7 +196,10 @@ function LobbyScreen({ room }) {
     return (
       <QuestionScreen
         question={question}
+        progress={progress}
         onAnswer={submitMultiplayerAnswer}
+        onLeave={leaveRoom}
+        leaveRole={room.isHost ? "host" : "participant"}
         hasAnswered={hasAnswered}
       />
     );

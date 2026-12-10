@@ -45,7 +45,7 @@ function AccountScreen({ user, onLogin, register = false }) {
       {register
         ? <RegisterScreen onRegister={submitCredentials} error={error} />
         : <LoginScreen onLogin={submitCredentials} error={error} />}
-      <Link className={styles.back} to="..">Tilbage til brugervalg</Link>
+      <Link className={styles.back} to="..">Tilbage</Link>
     </main>
   );
 }

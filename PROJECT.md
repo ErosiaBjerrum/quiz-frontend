@@ -60,14 +60,17 @@ Udviklingen er iterativ. Designbeslutninger kan revideres på baggrund af prakti
 
 Hver indstilling har sit eget skærmbillede.
 
+- Næste og den afsluttende knap er deaktiveret, indtil de nødvendige valg er foretaget.
+- Brugerens valg bevares ved navigation frem og tilbage mellem trinnene. Standardvalgene anvendes kun, når en ny quizkonfiguration åbnes.
+
 ### Step 1 – Game mode
-- Singleplayer
-- Multiplayer
-- Intet forudvalgt valg.
+- Singleplayer er forudvalgt. Brugeren kan skifte til multiplayer.
+- I singleplayer vises intet spillernavnsfelt. Registrerede brugeres visningsnavn anvendes automatisk. For gæster sender frontenden navnet "Gæst" for at opfylde API'ets navnekrav.
+- I multiplayer angiver gæster deres spillernavn, og registrerede brugeres visningsnavn anvendes automatisk.
 
 ### Step 2 – Number of questions
 - 5, 10, 15 eller 20 spørgsmål.
-- 15 spørgsmål er forudvalgt.
+- Brugeren skal vælge ét antal. Intet antal er forudvalgt.
 
 ### Step 3 – Difficulty
 Fem sværhedsgrader:
@@ -81,10 +84,10 @@ Fem sværhedsgrader:
 | Meget svær | 5 |
 
 - Brugeren kan vælge én, flere eller alle sværhedsgrader.
-- Blandet sværhedsgrad er forudvalgt.
+- Ingen sværhedsgrader er forudvalgt. Mindst én skal vælges.
 
 ### Step 4 – Categories
-- Brugeren kan vælge én, flere eller alle kategorier.
+- Brugeren skal vælge mindst én kategori og kan vælge flere eller alle.
 - Ingen kategorier er forudvalgt.
 - Kategorier er en central del af applikationens identitet.
 

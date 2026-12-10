@@ -1,0 +1,107 @@
+# BornQuiz – kvalitetssikring af singleplayer
+
+10. december 2026
+
+## Samlet vurdering
+
+**H1, H2 og H3 er rettet og verificeret. Det normale singleplayerforløb fungerer fra oprettelse til resultat.** Endelig funktionel godkendelse afventer de åbne fund, herunder håndtering af fejl ved hentning af quizstatus (M1), browsernavigation (M2) og afklaring af ejerskab til singleplayersessioner.
+
+## Status efter rettelser
+
+### H1 – Dobbeltbesvarelse og inkonsistent feedback
+
+- **Rettet og verificeret.** Svarmulighederne forblev klikbare, mens svarkaldet kørte. Samtidige requests kunne læse samme spørgsmålsindeks, fordi point og fremdrift blev gemt separat.
+- Ved første klik låser frontenden svaret og deaktiverer alle svarmuligheder. Backenden låser sessionen i PostgreSQL og validerer svaret, gemmer point og opdaterer fremdrift i samme transaktion.
+- To automatiserede backendtests med samtidige ens og forskellige svar bestod. De kontrollerede, at kun ét svar blev accepteret, og at point, fremdrift og slutresultat stemte med det accepterede svar. Fysiske museklik blev verificeret ved H1-rettelsen. Efter H3 viste Edge igen ét svarkald og korrekt score ved hurtige klik på samme svar og på forskellige svar i begge rækkefølger.
+- Et afvist dubletkald kan ikke ændre quizzen. Adgangskontrol på tværs af singleplayersessioner er fortsat et særskilt åbent fund.
+
+### H2 – Forbindelsestab under besvarelse
+
+- **Rettet og verificeret.** Et svarkald kunne fejle ved forbindelsestab uden en besked i brugerfladen, og et kald uden respons havde ingen tidsgrænse.
+- Netværksfejl og timeout giver en dansk afbrydelsesbesked med **Til forsiden**. Frontenden afbryder svarkaldet efter 10 sekunder. Den sender ikke svaret igen.
+- Fem automatiserede tests af svarkaldet bestod. I Edge blev svarkaldet blokeret eller holdt tilbage før og efter serverens behandling. I begge timeouttests kom afbrydelsesvisningen efter cirka 10 sekunder. Da serveren allerede havde gemt svaret, viste serverstatus ét registreret svar og ét point, mens klienten aldrig modtog responsen. Der blev sendt ét svarkald i hvert forløb, og en ny quiz startede med nul point på spørgsmål 1.
+- Et serverregistreret svar bevares ved afbrydelse. Oprydning af den efterladte server-session hører under M4.
+
+### H3 – Ugyldige eller mangelfulde spørgsmålsresponser
+
+- **Rettet og verificeret.** Et vellykket HTTP-svar blev tidligere anvendt som spørgsmål uden kontrol af indholdet. En manglende svarliste udløste en renderfejl og tømte appfladen.
+- Singleplayer kontrollerer id, spørgsmålstekst, kendt sværhedsgrad og svar med gyldige, unikke id'er og udfyldt tekst. Ved fejl i data, JSON, HTTP eller timeout vises den genbrugte afbrydelsesskærm med **Til forsiden**. En lokal React Error Boundary beskytter spørgsmålsskærmen mod uventede renderfejl.
+- Fem automatiserede tests for spørgsmålsdata og afbrydelsesvisningen bestod. I Edge viste både det oprindelige HTTP 200-svar med `{}` og øvrige mangelfulde svar afbrydelsesskærmen. Dækningen omfattede første og næste spørgsmål, tom respons, ugyldig JSON, manglende og tom svarliste, forkerte datatyper samt HTTP 404 og 503. Ved en særskilt fremprovokeret renderfejl viste Error Boundary sin fejlbesked, og **Til forsiden** virkede.
+- Valideringen dækker singleplayerens HTTP-spørgsmål. M1 om quizstatus er stadig åbent. Multiplayerens WebSocket-forløb blev regressionstestet med gyldige data.
+
+### Fælles verifikation efter H3
+
+- Hele frontend-testsuiten bestod med 36 tests. Hele backend-testsuiten bestod med 33 tests. ESLint, Vites produktionsbuild og Mavens backendbuild lykkedes.
+- I Edge gennemførte singleplayer et normalt forløb fra spørgsmål 1 til resultat. Multiplayer med tre deltagere bestod, inklusive svarlås, værtsstyring, deltagers afgang og værtens afbrydelse. Udviklingsbuildet viste de tidligere observerede WebSocket-advarsler.
+
+## Testgrundlag for den oprindelige gennemgang
+
+- Der blev ikke reproduceret en kritisk fejl ved den oprindelige gennemgang.
+- Edge kørte mod den faktiske Javalin-backend og en separat PostgreSQL-testcontainer. Spørgsmålsbanken indeholdt et balanceret testdatasæt, en kategori med kun to spørgsmål og en kategori med lange tekster. Point, svarvalidering, indstillinger og resultater kom fra backenden.
+- HTTP blev ført gennem en lokal QA-proxy. Kontrollerede forsinkelser og ugyldige svar blev kun indført i særskilte robusthedstests. Ved testen af forbindelsestab blokerede browseren det faktiske svarkald.
+- Browseren blev også kørt mod et produktionsbuild konfigureret til testbackenden. Den eksisterende lokale backend, dens database og produktionsmiljøet indgik ikke i testen.
+
+## Faktisk udførte tests
+
+### Singleplayer og kontoadgang
+
+| Område | Resultat | Observation |
+|---|---|---|
+| Gæsteadgang, registrering, login og logout | Bestået | En gæst kunne starte. En ny brugerkonto blev oprettet, forkert kodeord gav HTTP 401, og korrekt kodeord loggede ind. Efter logout blev brugervalget vist igen. Kravene til registreringsfelter afviger fra specifikationen, se M5. |
+| Validering af token og adgang til beskyttet API | Bestået på backend | Gyldigt token gav HTTP 200 på `/auth/me`. Manglende, ugyldigt og udløbet token gav HTTP 401. Spørgsmålsimport gav 401 uden login og 403 for en almindelig bruger. Frontendens håndtering af tokenudløb fejlede, se M3. |
+| Standardvalg og validering i konfigurationen | Bestået | Singleplayer var forudvalgt uden navnefelt. Antal, sværhedsgrad og kategori var tomme. De relevante knapper var deaktiverede, indtil valgene var gyldige. Skift til multiplayer viste navnekravet, og et navn bestående af mellemrum blev afvist. |
+| Tilbage mellem konfigurationstrinnene | Bestået | Spiltype, antal, valgte sværhedsgrader og valgte kategorier blev bevaret efter tilbage- og fremnavigation i formularen. |
+| Antal, sværhedsgrader og kategorier | Bestået | Quizzer med 5, 10, 15 og 20 spørgsmål blev gennemført. Der blev spillet med én, flere og alle sværhedsgrader samt én, flere og alle kategorier. Vælg alle og Fravælg alle virkede. |
+| Balancering og unikke spørgsmål | Bestået | Ved 20 spørgsmål med to lige store kategorier blev der valgt 10 fra hver kategori og 4 på hvert af de fem sværhedsniveauer. Ved 15 spørgsmål med fire kategorier og begrænset udbud blev fordelingen 5, 5, 3 og 2, med 3 spørgsmål pr. sværhedsniveau. Ingen gentagne spørgsmåls-ID'er blev observeret i de gennemførte quizzer. |
+| For få tilgængelige spørgsmål | Bestået | Backend returnerede HTTP 400. Brugerfladen forklarede, at der var for få spørgsmål. Ændring af kategori gjorde det muligt at starte. |
+| Spørgsmål, svar, sværhedsikoner og feedback | Bestået ved normale klik | Svarene i brugerfladen svarede til API-dataene. Alle fem ikoner blev indlæst med den forventede billedforskydning. Rigtigt og forkert svar viste forventet feedback. Pointene fulgte sværhedsgraden, og statuslinjen fulgte spørgsmålsnummeret på begge skærme. |
+| Seks resultattitler, illustrationer og grænser | Bestået | De præcise grænser blev testet med 0, 1, 2, 3, 4 og 5 af 5 mulige point. Testene lige under grænserne brugte 5, 11, 17, 23 og 29 af 30 point. Alle seks SVG'er blev indlæst. Resultatlinjen svarede til den uafrundede pointandel, og antallet af rigtige svar stemte. |
+| Forlad quiz, afslutning og ny quiz | Bestået i brugerfladen | Bliv bevarede det åbne spørgsmål. Afbryd quiz og Til forsiden på slutskærmen førte hjem. En ny quiz fik et nyt sessions-ID, tomme konfigurationsvalg, 0 point og spørgsmål 1. Den gamle session forblev uafsluttet i backend efter Forlad quiz, se M4. |
+| Layout ved 320, 390, 768 og 1440 px | Bestået i de afprøvede skærme | Konfiguration, langt spørgsmål med lange svar og titlen Det omvandrende leksikon blev kontrolleret. Ingen vandret rulning, overlappende knapper eller afskårne betjeningsmuligheder blev observeret. Den nederste knap kunne rulles frem og rammes. |
+
+De funktionelle browserprøver gennemførte 13 hele quizzer med 115 spørgsmål. En supplerende prøve og produktionsbuildet gennemførte desuden hver sin quiz med 5 spørgsmål.
+
+### Oprindelige fejl og robusthed
+
+| ID | Alvorlighed | Reproduceret observation | Anbefalet rettelse |
+|---|---|---|---|
+| H1 | Høj | To hurtige museklik kunne sende to svar til samme spørgsmål. Backend accepterede begge med HTTP 200. Ved klik på et korrekt svar fulgt af et forkert viste browseren **Forkert!**, mens serverstatus viste 1 besvaret og 1 optjent point. Det blev også reproduceret med to klik på samme svar. | Lås svarmuligheder ved første klik, mens anmodningen behandles. Håndhæv samme regel atomisk på serveren pr. session og spørgsmål, så en gentagelse ikke kan ændre eller modsige udfaldet. |
+| H2 | Høj | Efter blokering af svarendpointet blev spørgsmålet stående uden fejlmeddelelse eller retur til forsiden. Browserkonsollen viste `TypeError: Failed to fetch`. Backend registrerede intet svar. | Håndtér netværksfejl og timeout i svarforløbet. Vis en dansk fejlmeddelelse og følg afbrydelsesreglen i PROJECT.md. |
+| H3 | Høj | Et HTTP 200-svar med `{}` fra spørgsmålsendpointet gjorde hele appfladen tom. Konsollen viste en fejl ved `question.answers.map`. | Validér spørgsmålsdata før render. Vis en fejltilstand med mulighed for at komme videre eller tilbage. Tilføj en lokal fejlgrænse som sidste sikkerhedsnet. |
+| M1 | Middel | Et statussvar med HTTP 502 og ugyldig JSON efter feedback gav en ubehandlet JSON-fejl i konsollen. Feedbackskærmen viste ingen besked. To fysiske klik på Næste spørgsmål under forsinkelse sendte to statuskald. Begge kald førte til det samme næste spørgsmål. | Kontrollér HTTP-status og data på statusendpointet, håndtér fejl tydeligt, og lås Næste spørgsmål, indtil den aktuelle overgang er færdig. |
+| M2 | Middel | Browserens Tilbage forlod quizzen uden bekræftelse. Frem åbnede konfigurationen på ny. Genindlæsning under spørgsmål 2 åbnede Spiltype uden besked om den afbrudte quiz. | Indfør en kontrolleret afbrydelse ved intern browsernavigation. Aftal en tydelig adfærd efter genindlæsning og vis en forklaring, når spillet er afbrudt. |
+| M3 | Middel | Med et udløbet testtoken gav backend HTTP 401, mens frontendens Test JWT fortsat viste spilleren som logget på og ikke viste en fejl. | Håndtér 401 som en udløbet session og vis en dansk besked med mulighed for at logge på igen. |
+| M4 | Middel | Den gamle singleplayersession stod med `finished: false` efter både bekræftet afbrydelse og genindlæsning. Browseren startede en ny quiz som forventet. | Fastlæg, om afbrudte sessioner skal markeres særskilt eller udløbe, og test oprydningen uden genoptagelse i brugerfladen. |
+| M5 | Middel | Registrering og login virkede med brugernavn og adgangskode. Registreringen havde ingen separate felter til e-mail og visningsnavn, og login bad heller ikke om e-mail. Det afviger fra PROJECT.md, afsnit 4. | Afklar kontokontrakten og bring implementering eller specifikation i overensstemmelse med den aftalte model. |
+| L1 | Lav | Multiplayerforløbet i udviklingsbuildet skrev tre WebSocket-fejl i browserkonsollen. Serveren loggede også en lukket forbindelse under tilslutning. Det samme spilforløb lykkedes uden observerede konsolfejl i produktionsbuildet. | Undersøg oprydning af en WebSocket, som endnu er på vej til at åbne i udviklingsbuildet. |
+
+Andre robusthedskontroller bestod. Ved et fysisk dobbeltklik på Start quiz under forsinket svar blev der kun sendt ét oprettelseskald. Ugyldig kategori-JSON gav en fejl og fungerende Prøv igen. Da første spørgsmål gav HTTP 502, viste frontenden en fejl, og en ny startanmodning genbrugte den allerede oprettede session og hentede spørgsmålet.
+
+### Automatiserede tests og multiplayer
+
+| Kontrol | Resultat |
+|---|---|
+| Hele backend-testsuiten på en midlertidig kopi | 31 bestået, 0 fejl og 0 sprunget over |
+| Hele frontend-testsuiten | 26 bestået, 0 fejl og 0 sprunget over |
+| ESLint og produktionsbuild til midlertidig mappe | Begge bestået |
+| Browserprøve af det isolerede produktionsbuild | Singleplayer fra start til resultat bestod. Konfigurationen blev også prøvet ved alle fire bredder. |
+| Multiplayerregression i Edge, tre spillere | Lobby, spørgsmålssynkronisering, lås af svar, værtsstyring, deltagers afgang og værtens afbrydelse bestod. Da den ubesvarede deltager forlod quizzen, fik de øvrige feedback med det samme og gik videre. Ved værtens afbrydelse fik den tilbageværende spiller en besked og en vej til forsiden. Forløbet bestod i både udviklings- og produktionsbuild. |
+
+## Oprindelig statisk kodegennemgang
+
+- **Høj potentiel risiko.** Singleplayerens læse- og svarkald bruger et sessions-ID. I de gennemgåede ruter og servicekald fandt jeg ingen kontrol af, at afsenderen ejer den pågældende session. Uautoriseret adgang mellem to singleplayersessioner blev ikke afprøvet. Afklar ejerskab for både gæster og konti, og tilføj en regressionstest for afvisning på tværs af sessioner. Se backendens `QuizRoutes.java:16–18`, `QuizService.java:92`, `QuizService.java:130` og `QuizService.java:180`.
+- **H1, mulig årsag.** Frontenden venter på svaret før skift til feedback. Backenden læser fremdriften, gemmer eventuelle point og opdaterer spørgsmålsindekset i separate trin. Det kan forklare, at to samtidige requests begge accepteres. Se frontendens `QuestionScreen.jsx:28` og `QuizFlow.jsx:129` samt backendens `QuizService.java:130–169`.
+- **H2 og H3, mulig årsag.** Svar- og statushåndteringen har ingen lokal håndtering af afvist fetch eller JSON-fejl. Spørgsmålsvisningen forventer en `answers`-liste. Se frontendens `QuizFlow.jsx:124–166` og `QuestionScreen.jsx:28`.
+- **M3, mulig årsag.** JWT-tjekket logger HTTP-status og svartekst. Ved HTTP 401 ændres brugerstate ikke. Se frontendens `QuizFlow.jsx:23–36`.
+
+## Oprindelige mangler i automatiseret testdækning
+
+1. Tilføj browsertests i CI mod en isoleret backend og PostgreSQL. De eksisterende React-tests kontrollerer primært rendret output, ruter og resultatgrænser. Bevar dækning af registrering, validering, tilbage-navigation, fuldt quizforløb og begge afbrydelsesvalg.
+2. Tilføj en backend-integrationstest med samtidige svar på samme spørgsmål, der kontrollerer ét accepteret svar, rigtig score og konsistent feedback. Dæk også dobbeltklik på Næste spørgsmål i browseren.
+3. Tilføj regressionstest for forbindelsestab, ugyldig JSON, kontraktbrud, tokenudløb og afbrydelse via browsernavigation.
+4. Gentag layoutprøverne ved de fire testbredder med lange spørgsmål, svar og resultattitler. Kontrollér både rulning og at den sidste knap faktisk kan betjenes.
+
+## Afgrænsning og oprydning
+
+- Andre browsermotorer, fysiske mobilenheder, længerevarende belastning og indhold fra den eksisterende eller produktionsdatabasen blev ikke testet. Der blev heller ikke gennemført en fuld multiplayersuite for timer og periodiske pointtavler.
+- Testservere og browsere blev lukket. Docker viste 0 resterende Testcontainers-containere efter oprydning. Applikationskoden blev ikke ændret, og der blev ikke foretaget commit, push eller deployment.

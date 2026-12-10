@@ -13,6 +13,7 @@ const vite = await createServer({
 after(() => vite.close());
 
 const { default: App } = await vite.ssrLoadModule("/src/App.jsx");
+const { default: QuizConfiguration } = await vite.ssrLoadModule("/src/components/QuizConfiguration.jsx");
 
 function renderRoute(path) {
   return renderToStaticMarkup(
@@ -30,25 +31,42 @@ test("the home page links to both quiz flows", () => {
 for (const action of ["opret", "deltag"]) {
   test(`all account choices keep the ${action} route`, () => {
     const page = renderRoute(`/${action}`);
+    const heading = action === "opret" ? "Hvordan vil du spille?" : "Deltag i quiz";
+    assert.ok(page.includes(`<h1>${heading}</h1>`));
     assert.match(page, new RegExp(`href="/${action}/spil"[^>]*>Spil som gæst</a>`));
     assert.match(page, new RegExp(`href="/${action}/log-ind"[^>]*>Log på</a>`));
     assert.match(page, new RegExp(`href="/${action}/registrer"[^>]*>Opret bruger</a>`));
 
     for (const accountPath of ["log-ind", "registrer"]) {
       assert.match(renderRoute(`/${action}/${accountPath}`),
-        new RegExp(`href="/${action}"[^>]*>Tilbage til brugervalg</a>`));
+        new RegExp(`href="/${action}"[^>]*>Tilbage</a>`));
     }
   });
 }
 
-test("guest routes offer the existing controls for their chosen flow", () => {
+test("the create route defaults to singleplayer without a player name and the join route requests a room code", () => {
   const create = renderRoute("/opret/spil");
-  assert.match(create, /Start quiz/);
-  assert.match(create, /Opret multiplayer/);
-  assert.doesNotMatch(create, /Rumkode/);
+  assert.match(create, /Trin 1 af 4/);
+  assert.match(create, /<input[^>]*checked[^>]*value="singleplayer"/);
+  assert.match(create, /Multiplayer/);
+  assert.doesNotMatch(create, /<input[^>]*checked[^>]*value="multiplayer"/);
+  assert.match(create, /<button type="submit">Næste<\/button>/);
+  assert.doesNotMatch(create, /Dit spillernavn|id="username"|Antal spørgsmål|Rumkode/);
 
   const join = renderRoute("/deltag/spil");
   assert.match(join, /Rumkode/);
   assert.match(join, /Deltag i multiplayer/);
   assert.doesNotMatch(join, /Antal spørgsmål/);
+});
+
+test("registered players see their account name and can continue from the default singleplayer mode", () => {
+  const page = renderToStaticMarkup(
+    createElement(MemoryRouter, null, createElement(QuizConfiguration, {
+      user: { username: "Quizbruger" },
+    })),
+  );
+  assert.match(page, /Logget på som: Quizbruger/);
+  assert.doesNotMatch(page, /Dit spillernavn|id="username"/);
+  assert.match(page, /<input[^>]*checked[^>]*value="singleplayer"/);
+  assert.match(page, /<button type="submit">Næste<\/button>/);
 });

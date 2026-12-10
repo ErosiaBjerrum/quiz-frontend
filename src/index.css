@@ -38,32 +38,17 @@ body {
 
 #root {
   display: grid;
-  grid-template-rows: auto 1fr;
   min-height: 100vh;
   min-height: 100svh;
 }
 
-.site-header {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: clamp(1rem, 3vw, 2rem) 1rem .5rem;
-}
-
-.site-logo {
-  display: block;
-  width: clamp(11rem, 24vw, 16rem);
-  height: auto;
-  aspect-ratio: auto 3 / 1;
-}
-
 .screen-area {
-  grid-row: 2;
+  --screen-inline-padding: clamp(1rem, 4vw, 2rem);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: safe center;
   justify-items: center;
-  padding: 1.5rem clamp(1rem, 4vw, 2rem);
+  padding: 1.5rem var(--screen-inline-padding);
 }
 
 .screen-area > :where(main, form) {
@@ -83,7 +68,8 @@ body {
   }
 
   .screen-area > :where(main, form) {
-    padding: clamp(2rem, 5vw, 3.5rem);
+    --screen-panel-padding: clamp(2rem, 5vw, 3.5rem);
+    padding: var(--screen-panel-padding);
     border: 1px solid #fff;
     border-radius: var(--panel-radius);
     background: var(--surface);

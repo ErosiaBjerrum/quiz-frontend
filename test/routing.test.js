@@ -31,8 +31,8 @@ for (const action of ["opret", "deltag"]) {
   test(`all account choices keep the ${action} route`, () => {
     const page = renderRoute(`/${action}`);
     assert.match(page, new RegExp(`href="/${action}/spil"[^>]*>Spil som gæst</a>`));
-    assert.match(page, new RegExp(`href="/${action}/log-ind"[^>]*>Log ind</a>`));
-    assert.match(page, new RegExp(`href="/${action}/registrer"[^>]*>Registrér</a>`));
+    assert.match(page, new RegExp(`href="/${action}/log-ind"[^>]*>Log på</a>`));
+    assert.match(page, new RegExp(`href="/${action}/registrer"[^>]*>Opret bruger</a>`));
 
     for (const accountPath of ["log-ind", "registrer"]) {
       assert.match(renderRoute(`/${action}/${accountPath}`),

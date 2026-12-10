@@ -2,6 +2,13 @@
   justify-items: center;
 }
 
+.logo {
+  display: block;
+  width: min(100%, 24rem);
+  height: auto;
+  aspect-ratio: auto 3 / 1;
+}
+
 .home h1 {
   position: absolute;
   width: 1px;

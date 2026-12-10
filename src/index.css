@@ -58,6 +58,7 @@ body {
 }
 
 .screen-area {
+  grid-row: 2;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: safe center;

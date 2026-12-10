@@ -39,6 +39,11 @@
   gap: .75rem;
 }
 
+.compactActions {
+  justify-self: center;
+  width: min(84%, 18rem);
+}
+
 .signedIn,
 .error,
 .answerNotice {

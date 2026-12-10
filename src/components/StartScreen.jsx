@@ -131,7 +131,7 @@ function StartScreen({
       {error && <p className={screen.error} role="alert">{error}</p>}
 
       {isCreating ? (
-        <div className={screen.buttons}>
+        <div className={`${screen.buttons} ${screen.compactActions}`}>
           <button type="submit" disabled={!username.trim()}>Start quiz</button>
           <button className={screen.secondary} type="submit" value="multiplayer" disabled={!username.trim()}>
             Opret multiplayer

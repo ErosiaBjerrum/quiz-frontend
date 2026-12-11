@@ -70,3 +70,17 @@ test("registered players see their account name and can continue from the defaul
   assert.match(page, /<input[^>]*checked[^>]*value="singleplayer"/);
   assert.match(page, /<button type="submit">Næste<\/button>/);
 });
+
+test("returning to a marked singleplayer route without a session shows the interruption", () => {
+  const page = renderRoute("/opret/spil?aktiv=1");
+  assert.match(page, /<h2>Quizzen er afbrudt<\/h2>/);
+  assert.match(page, /role="alert"[^>]*>Quizzen blev afbrudt, da du forlod eller genindlæste siden\./);
+  assert.match(page, />Til forsiden<\/button>/);
+  assert.doesNotMatch(page, /Spiltype/);
+});
+
+test("the singleplayer marker does not interrupt the multiplayer join route", () => {
+  const page = renderRoute("/deltag/spil?aktiv=1");
+  assert.match(page, /Rumkode/);
+  assert.doesNotMatch(page, /Quizzen er afbrudt/);
+});

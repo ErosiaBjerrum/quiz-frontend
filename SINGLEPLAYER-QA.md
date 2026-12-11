@@ -28,7 +28,7 @@ Førtilstanden blev fastlagt ved statisk kodegennemgang. Regressionstestene er s
 
 ## Samlet vurdering
 
-**H1, H2 og H3 er rettet og verificeret. Det normale singleplayerforløb fungerer fra oprettelse til resultat.** Endelig funktionel godkendelse afventer de øvrige åbne fund, herunder fejlhåndtering ved hentning af quizstatus (M1) og browsernavigation (M2). Rettelsen af sessionsejerskab og adgangskontrol fremgår ovenfor.
+**H1, H2, H3 og M2 er rettet og verificeret. Det normale singleplayerforløb fungerer fra oprettelse til resultat.** Endelig funktionel godkendelse afventer de øvrige åbne fund, herunder fejlhåndtering ved hentning af quizstatus (M1). Rettelsen af sessionsejerskab og adgangskontrol fremgår ovenfor.
 
 ## Status efter rettelser
 
@@ -52,6 +52,12 @@ Førtilstanden blev fastlagt ved statisk kodegennemgang. Regressionstestene er s
 - Singleplayer kontrollerer id, spørgsmålstekst, kendt sværhedsgrad og svar med gyldige, unikke id'er og udfyldt tekst. Ved fejl i data, JSON, HTTP eller timeout vises den genbrugte afbrydelsesskærm med **Til forsiden**. En lokal React Error Boundary beskytter spørgsmålsskærmen mod uventede renderfejl.
 - Fem automatiserede tests for spørgsmålsdata og afbrydelsesvisningen bestod. I Edge viste både det oprindelige HTTP 200-svar med `{}` og øvrige mangelfulde svar afbrydelsesskærmen. Dækningen omfattede første og næste spørgsmål, tom respons, ugyldig JSON, manglende og tom svarliste, forkerte datatyper samt HTTP 404 og 503. Ved en særskilt fremprovokeret renderfejl viste Error Boundary sin fejlbesked, og **Til forsiden** virkede.
 - Valideringen dækker singleplayerens HTTP-spørgsmål. M1 om quizstatus er stadig åbent. Multiplayerens WebSocket-forløb blev regressionstestet med gyldige data.
+
+### M2 – Browsernavigation under singleplayer · 11. december 2026
+
+- **Rettet og verificeret.** Browserens Tilbage og Frem følger den normale historik. Genindlæsning under spil eller tilbagevenden til en afbrudt quiz viser afbrydelsesskærmen med **Til forsiden**. Appens egen afbrydelsesknap kræver fortsat bekræftelse.
+- I Edge mod produktionsbuildet og et lokalt test-API viste genindlæsning under spørgsmål 2 og Frem efter Tilbage fra feedback afbrydelsesskærmen uden API-kald til genoptagelse. **Bliv** bevarede spørgsmålet, og **Afbryd quiz** førte til forsiden. En gennemført quiz fjernede URL-markøren, så genindlæsning fra resultatet åbnede konfigurationen. Et forsinket svar på **Start quiz** ændrede ikke siden efter Tilbage.
+- Alle 43 frontendtests i arbejdsudgaven, ESLint og Vites produktionsbuild bestod. Oprydning af afbrudte sessioner på serveren hører under M4.
 
 ### Fælles verifikation efter H3
 
@@ -93,7 +99,7 @@ De funktionelle browserprøver gennemførte 13 hele quizzer med 115 spørgsmål.
 | H2 | Høj | Efter blokering af svarendpointet blev spørgsmålet stående uden fejlmeddelelse eller retur til forsiden. Browserkonsollen viste `TypeError: Failed to fetch`. Backend registrerede intet svar. | Håndtér netværksfejl og timeout i svarforløbet. Vis en dansk fejlmeddelelse og følg afbrydelsesreglen i PROJECT.md. |
 | H3 | Høj | Et HTTP 200-svar med `{}` fra spørgsmålsendpointet gjorde hele appfladen tom. Konsollen viste en fejl ved `question.answers.map`. | Validér spørgsmålsdata før render. Vis en fejltilstand med mulighed for at komme videre eller tilbage. Tilføj en lokal fejlgrænse som sidste sikkerhedsnet. |
 | M1 | Middel | Et statussvar med HTTP 502 og ugyldig JSON efter feedback gav en ubehandlet JSON-fejl i konsollen. Feedbackskærmen viste ingen besked. To fysiske klik på Næste spørgsmål under forsinkelse sendte to statuskald. Begge kald førte til det samme næste spørgsmål. | Kontrollér HTTP-status og data på statusendpointet, håndtér fejl tydeligt, og lås Næste spørgsmål, indtil den aktuelle overgang er færdig. |
-| M2 | Middel | Browserens Tilbage forlod quizzen uden bekræftelse. Frem åbnede konfigurationen på ny. Genindlæsning under spørgsmål 2 åbnede Spiltype uden besked om den afbrudte quiz. | Indfør en kontrolleret afbrydelse ved intern browsernavigation. Aftal en tydelig adfærd efter genindlæsning og vis en forklaring, når spillet er afbrudt. |
+| M2 | Middel | Browserens Tilbage forlod quizzen uden bekræftelse. Frem åbnede konfigurationen på ny. Genindlæsning under spørgsmål 2 åbnede Spiltype uden besked om den afbrudte quiz. | Rettet og verificeret efter den aftalte adfærd for browsernavigation. Se M2 under Status efter rettelser. |
 | M3 | Middel | Med et udløbet testtoken gav backend HTTP 401, mens frontendens Test JWT fortsat viste spilleren som logget på og ikke viste en fejl. | Håndtér 401 som en udløbet session og vis en dansk besked med mulighed for at logge på igen. |
 | M4 | Middel | Den gamle singleplayersession stod med `finished: false` efter både bekræftet afbrydelse og genindlæsning. Browseren startede en ny quiz som forventet. | Fastlæg, om afbrudte sessioner skal markeres særskilt eller udløbe, og test oprydningen uden genoptagelse i brugerfladen. |
 | M5 | Middel | Registrering og login virkede med brugernavn og adgangskode. Registreringen havde ingen separate felter til e-mail og visningsnavn, og login bad heller ikke om e-mail. Det afviger fra PROJECT.md, afsnit 4. | Afklar kontokontrakten og bring implementering eller specifikation i overensstemmelse med den aftalte model. |

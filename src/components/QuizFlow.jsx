@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 import JoinScreen from "./JoinScreen";
 import QuizConfiguration from "./QuizConfiguration";
 import QuestionScreen from "./QuestionScreen";
@@ -14,6 +14,7 @@ import { requestSingleplayerAnswer } from "./singleplayerAnswer";
 
 function QuizFlow({ action, user, onLogout }) {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [session, setSession] = useState(null);
   const [question, setQuestion] = useState(null);
   const [hasAnswered, setHasAnswered] = useState(false);
@@ -25,6 +26,19 @@ function QuizFlow({ action, user, onLogout }) {
   const [error, setError] = useState(null);
   const [room, setRoom] = useState(null);
   const answerLocked = useRef(false);
+  const hasActiveQuizMarker = searchParams.get("aktiv") === "1";
+
+  useEffect(() => {
+    if (session && !hasActiveQuizMarker) {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.set("aktiv", "1");
+      setSearchParams(nextParams, { replace: true });
+    } else if (result && hasActiveQuizMarker) {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete("aktiv");
+      setSearchParams(nextParams, { replace: true });
+    }
+  }, [session, result, hasActiveQuizMarker, searchParams, setSearchParams]);
 
   async function verifyToken() {
     try {
@@ -204,6 +218,10 @@ function QuizFlow({ action, user, onLogout }) {
 
   if (interruptionMessage) {
     return <QuizInterrupted message={interruptionMessage} onHome={leaveQuiz} />;
+  }
+
+  if (action === "opret" && hasActiveQuizMarker && !session && !result) {
+    return <QuizInterrupted message="Quizzen blev afbrudt, da du forlod eller genindlæste siden." onHome={leaveQuiz} />;
   }
 
   if (result) {

@@ -149,9 +149,11 @@ Fem sværhedsgrader:
 
 Tilsigtede og utilsigtede afbrydelser har samme konsekvens, men forskellig brugerfeedback.
 
-- Tilsigtet afbrydelse kræver en bekræftelsesdialog.
+- Appens afbrydelsesknap kræver en bekræftelsesdialog.
 - Utilsigtet afbrydelse håndteres, når forbindelsen konstateres tabt, med en relevant fejlbesked.
-- Singleplayer: Spilleren returneres til startsiden.
+- Singleplayer: Efter bekræftet afbrydelse sendes spilleren til startsiden. Ved forbindelsestab vises en fejlbesked med en knap til startsiden.
+- Singleplayer: Browserens Tilbage og Frem følger den normale historik uden bekræftelsesdialog. Når intern browsernavigation forlader en aktiv quiz, eller siden genindlæses, afbrydes quizzen.
+- Singleplayer: Ved genindlæsning af en aktiv quiz eller tilbagevenden til den afbrudte quiz via historikken vises en afbrydelsesbesked med en knap til startsiden. Afbrudte quizzer kan ikke genoptages.
 - Multiplayer-deltager: Spilleren fjernes, og quizzen fortsætter for de øvrige.
 - Multiplayer-vært: Quizzen afsluttes for alle deltagere.
 - Tilsvarende regler gælder i lobbyen.
@@ -183,7 +185,7 @@ Følgende beslutninger er endnu ikke endeligt fastlagt:
 
 - Timerens konkrete varighed.
 - Opbevaring og genbrug af gæstenavn.
-- Endelig navigationsadfærd.
+- Øvrig navigationsadfærd uden for den aftalte singleplayerafbrydelse.
 - Detaljeret routing- og komponentstruktur.
 - Håndtering af utilstrækkeligt antal spørgsmål i valgte kategori- og sværhedsgradskombinationer.
 

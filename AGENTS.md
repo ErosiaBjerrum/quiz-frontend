@@ -46,7 +46,9 @@
 - Kommunikér med brugeren på dansk.
 
 ## 6. Testing and verification
-- Afvikl relevante tests, builds og lint-kontroller efter kodeændringer, hvor det er muligt.
+- Afvikl relevante tests, builds og lint-kontroller efter kodeændringer, hvor det er muligt. Brug sandkassen til forberedelse og afvikling, og bed kun om udvidede tilladelser, når en nødvendig kontrol kræver det.
+- Når en nødvendig testsekvens kræver adgang uden for sandkassen, så saml så vidt muligt kontrol af testmiljø, Docker og backend, relevante testkørsler og browserprøver samt oprydning i én afgrænset godkendelsesanmodning. Angiv formålet, de nødvendige trin og de midlertidige ressourcer, som sekvensen bruger.
+- Brug et isoleret testmiljø, og ryd sekvensens egne midlertidige ressourcer op, også ved fejl. Følg de eksisterende godkendelses- og sikkerhedsregler for hvert trin.
 - Tilføj eller opdatér relevante tests ved ændring af funktionalitet.
 - Ændr aldrig tests blot for at få dem til at bestå.
 - Svæk aldrig sikkerhed, validering eller fejlhåndtering for at få funktionalitet til at virke.
@@ -55,6 +57,7 @@
 - Skeln tydeligt mellem kodegennemgang og funktionalitet verificeret gennem afvikling.
 
 ## 7. Git, database and security
+- Kør Git-kommandoer direkte fra det relevante projekts arbejdskatalog, fx `git status` og `git commit`.
 - Bevar brugerens eksisterende ændringer, herunder ikke-committede ændringer.
 - Anvend aldrig destruktive Git-kommandoer uden eksplicit godkendelse.
 - Foretag aldrig commit, push eller deployment uden eksplicit tilladelse.

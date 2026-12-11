@@ -91,6 +91,18 @@ function renderFeedback(feedback, current, onNext = () => {}) {
   }));
 }
 
+test("singleplayer feedback disables progression during the transition", () => {
+  for (const [current, label] of [[2, "Næste spørgsmål"], [5, "Se resultatet"]]) {
+    const page = renderToStaticMarkup(createElement(FeedbackScreen, {
+      feedback: { correct: true },
+      progress: { current, total: 5 },
+      onNext() {},
+      isAdvancing: true,
+    }));
+    assert.match(page, new RegExp(`<button[^>]* disabled=""[^>]*>${label}</button>`));
+  }
+});
+
 test("correct singleplayer feedback uses the score and progress provided by the game", () => {
   const page = renderFeedback({ correct: true, correctAnswer: "Rom", pointsEarned: 3, totalScore: 7 }, 3);
   assert.match(page, /Spørgsmål 3 af 5/);

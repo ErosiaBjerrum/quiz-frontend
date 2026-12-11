@@ -2,7 +2,7 @@ import screen from "./Screen.module.css";
 import styles from "./FeedbackScreen.module.css";
 import QuestionProgress from "./QuestionProgress";
 
-function FeedbackScreen({ feedback, progress, onNext }) {
+function FeedbackScreen({ feedback, progress, onNext, isAdvancing = false }) {
   const { correct, correctAnswer, pointsEarned, totalScore } = feedback;
   const isLastQuestion = progress?.total > 0 && progress.current === progress.total;
   const title = correct == null ? "Runden er afsluttet" : correct ? "Korrekt!" : "Forkert!";
@@ -38,7 +38,7 @@ function FeedbackScreen({ feedback, progress, onNext }) {
         )}
 
         {onNext && (
-          <button className={screen.compactActions} onClick={onNext}>
+          <button className={screen.compactActions} onClick={onNext} disabled={isAdvancing}>
             {isLastQuestion ? "Se resultatet" : "Næste spørgsmål"}
           </button>
         )}

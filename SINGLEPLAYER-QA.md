@@ -28,7 +28,11 @@ Førtilstanden blev fastlagt ved statisk kodegennemgang. Regressionstestene er s
 
 ## Samlet vurdering
 
-**H1, H2, H3 og M2 er rettet og verificeret. Det normale singleplayerforløb fungerer fra oprettelse til resultat.** Endelig funktionel godkendelse afventer de øvrige åbne fund, herunder fejlhåndtering ved hentning af quizstatus (M1). Rettelsen af sessionsejerskab og adgangskontrol fremgår ovenfor.
+**Singleplayer er funktionelt godkendt den 11. december 2026.** H1, H2, H3, M1 og M2 er rettet og verificeret. Godkendelsen gælder den afprøvede arbejdsudgave, som inkluderer de lokale M1-ændringer.
+
+- Afsluttende prøve i Edge med React-produktionsbuildet, den faktiske Javalin-backend og en separat PostgreSQL-testcontainer. En gæst og en nyregistreret, indlogget spiller gennemførte hver en quiz med fem unikke spørgsmål. Prøven dækkede rigtige og forkerte svar, progression og slutresultat. Genindlæsning på spørgsmål 2, Tilbage/Frem, afbrydelsesdialogen og start af en ny quiz bestod også.
+- 34 backendtests og Maven-buildet samt 43 frontendtests, ESLint og Vites produktionsbuild bestod ved singleplayergodkendelsen.
+- M3 om udløbet JWT, M4 om oprydning af afbrudte serversessioner og M5 om den aftalte kontomodel er bevidst udskudt og indgår som kendte begrænsninger. Afbrudte spil kan ikke genoptages efter den aftalte adfærd.
 
 ## Status efter rettelser
 
@@ -51,13 +55,19 @@ Førtilstanden blev fastlagt ved statisk kodegennemgang. Regressionstestene er s
 - **Rettet og verificeret.** Et vellykket HTTP-svar blev tidligere anvendt som spørgsmål uden kontrol af indholdet. En manglende svarliste udløste en renderfejl og tømte appfladen.
 - Singleplayer kontrollerer id, spørgsmålstekst, kendt sværhedsgrad og svar med gyldige, unikke id'er og udfyldt tekst. Ved fejl i data, JSON, HTTP eller timeout vises den genbrugte afbrydelsesskærm med **Til forsiden**. En lokal React Error Boundary beskytter spørgsmålsskærmen mod uventede renderfejl.
 - Fem automatiserede tests for spørgsmålsdata og afbrydelsesvisningen bestod. I Edge viste både det oprindelige HTTP 200-svar med `{}` og øvrige mangelfulde svar afbrydelsesskærmen. Dækningen omfattede første og næste spørgsmål, tom respons, ugyldig JSON, manglende og tom svarliste, forkerte datatyper samt HTTP 404 og 503. Ved en særskilt fremprovokeret renderfejl viste Error Boundary sin fejlbesked, og **Til forsiden** virkede.
-- Valideringen dækker singleplayerens HTTP-spørgsmål. M1 om quizstatus er stadig åbent. Multiplayerens WebSocket-forløb blev regressionstestet med gyldige data.
+- Valideringen dækker singleplayerens HTTP-spørgsmål. Multiplayerens WebSocket-forløb blev regressionstestet med gyldige data.
+
+### M1 – Fejl ved quizstatus og gentagne klik · 11. december 2026
+
+- **Rettet og verificeret.** Første klik låser **Næste spørgsmål** og **Se resultatet** under deres respektive overgange. Status og spørgsmål bruger den samme håndtering af HTTP, JSON, netværksfejl og en timeout på 10 sekunder pr. kald. Status valideres mod den aktuelle quiz og fremdrift. Ved fejl vises den eksisterende afbrydelsesskærm med **Til forsiden**.
+- I Edge mod en lokal API-testserver gav HTTP 502 med ugyldig JSON, HTTP 200 med ugyldig JSON eller mangelfulde statusdata, forbindelsestab og timeout alle afbrydelsesvisningen med en fungerende vej til forsiden. To hurtige museklik under forsinket status gav ét statuskald. Knappen forblev låst under både statuskaldet og det efterfølgende spørgsmåls­kald. Browseren gennemførte også et forløb med fem spørgsmål til slutresultatet uden ubehandlede fejl.
+- Alle 41 frontendtests, ESLint og Vites produktionsbuild bestod.
 
 ### M2 – Browsernavigation under singleplayer · 11. december 2026
 
 - **Rettet og verificeret.** Browserens Tilbage og Frem følger den normale historik. Genindlæsning under spil eller tilbagevenden til en afbrudt quiz viser afbrydelsesskærmen med **Til forsiden**. Appens egen afbrydelsesknap kræver fortsat bekræftelse.
 - I Edge mod produktionsbuildet og et lokalt test-API viste genindlæsning under spørgsmål 2 og Frem efter Tilbage fra feedback afbrydelsesskærmen uden API-kald til genoptagelse. **Bliv** bevarede spørgsmålet, og **Afbryd quiz** førte til forsiden. En gennemført quiz fjernede URL-markøren, så genindlæsning fra resultatet åbnede konfigurationen. Et forsinket svar på **Start quiz** ændrede ikke siden efter Tilbage.
-- Alle 43 frontendtests i arbejdsudgaven, ESLint og Vites produktionsbuild bestod. Oprydning af afbrudte sessioner på serveren hører under M4.
+- Alle 43 frontendtests, ESLint og Vites produktionsbuild bestod. Oprydning af afbrudte sessioner på serveren hører under M4.
 
 ### Fælles verifikation efter H3
 
@@ -98,7 +108,7 @@ De funktionelle browserprøver gennemførte 13 hele quizzer med 115 spørgsmål.
 | H1 | Høj | To hurtige museklik kunne sende to svar til samme spørgsmål. Backend accepterede begge med HTTP 200. Ved klik på et korrekt svar fulgt af et forkert viste browseren **Forkert!**, mens serverstatus viste 1 besvaret og 1 optjent point. Det blev også reproduceret med to klik på samme svar. | Lås svarmuligheder ved første klik, mens anmodningen behandles. Håndhæv samme regel atomisk på serveren pr. session og spørgsmål, så en gentagelse ikke kan ændre eller modsige udfaldet. |
 | H2 | Høj | Efter blokering af svarendpointet blev spørgsmålet stående uden fejlmeddelelse eller retur til forsiden. Browserkonsollen viste `TypeError: Failed to fetch`. Backend registrerede intet svar. | Håndtér netværksfejl og timeout i svarforløbet. Vis en dansk fejlmeddelelse og følg afbrydelsesreglen i PROJECT.md. |
 | H3 | Høj | Et HTTP 200-svar med `{}` fra spørgsmålsendpointet gjorde hele appfladen tom. Konsollen viste en fejl ved `question.answers.map`. | Validér spørgsmålsdata før render. Vis en fejltilstand med mulighed for at komme videre eller tilbage. Tilføj en lokal fejlgrænse som sidste sikkerhedsnet. |
-| M1 | Middel | Et statussvar med HTTP 502 og ugyldig JSON efter feedback gav en ubehandlet JSON-fejl i konsollen. Feedbackskærmen viste ingen besked. To fysiske klik på Næste spørgsmål under forsinkelse sendte to statuskald. Begge kald førte til det samme næste spørgsmål. | Kontrollér HTTP-status og data på statusendpointet, håndtér fejl tydeligt, og lås Næste spørgsmål, indtil den aktuelle overgang er færdig. |
+| M1 | Middel | Et statussvar med HTTP 502 og ugyldig JSON efter feedback gav en ubehandlet JSON-fejl i konsollen. Feedbackskærmen viste ingen besked. To fysiske klik på Næste spørgsmål under forsinkelse sendte to statuskald. Begge kald førte til det samme næste spørgsmål. | Rettet og verificeret. Se M1 under Status efter rettelser. |
 | M2 | Middel | Browserens Tilbage forlod quizzen uden bekræftelse. Frem åbnede konfigurationen på ny. Genindlæsning under spørgsmål 2 åbnede Spiltype uden besked om den afbrudte quiz. | Rettet og verificeret efter den aftalte adfærd for browsernavigation. Se M2 under Status efter rettelser. |
 | M3 | Middel | Med et udløbet testtoken gav backend HTTP 401, mens frontendens Test JWT fortsat viste spilleren som logget på og ikke viste en fejl. | Håndtér 401 som en udløbet session og vis en dansk besked med mulighed for at logge på igen. |
 | M4 | Middel | Den gamle singleplayersession stod med `finished: false` efter både bekræftet afbrydelse og genindlæsning. Browseren startede en ny quiz som forventet. | Fastlæg, om afbrudte sessioner skal markeres særskilt eller udløbe, og test oprydningen uden genoptagelse i brugerfladen. |
@@ -127,7 +137,7 @@ Andre robusthedskontroller bestod. Ved et fysisk dobbeltklik på Start quiz unde
 ## Oprindelige mangler i automatiseret testdækning
 
 1. Tilføj browsertests i CI mod en isoleret backend og PostgreSQL. De eksisterende React-tests kontrollerer primært rendret output, ruter og resultatgrænser. Bevar dækning af registrering, validering, tilbage-navigation, fuldt quizforløb og begge afbrydelsesvalg.
-2. Tilføj en backend-integrationstest med samtidige svar på samme spørgsmål, der kontrollerer ét accepteret svar, rigtig score og konsistent feedback. Dæk også dobbeltklik på Næste spørgsmål i browseren.
+2. Tilføj en backend-integrationstest med samtidige svar på samme spørgsmål, der kontrollerer ét accepteret svar, rigtig score og konsistent feedback. Dobbeltklik på Næste spørgsmål er siden afprøvet i Edge ved M1-rettelsen.
 3. Tilføj regressionstest for forbindelsestab, ugyldig JSON, kontraktbrud, tokenudløb og afbrydelse via browsernavigation.
 4. Gentag layoutprøverne ved de fire testbredder med lange spørgsmål, svar og resultattitler. Kontrollér både rulning og at den sidste knap faktisk kan betjenes.
 

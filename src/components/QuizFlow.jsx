@@ -9,7 +9,7 @@ import LobbyScreen from "./LobbyScreen";
 import QuizInterrupted from "./QuizInterrupted";
 import QuestionErrorBoundary from "./QuestionErrorBoundary";
 import { API_URL } from "../backendConfig";
-import { requestQuestion } from "./questionData";
+import { requestQuestion, requestQuizStatus } from "./singleplayerData";
 import { requestSingleplayerAnswer } from "./singleplayerAnswer";
 
 function QuizFlow({ action, user, onLogout }) {
@@ -26,6 +26,8 @@ function QuizFlow({ action, user, onLogout }) {
   const [error, setError] = useState(null);
   const [room, setRoom] = useState(null);
   const answerLocked = useRef(false);
+  const nextQuestionLocked = useRef(false);
+  const [isAdvancing, setIsAdvancing] = useState(false);
   const hasActiveQuizMarker = searchParams.get("aktiv") === "1";
 
   useEffect(() => {
@@ -181,31 +183,34 @@ function QuizFlow({ action, user, onLogout }) {
   }
 
   async function nextQuestion() {
-    const response = await fetch(`${API_URL}/quizzes/${session.sessionId}/status`, {
-      headers: { "X-Quiz-Token": session.participantToken },
-    });
-    if (!response.ok) {
-      setInterruptionMessage("Quizstatus kunne ikke hentes. Quizzen er blevet afbrudt.");
-      return;
+    if (nextQuestionLocked.current) return;
+    nextQuestionLocked.current = true;
+    setIsAdvancing(true);
+    try {
+      const status = await requestQuizStatus(session, progress);
+      if (!status) {
+        setInterruptionMessage("Quizstatus kunne ikke hentes. Quizzen er blevet afbrudt.");
+        return;
+      }
+
+      if (status.finished) {
+        setResult(status);
+        setQuestion(null);
+        setSession(null);
+      } else {
+        const next = await loadQuestion(session);
+        if (!next) return;
+        setProgress({
+          current: status.answeredQuestions + 1,
+          total: status.totalQuestions,
+        });
+        showQuestion(next);
+      }
+      setFeedback(null);
+    } finally {
+      nextQuestionLocked.current = false;
+      setIsAdvancing(false);
     }
-
-    const status = await response.json();
-
-    if (status.finished) {
-      setResult(status);
-      setQuestion(null);
-      setSession(null);
-    } else {
-      const next = await loadQuestion(session);
-      if (!next) return;
-      setProgress({
-        current: status.answeredQuestions + 1,
-        total: status.totalQuestions,
-      });
-      showQuestion(next);
-    }
-
-    setFeedback(null);
   }
 
   function leaveQuiz() {
@@ -229,7 +234,7 @@ function QuizFlow({ action, user, onLogout }) {
   }
 
   if (feedback) {
-    return <FeedbackScreen feedback={feedback} progress={progress} onNext={nextQuestion} />;
+    return <FeedbackScreen feedback={feedback} progress={progress} onNext={nextQuestion} isAdvancing={isAdvancing} />;
   }
 
   if (question) {

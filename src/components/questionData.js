@@ -26,12 +26,15 @@ function isQuestion(question) {
   return true;
 }
 
-export async function requestQuestion(sessionId, timeoutMs = QUESTION_TIMEOUT_MS) {
+export async function requestQuestion({ sessionId, participantToken }, timeoutMs = QUESTION_TIMEOUT_MS) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const response = await fetch(`${API_URL}/quizzes/${sessionId}/question`, { signal: controller.signal });
+    const response = await fetch(`${API_URL}/quizzes/${sessionId}/question`, {
+      headers: { "X-Quiz-Token": participantToken },
+      signal: controller.signal,
+    });
     if (!response.ok) return null;
 
     const question = await response.json();

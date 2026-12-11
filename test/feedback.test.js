@@ -15,13 +15,14 @@ const { default: FeedbackScreen } = await vite.ssrLoadModule("/src/components/Fe
 const { default: QuestionScreen } = await vite.ssrLoadModule("/src/components/QuestionScreen.jsx");
 const { default: ResultScreen } = await vite.ssrLoadModule("/src/components/ResultScreen.jsx");
 const { requestSingleplayerAnswer } = await vite.ssrLoadModule("/src/components/singleplayerAnswer.js");
+const quizSession = { sessionId: 7, participantToken: "test-participant" };
 
 test("a lost connection interrupts the singleplayer answer without retrying", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch", async () => {
     throw new TypeError("Failed to fetch");
   });
 
-  assert.deepEqual(await requestSingleplayerAnswer(7, 42), { status: "interrupted" });
+  assert.deepEqual(await requestSingleplayerAnswer(quizSession, 42), { status: "interrupted" });
   assert.equal(fetch.mock.callCount(), 1);
 });
 
@@ -30,7 +31,7 @@ test("singleplayer aborts an unanswered request at the timeout without retrying"
     signal.addEventListener("abort", () => reject(signal.reason), { once: true });
   }));
 
-  assert.deepEqual(await requestSingleplayerAnswer(7, 42, 20), { status: "interrupted" });
+  assert.deepEqual(await requestSingleplayerAnswer(quizSession, 42, 20), { status: "interrupted" });
   assert.equal(fetch.mock.callCount(), 1);
   assert.equal(fetch.mock.calls[0].arguments[1].signal.aborted, true);
 });
@@ -46,7 +47,7 @@ test("singleplayer times out while waiting for the accepted answer body without 
       return new Response(body, { status: 200 });
     });
 
-    assert.deepEqual(await requestSingleplayerAnswer(7, 42, 20), { status: "interrupted" });
+    assert.deepEqual(await requestSingleplayerAnswer(quizSession, 42, 20), { status: "interrupted" });
     assert.equal(fetch.mock.callCount(), 1);
     assert.equal(fetch.mock.calls[0].arguments[1].signal.aborted, true);
   });
@@ -56,18 +57,29 @@ test("singleplayer still uses accepted feedback and treats HTTP rejection separa
   const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(feedback));
   fetch.mock.mockImplementationOnce(async () => new Response(null, { status: 400 }));
 
-  assert.deepEqual(await requestSingleplayerAnswer(7, 42), { status: "rejected" });
-  assert.deepEqual(await requestSingleplayerAnswer(7, 42), { status: "accepted", feedback });
+  assert.deepEqual(await requestSingleplayerAnswer(quizSession, 42), { status: "rejected" });
+  assert.deepEqual(await requestSingleplayerAnswer(quizSession, 42), { status: "accepted", feedback });
   assert.equal(fetch.mock.callCount(), 2);
+});
+
+test("the singleplayer answer sends its token only in the header and reports denied access", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 403 }));
+
+  assert.deepEqual(await requestSingleplayerAnswer(quizSession, 42), { status: "denied" });
+  assert.equal(fetch.mock.callCount(), 1);
+  const [url, options] = fetch.mock.calls[0].arguments;
+  assert.match(url, /\/quizzes\/7\/answer$/);
+  assert.equal(options.headers["X-Quiz-Token"], quizSession.participantToken);
+  assert.deepEqual(JSON.parse(options.body), { answerId: 42 });
 });
 
 test("HTTP timeout responses also interrupt the singleplayer answer without retrying", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 504 }));
   fetch.mock.mockImplementationOnce(async () => new Response(null, { status: 408 }));
 
-  assert.deepEqual(await requestSingleplayerAnswer(7, 42), { status: "interrupted" });
+  assert.deepEqual(await requestSingleplayerAnswer(quizSession, 42), { status: "interrupted" });
   assert.equal(fetch.mock.callCount(), 1);
-  assert.deepEqual(await requestSingleplayerAnswer(7, 42), { status: "interrupted" });
+  assert.deepEqual(await requestSingleplayerAnswer(quizSession, 42), { status: "interrupted" });
   assert.equal(fetch.mock.callCount(), 2);
 });
 
@@ -124,7 +136,7 @@ test("the question screen offers a confirmation dialog when it can leave the qui
   assert.match(page, /<\/progress><button[^>]*aria-haspopup="dialog".*Forlad quiz<\/button>/);
   assert.match(page, /<dialog[^>]*aria-labelledby="[^"]+"[^>]*aria-describedby="[^"]+"/);
   assert.doesNotMatch(page, /<dialog[^>]*\bopen(?:=|\s|>)/);
-  assert.match(page, /Afbryde quiz\?.*Din nuværende quiz afsluttes.*>Bliv<\/button>.*>Afbryd quiz<\/button>/);
+  assert.match(page, /Afbryd quiz\?.*Din nuværende quiz afsluttes.*>Bliv<\/button>.*>Afbryd quiz<\/button>/);
 });
 
 test("the multiplayer leave dialog describes what happens to the other players", () => {

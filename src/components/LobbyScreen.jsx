@@ -7,10 +7,12 @@ import screen from "./Screen.module.css";
 const leaveConnectionError = "Forbindelsen til quizzen er afbrudt.";
 
 function LobbyScreen({ room, onLeave }) {
-  const { sessionId, username, totalQuestions } = room;
+  const { sessionId, participantToken, username, totalQuestions } = room;
   const [participants, setParticipants] = useState([]);
   const socketRef = useRef(null);
   const leaveRequest = useRef(null);
+  const [connected, setConnected] = useState(false);
+  const [connectionLost, setConnectionLost] = useState(false);
   const [question, setQuestion] = useState(null);
   const [hasAnswered, setHasAnswered] = useState(false);
   const [answerAccepted, setAnswerAccepted] = useState(false);
@@ -28,8 +30,9 @@ function LobbyScreen({ room, onLeave }) {
       const request = ++participantRequest;
       fetch(
         `${API_URL}/quizzes/rooms/${sessionId}/participants`,
+        { headers: { "X-Quiz-Token": participantToken } },
       )
-        .then((response) => response.json())
+        .then((response) => response.ok ? response.json() : null)
         .then((names) => {
           if (request !== participantRequest || !Array.isArray(names)) return;
           setParticipants(names);
@@ -41,18 +44,18 @@ function LobbyScreen({ room, onLeave }) {
         .catch(console.error);
     }
 
-    loadParticipants();
-
     const socket = new WebSocket(
       `${WS_URL}/ws/quiz/${sessionId}`,
     );
 
     socketRef.current = socket;
 
+    socket.onopen = () => socket.send(`AUTH:${participantToken}`);
     socket.onmessage = (event) => {
-      console.log("WebSocket:", event.data);
-
-      if (event.data === "PARTICIPANTS_UPDATED") {
+      if (event.data === "READY") {
+        setConnected(true);
+        loadParticipants();
+      } else if (event.data === "PARTICIPANTS_UPDATED") {
         loadParticipants();
       } else if (event.data === "QUIZ_LEFT") {
         leaveRequest.current?.();
@@ -89,24 +92,24 @@ function LobbyScreen({ room, onLeave }) {
       }
     };
 
-    socket.onerror = (error) => {
-      console.error("WebSocket-fejl:", error);
+    socket.onclose = () => {
+      setConnectionLost(true);
+      leaveRequest.current?.(new Error(leaveConnectionError));
     };
-
-    socket.onclose = () => leaveRequest.current?.(new Error(leaveConnectionError));
 
     return () => {
       participantRequest++;
+      socket.onopen = null;
       socket.onmessage = null;
       socket.onclose = null;
       leaveRequest.current?.(new Error(leaveConnectionError));
       socket.close();
     };
-  }, [sessionId, username]);
+  }, [sessionId, participantToken, username]);
 
   async function leaveRoom() {
     const socket = socketRef.current;
-    if (socket?.readyState !== WebSocket.OPEN) {
+    if (!connected || socket?.readyState !== WebSocket.OPEN) {
       throw new Error(leaveConnectionError);
     }
 
@@ -123,7 +126,7 @@ function LobbyScreen({ room, onLeave }) {
       }, 8000);
       leaveRequest.current = complete;
       try {
-        socket.send(`LEAVE:${room.participantToken}`);
+        socket.send("LEAVE");
       } catch {
         complete(new Error(leaveConnectionError));
       }
@@ -132,29 +135,29 @@ function LobbyScreen({ room, onLeave }) {
   }
 
   function startMultiplayerQuiz() {
-    if (socketRef.current?.readyState === WebSocket.OPEN) {
-      socketRef.current.send(`START:${room.participantToken}`);
+    if (connected && socketRef.current?.readyState === WebSocket.OPEN) {
+      socketRef.current.send("START");
     }
   }
 
   function nextMultiplayerQuestion() {
-    if (socketRef.current?.readyState === WebSocket.OPEN) {
-      socketRef.current.send(`NEXT:${room.participantToken}`);
+    if (connected && socketRef.current?.readyState === WebSocket.OPEN) {
+      socketRef.current.send("NEXT");
     }
   }
 
   function submitMultiplayerAnswer(answerId) {
-    if (socketRef.current?.readyState === WebSocket.OPEN) {
-      socketRef.current.send(`ANSWER:${room.participantToken}:${answerId}`);
+    if (connected && socketRef.current?.readyState === WebSocket.OPEN) {
+      socketRef.current.send(`ANSWER:${answerId}`);
       setHasAnswered(true);
     }
   }
 
-  if (hostLeft) {
+  if (hostLeft || (connectionLost && !finished)) {
     return (
       <main className={screen.quizInterrupted}>
         <h2>Quizzen er afbrudt</h2>
-        <p role="status">Værten har forladt quizzen.</p>
+        <p role="status">{hostLeft ? "Værten har forladt quizzen." : leaveConnectionError}</p>
         <button className={screen.compactActions} onClick={onLeave}>Til forsiden</button>
       </main>
     );
@@ -221,7 +224,7 @@ function LobbyScreen({ room, onLeave }) {
       </ul>
 
       {room.isHost && (
-        <button onClick={startMultiplayerQuiz}>Start quiz</button>
+        <button onClick={startMultiplayerQuiz} disabled={!connected}>Start quiz</button>
       )}
     </main>
   );

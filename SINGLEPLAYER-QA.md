@@ -2,9 +2,33 @@
 
 10. december 2026
 
+## Sessionsejerskab og adgangskontrol · 11. december 2026
+
+| Alvorlighed | Fund i den tidligere kode | Rettelse |
+|---|---|---|
+| Høj | Singleplayerens spørgsmål, status og svarkald slog sessionen op via sessions-ID uden kontrol af ejerskab. Det kunne udlevere en anden spillers quizdata og ændre point, fremdrift eller slutstatus. | Backenden udsteder det eksisterende, tilfældige deltagertoken ved oprettelse og kræver det i `X-Quiz-Token` på alle tre ruter. Ved svar gentages kontrollen under den eksisterende databaselås, før spillet ændres. Ruterne accepterer kun singleplayersessioner. |
+| Middel | Multiplayerrummets deltagerliste og WebSocket-udsendelser var åbne uden medlemskontrol. De fælles HTTP-læseruter kunne også udlevere multiplayerdata. | Deltagerlisten kræver et token fra rummet. WebSocket modtager tokenet i den første besked, validerer medlemskabet og svarer med `READY`, før forbindelsen får rumdata. Spilkommandoer bruger forbindelsens deltageridentitet, og serveren håndhæver fortsat værtsrollen ved start og progression. |
+
+Både React-klienten og klienten, som Javalin serverer, holder deltagertokenet i hukommelsen. Det sendes i en HTTP-header eller i WebSocket-forbindelsens første besked. Svar med deltagertokens og beskyttede quizdata bruger `Cache-Control: no-store`. Kun den klient, der opretter eller tilslutter sig, får sit deltagertoken. Samme regel gælder for gæster og indloggede. Kontoens JWT bruges til kontoadgang.
+
+Førtilstanden blev fastlagt ved statisk kodegennemgang. Regressionstestene er skrevet til den rettede kontrakt. De kontrollerer afvisning af manglende, ugyldige og fremmede deltagertokens samt uændrede point, fremdrift og spiltilstand ved afvisning. WebSocket-testen kontrollerer også, at en forbindelse uden medlemskab ikke modtager rumdata under et aktivt spil.
+
+| Kontrol efter rettelsen | Resultat |
+|---|---|
+| Backend-testsuiten med JDK 25 og en separat PostgreSQL-testcontainer | 34 af 34 projekttests bestod. Dækningen omfattede tokenafvisninger, værtens beføjelser, gyldige singleplayer- og multiplayerforløb samt H1-testene med samtidige svar. |
+| Frontend-testsuiten | 37 af 37 tests bestod, inklusive tidsgrænser og afbrudte kald (H2), validering af spørgsmålsdata (H3) og afvisning af svar ved manglende adgang. |
+| ESLint, Vite-produktionsbuild og Maven-build | Alle bestod. |
+| Edge mod en isoleret backend og testdatabase | Singleplayer fra start til resultat bestod i React både som gæst og med login samt i den indbyggede klient som gæst. Et fælles multiplayerspil med en indlogget React-vært og en gæst i den indbyggede klient gennemførte lobby, fem spørgsmål, feedback og slutscore. |
+
+**Dialogtekst.** Singleplayerens titel er `Afbryd quiz?`. Testen kræver denne ordlyd og kontrollerer fortsat beskrivelse, begge valg og dialogens tilgængelighed. Multiplayerens særskilte titler er bevaret.
+
+**Indbygget klient.** Browserprøven viste, at et gyldigt svar blev gemt, men fik HTTP 400 sammen med den korrekte feedback, når den lokale browsers egen origin ikke stod på Javalins CORS-liste. Svarruten sætter nu HTTP 200 efter et gyldigt svar. Deltagerkontrollen og CORS-listen er bevaret.
+
+**Resterende forhold.** Rumkoden fungerer fortsat som invitation til lobbyen. Backenden har ingen begrænsning af gentagne forsøg på at tilslutte sig med en rumkode. Kontoens JWT-udløb og oprydning af afbrudte singleplayersessioner står fortsat under M3 og M4.
+
 ## Samlet vurdering
 
-**H1, H2 og H3 er rettet og verificeret. Det normale singleplayerforløb fungerer fra oprettelse til resultat.** Endelig funktionel godkendelse afventer de åbne fund, herunder håndtering af fejl ved hentning af quizstatus (M1), browsernavigation (M2) og afklaring af ejerskab til singleplayersessioner.
+**H1, H2 og H3 er rettet og verificeret. Det normale singleplayerforløb fungerer fra oprettelse til resultat.** Endelig funktionel godkendelse afventer de øvrige åbne fund, herunder fejlhåndtering ved hentning af quizstatus (M1) og browsernavigation (M2). Rettelsen af sessionsejerskab og adgangskontrol fremgår ovenfor.
 
 ## Status efter rettelser
 
@@ -13,7 +37,7 @@
 - **Rettet og verificeret.** Svarmulighederne forblev klikbare, mens svarkaldet kørte. Samtidige requests kunne læse samme spørgsmålsindeks, fordi point og fremdrift blev gemt separat.
 - Ved første klik låser frontenden svaret og deaktiverer alle svarmuligheder. Backenden låser sessionen i PostgreSQL og validerer svaret, gemmer point og opdaterer fremdrift i samme transaktion.
 - To automatiserede backendtests med samtidige ens og forskellige svar bestod. De kontrollerede, at kun ét svar blev accepteret, og at point, fremdrift og slutresultat stemte med det accepterede svar. Fysiske museklik blev verificeret ved H1-rettelsen. Efter H3 viste Edge igen ét svarkald og korrekt score ved hurtige klik på samme svar og på forskellige svar i begge rækkefølger.
-- Et afvist dubletkald kan ikke ændre quizzen. Adgangskontrol på tværs af singleplayersessioner er fortsat et særskilt åbent fund.
+- Et afvist dubletkald kan ikke ændre quizzen. Særskilte regressionstests bekræfter, at singleplayer afviser fremmede deltagertokens uden at ændre point eller fremdrift.
 
 ### H2 – Forbindelsestab under besvarelse
 

@@ -14,7 +14,7 @@ import { requestSingleplayerAnswer } from "./singleplayerAnswer";
 
 function QuizFlow({ action, user, onLogout }) {
   const navigate = useNavigate();
-  const [sessionId, setSessionId] = useState(null);
+  const [session, setSession] = useState(null);
   const [question, setQuestion] = useState(null);
   const [hasAnswered, setHasAnswered] = useState(false);
   const [interruptionMessage, setInterruptionMessage] = useState("");
@@ -55,10 +55,10 @@ function QuizFlow({ action, user, onLogout }) {
         return;
       }
 
-      const firstQuestion = await loadQuestion(data.sessionId);
+      const firstQuestion = await loadQuestion(data);
       if (!firstQuestion) return;
 
-      setSessionId(data.sessionId);
+      setSession(data);
       setCorrectQuestions(new Set());
       setProgress({ current: 1, total: settings.numberOfQuestions });
       showQuestion(firstQuestion);
@@ -121,8 +121,8 @@ function QuizFlow({ action, user, onLogout }) {
     }
   }
 
-  async function loadQuestion(id) {
-    const next = await requestQuestion(id);
+  async function loadQuestion(quizSession) {
+    const next = await requestQuestion(quizSession);
     if (!next) {
       setInterruptionMessage("Spørgsmålet kunne ikke hentes. Quizzen er blevet afbrudt.");
     }
@@ -142,9 +142,13 @@ function QuizFlow({ action, user, onLogout }) {
 
     let keepLocked = false;
     try {
-      const { status, feedback: answerFeedback } = await requestSingleplayerAnswer(sessionId, answerId);
+      const { status, feedback: answerFeedback } = await requestSingleplayerAnswer(session, answerId);
       if (status === "rejected") return;
       keepLocked = true;
+      if (status === "denied") {
+        setInterruptionMessage("Adgangen til quizzen er afvist. Start en ny quiz.");
+        return;
+      }
       if (status === "interrupted") {
         setInterruptionMessage("Forbindelsen til serveren blev mistet. Quizzen er blevet afbrudt.");
         return;
@@ -163,16 +167,22 @@ function QuizFlow({ action, user, onLogout }) {
   }
 
   async function nextQuestion() {
-    const response = await fetch(`${API_URL}/quizzes/${sessionId}/status`);
+    const response = await fetch(`${API_URL}/quizzes/${session.sessionId}/status`, {
+      headers: { "X-Quiz-Token": session.participantToken },
+    });
+    if (!response.ok) {
+      setInterruptionMessage("Quizstatus kunne ikke hentes. Quizzen er blevet afbrudt.");
+      return;
+    }
 
     const status = await response.json();
 
     if (status.finished) {
       setResult(status);
       setQuestion(null);
-      setSessionId(null);
+      setSession(null);
     } else {
-      const next = await loadQuestion(sessionId);
+      const next = await loadQuestion(session);
       if (!next) return;
       setProgress({
         current: status.answeredQuestions + 1,

@@ -2,34 +2,40 @@ import { useState } from "react";
 import { Link } from "react-router";
 import styles from "../pages/Navigation.module.css";
 import screen from "./Screen.module.css";
+import { isMultiplayerNameValid, multiplayerNameError } from "./quizSettings";
 
 function JoinScreen({ onJoinRoom, onVerifyToken, onLogout, user, error }) {
   const [guestName, setGuestName] = useState("");
   const [roomCode, setRoomCode] = useState("");
-  const username = user?.username ?? guestName;
+  const useAccountName = user && isMultiplayerNameValid(user.username);
+  const username = (useAccountName ? user.username : guestName).trim();
+  const nameInvalid = !isMultiplayerNameValid(username);
 
   function handleSubmit(event) {
     event.preventDefault();
-    onJoinRoom(username, roomCode);
+    if (!nameInvalid && roomCode.trim()) onJoinRoom(username, roomCode);
   }
 
   return (
     <form className={screen.form} onSubmit={handleSubmit}>
       <h2>Deltag i quiz</h2>
 
-      {user ? (
+      {user && (
         <p className={screen.signedIn}>Logget på som: {user.username}</p>
-      ) : (
+      )}
+      {!useAccountName && (
         <>
           <label htmlFor="username">Dit navn</label>
           <input
             id="username"
             value={guestName}
+            aria-describedby={nameInvalid ? "player-name-error" : undefined}
             onChange={(e) => setGuestName(e.target.value)}
             required
           />
         </>
       )}
+      {nameInvalid && <p id="player-name-error" className={screen.error}>{multiplayerNameError}</p>}
 
       <label htmlFor="room-code">Rumkode</label>
       <input
@@ -41,7 +47,7 @@ function JoinScreen({ onJoinRoom, onVerifyToken, onLogout, user, error }) {
 
       {error && <p className={screen.error} role="alert">{error}</p>}
 
-      <button type="submit" disabled={!username.trim() || !roomCode.trim()}>
+      <button type="submit" disabled={nameInvalid || !roomCode.trim()}>
         Deltag i multiplayer
       </button>
 

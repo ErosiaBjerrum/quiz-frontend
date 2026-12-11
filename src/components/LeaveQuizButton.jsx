@@ -15,7 +15,7 @@ const dialogCopy = {
   },
   participant: {
     title: "Forlade quizzen?",
-    description: "Du vender tilbage til forsiden. De øvrige deltagere spiller videre.",
+    description: "Du vender tilbage til forsiden. Quizzen fortsætter, hvis mindst to spillere bliver tilbage.",
     confirm: "Forlad quiz",
   },
 };

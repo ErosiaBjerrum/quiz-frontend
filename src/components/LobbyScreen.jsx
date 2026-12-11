@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import QuestionScreen from "./QuestionScreen";
 import MultiplayerLeaderboard from "./MultiplayerLeaderboard";
 import LeaveQuizButton from "./LeaveQuizButton";
+import QuizInterrupted from "./QuizInterrupted";
 import { API_URL, WS_URL } from "../backendConfig";
 import screen from "./Screen.module.css";
 import countdownStyles from "./StartCountdown.module.css";
@@ -9,7 +10,7 @@ import countdownStyles from "./StartCountdown.module.css";
 const leaveConnectionError = "Forbindelsen til quizzen er afbrudt.";
 
 function LobbyScreen({ room, onLeave }) {
-  const { sessionId, participantToken, username, totalQuestions } = room;
+  const { sessionId, participantToken, totalQuestions } = room;
   const [participants, setParticipants] = useState([]);
   const socketRef = useRef(null);
   const leaveRequest = useRef(null);
@@ -21,12 +22,10 @@ function LobbyScreen({ room, onLeave }) {
   const [selectedAnswerId, setSelectedAnswerId] = useState(null);
   const [answerRegistered, setAnswerRegistered] = useState(false);
   const [questionNumber, setQuestionNumber] = useState(0);
-  const [correctAnswer, setCorrectAnswer] = useState(null);
   const [correctAnswerId, setCorrectAnswerId] = useState(null);
-  const [scoreboard, setScoreboard] = useState({ totals: {}, pointsEarned: null });
-  const [finished, setFinished] = useState(false);
-  const [leaderboardQuestions, setLeaderboardQuestions] = useState(undefined);
-  const [hostLeft, setHostLeft] = useState(false);
+  const [leaderboard, setLeaderboard] = useState(null);
+  const [finalScores, setFinalScores] = useState(null);
+  const [interruptionMessage, setInterruptionMessage] = useState("");
   const progress = { current: questionNumber, total: totalQuestions };
   const needsPlayers = participants.length < 2;
   const canStart = room.isHost && connected && !needsPlayers;
@@ -46,10 +45,6 @@ function LobbyScreen({ room, onLeave }) {
         .then((names) => {
           if (request !== participantRequest || !Array.isArray(names)) return;
           setParticipants(names);
-          setScoreboard((previous) => ({
-            ...previous,
-            totals: Object.fromEntries(Object.entries(previous.totals).filter(([name]) => names.includes(name))),
-          }));
         })
         .catch(console.error);
     }
@@ -79,13 +74,13 @@ function LobbyScreen({ room, onLeave }) {
       } else if (event.data === "LEAVE_FAILED") {
         leaveRequest.current?.(new Error("Quizzen kunne ikke forlades. Prøv igen."));
       } else if (event.data === "HOST_LEFT") {
-        setHostLeft(true);
-      } else if (event.data === "QUIZ_FINISHED") {
-        setFinished(true);
+        setInterruptionMessage("Værten har forladt quizzen.");
+      } else if (event.data === "NOT_ENOUGH_PLAYERS") {
+        setInterruptionMessage("Der er ikke længere nok spillere til at fortsætte quizzen");
+      } else if (event.data.startsWith("QUIZ_FINISHED:")) {
+        setFinalScores(JSON.parse(event.data.slice("QUIZ_FINISHED:".length)));
       } else if (event.data.startsWith("LEADERBOARD:")) {
-        const { questions, scores } = JSON.parse(event.data.slice("LEADERBOARD:".length));
-        setLeaderboardQuestions(questions);
-        setScoreboard((previous) => ({ ...previous, totals: scores }));
+        setLeaderboard(JSON.parse(event.data.slice("LEADERBOARD:".length)));
       } else if (event.data === "ANSWER_RECEIVED") {
         setAnswerRegistered(true);
       } else if (event.data.startsWith("COUNTDOWN:")) {
@@ -95,8 +90,6 @@ function LobbyScreen({ room, onLeave }) {
         }
       } else if (event.data.startsWith("CORRECT_ANSWER_ID:")) {
         setCorrectAnswerId(Number(event.data.slice("CORRECT_ANSWER_ID:".length)));
-      } else if (event.data.startsWith("CORRECT_ANSWER:")) {
-        setCorrectAnswer(event.data.slice("CORRECT_ANSWER:".length));
       } else if (event.data.startsWith("{")) {
         const data = JSON.parse(event.data);
 
@@ -107,23 +100,12 @@ function LobbyScreen({ room, onLeave }) {
             ? { duration, endTime: data.deadline - clockOffset }
             : null);
           setCountdown(null);
-          setLeaderboardQuestions(undefined);
+          setLeaderboard(null);
           setQuestion(data);
           setQuestionNumber((previous) => previous + 1);
           setSelectedAnswerId(null);
           setAnswerRegistered(false);
-          setCorrectAnswer(null);
           setCorrectAnswerId(null);
-          setScoreboard((previous) => ({ ...previous, pointsEarned: null }));
-        } else {
-          // The server sends cumulative totals, so use their change for round feedback.
-          setScoreboard(({ totals }) => {
-            const previousScore = Object.hasOwn(totals, username) ? totals[username] : 0;
-            return {
-              totals: data,
-              pointsEarned: typeof data[username] === "number" ? data[username] - previousScore : null,
-            };
-          });
         }
       }
     };
@@ -141,7 +123,7 @@ function LobbyScreen({ room, onLeave }) {
       leaveRequest.current?.(new Error(leaveConnectionError));
       socket.close();
     };
-  }, [sessionId, participantToken, username]);
+  }, [sessionId, participantToken]);
 
   async function leaveRoom() {
     const socket = socketRef.current;
@@ -189,21 +171,15 @@ function LobbyScreen({ room, onLeave }) {
     }
   }
 
-  if (hostLeft || (connectionLost && !finished)) {
-    return (
-      <main className={screen.quizInterrupted}>
-        <h2>Quizzen er afbrudt</h2>
-        <p role="status">{hostLeft ? "Værten har forladt quizzen." : leaveConnectionError}</p>
-        <button className={screen.compactActions} onClick={onLeave}>Til forsiden</button>
-      </main>
-    );
+  if (interruptionMessage || (connectionLost && finalScores === null)) {
+    return <QuizInterrupted message={interruptionMessage || leaveConnectionError} onHome={onLeave} />;
   }
 
-  if (finished || leaderboardQuestions !== undefined) {
+  if (finalScores !== null || leaderboard !== null) {
     return (
       <MultiplayerLeaderboard
-        scores={scoreboard.totals}
-        questions={finished ? undefined : leaderboardQuestions}
+        scores={finalScores ?? leaderboard.scores}
+        questions={finalScores === null ? leaderboard.questions : undefined}
         totalQuestions={totalQuestions}
         onContinue={room.isHost ? () => advanceMultiplayerQuiz("CONTINUE") : undefined}
         onHome={onLeave}
@@ -219,9 +195,8 @@ function LobbyScreen({ room, onLeave }) {
     );
   }
 
-  const { pointsEarned } = scoreboard;
-  const feedback = correctAnswer !== null && pointsEarned !== null
-    ? { correct: pointsEarned > 0, correctAnswer, correctAnswerId, pointsEarned }
+  const feedback = correctAnswerId !== null
+    ? { correct: answerRegistered && selectedAnswerId === correctAnswerId, correctAnswerId }
     : null;
 
   if (question) {
@@ -234,8 +209,9 @@ function LobbyScreen({ room, onLeave }) {
         leaveRole={room.isHost ? "host" : "participant"}
         timing={questionTiming}
         selectedAnswerId={selectedAnswerId}
-        showAnswerStatus={answerRegistered && correctAnswer === null}
-        hasAnswered={selectedAnswerId !== null || correctAnswer !== null}
+        showAnswerStatus={answerRegistered && feedback === null}
+        hasAnswered={selectedAnswerId !== null || feedback !== null}
+        showDifficultyPoints={false}
         feedback={feedback}
         nextLabel={questionNumber % 5 === 0 && questionNumber < totalQuestions ? "Vis pointtavle" : undefined}
         onNext={room.isHost ? () => advanceMultiplayerQuiz("NEXT") : undefined}

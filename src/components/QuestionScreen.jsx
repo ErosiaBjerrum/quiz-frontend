@@ -6,7 +6,8 @@ import LeaveQuizButton from "./LeaveQuizButton";
 import { difficulties } from "./quizSettings";
 
 function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, leaveRole, timing, selectedAnswerId,
-  showAnswerStatus, feedback, onNext, nextLabel, waitingForHost, isAdvancing, hasAnswered = false }) {
+  showAnswerStatus, feedback, onNext, nextLabel, waitingForHost, isAdvancing, hasAnswered = false,
+  showDifficultyPoints = true }) {
   const difficultyIndex = difficulties.findIndex(({ value }) => value === question.difficulty);
   const points = difficultyIndex + 1;
   const correctAnswerId = feedback?.correctAnswerId ?? (feedback?.correct ? selectedAnswerId
@@ -24,7 +25,7 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
           {points > 0 && (
             <p className={screen.difficulty}>
               <DifficultyIcon level={points} />
-              <span>{difficulties[difficultyIndex].label} · {points} point</span>
+              <span>{difficulties[difficultyIndex].label}{showDifficultyPoints && ` · ${points} point`}</span>
             </p>
           )}
           <h2>{question.text}</h2>

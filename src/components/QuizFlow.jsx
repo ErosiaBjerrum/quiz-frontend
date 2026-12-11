@@ -94,17 +94,18 @@ function QuizFlow({ action, user, onLogout }) {
         body: JSON.stringify(settings),
       });
 
-      const data = await response.json();
-
       if (response.ok) {
+        const data = await response.json();
         setRoom({
           ...data,
           isHost: true,
           username: settings.username,
           totalQuestions: settings.numberOfQuestions,
         });
+      } else if (response.headers.get("content-type")?.includes("application/json")) {
+        showStartError(await response.json());
       } else {
-        showStartError(data);
+        showStartError({ msg: await response.text() });
       }
     } catch {
       setError("Kunne ikke kommunikere med serveren.");

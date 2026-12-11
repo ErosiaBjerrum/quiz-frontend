@@ -1,0 +1,123 @@
+# BornQuiz multiplayer 1.0 – kvalitetssikring
+
+## Omfang og metode
+
+Kontrollen følger [PROJECT.md](PROJECT.md) §§ 5–11. Begge projekters `AGENTS.md` blev læst. Testene bruger kildekoden i de to lokale arbejdsmapper, inklusive de forudgående, endnu ikke committede ændringer. Frontendens automatiserede tests, ESLint og build suppleres med backendens Maven-suite, faktiske spil mod Javalin, REST- og WebSocket-klienter og Edge ved emulerede skærmbredder. Afprøvningen bruger deterministiske testspørgsmål i PostgreSQL på loopback. Ingen produktionsdata indgår.
+
+Databaseprøven starter den sidst committede backend `e031ae1` på en frisk, isoleret database, opretter data og starter den aktuelle backend på den samme database. Browseren og testklienterne bruger derefter den aktuelle backend.
+
+Klassificering af fund følger konsekvensen for spilleren eller driften. **Kritisk** betyder, at spil eller datasikkerhed er bredt kompromitteret. **Høj** betyder, at en central spilregel kan brydes eller et forløb blokeres. **Middel** betyder mærkbar funktionsfejl med afgrænset påvirkning. **Lav** betyder begrænset bruger- eller driftspåvirkning.
+
+## Faktiske resultater
+
+- Frontend. 52 af 52 tests bestod. ESLint og Vite-build bestod.
+- Backend. 40 af 40 Maven-tests bestod. Maven-buildet og pakning af JAR bestod.
+- Database. Begge pointkolonner var fraværende i den gamle model. Den gamle server blev stoppet og svarede ikke længere på HTTP før genstart med den nye kode. Hibernate tilføjede begge kolonner. En eksisterende singleplayer-score på 1 blev bevaret, og et eksisterende multiplayer-rum med to deltagere kunne både startes og spilles til ende med Klassisk og slutstillingen 5–5.
+- Supplerende kvalitetssikring. **34 særskilte scenarier eller kontroller**, heraf **30 bestået og 4 med reproducerede applikationsfejl**. Tvetydige målinger blev gentaget. Blandt andet brugte den endelige breddekontrol sidens synlige bredde, så en lodret rullebjælke ikke udløste en falsk fejl.
+- **8 gennemførte spilforløb** i den særskilte afprøvning, fordelt på 7 multiplayer og 1 singleplayer.
+
+### Gennemførte spilforløb
+
+Tabellen tæller hvert særskilt scenarie én gang. Java-suitens interne spil og gentest af samme scenarie er uden for optællingen.
+
+| Klient og spil | Spillere | Spørgsmål | Verificeret |
+|---|---:|---:|---|
+| BornQuiz i Edge, Klassisk | 2 | 5 | Klassisk som standard, opsætning frem og tilbage, svarlås og skjult pointtal i feedback. Begge så 5–4 efter spørgsmål 5 og kunne gå til forsiden. |
+| BornQuiz i Edge, Hastighedsbonus | 10 | 10 | Otte deltagere brugte direkte WebSocket-klienter. Spiller 11 blev afvist. To browserfaner viste samme pointtavle efter spørgsmål 5 og samme slutstilling med 24.985 og 22.330 point for de to højeste placeringer. Otte spillere på 0 delte tredjeplads og bronze. De to browserbrugere kunne gå til forsiden. |
+| Direkte WebSocket-klienter, Hastighedsbonus | 2 | 15 | Kørte samtidig med 20-spørgsmålsrummet. 15 unikke spørgsmål, tre af hver sværhedsgrad og kategorifordeling 7–8. Ens resultat 22.498–22.498 i den kørsel. |
+| Direkte WebSocket-klienter, Klassisk | 2 | 20 | Kørte samtidig med 15-spørgsmålsrummet. 20 unikke spørgsmål, fire af hver sværhedsgrad og kategorifordeling 10–10. Ens resultat 60–60. |
+| Rum fra den gamle database, Klassisk | 2 | 5 | Identitet, rum og spørgsmål overlevede schemaopgraderingen. Begge så 5–5. |
+| Indbygget klient i Edge, Klassisk | 2 | 5 | Begge viste delt førsteplads med 11 point i den kørsel. |
+| Indbygget klient i Edge og direkte vært, Hastighedsbonus | 2 | 5 | Den indbyggede klient kunne tilslutte sig et eksisterende bonusrum og viste den samme stilling som værten, 2.500–2.500. |
+| BornQuiz singleplayer i Edge | 1 | 5 | Ingen pointmodel eller timer. Optjente point i feedback, 5 af 5 rigtige og tilbage til forsiden. |
+
+### Verificerede grænser og afbrydelser
+
+- Sekventiel optagelse afviser en ukendt kode, et allerede brugt normaliseret navn, spilstart med kun værten, en ellevte spiller og tilslutning efter start. Svarafvisning og rettigheder er desuden kontrolleret i Java-suiten med ugyldige og fremmede deltagertokens, svar uden for aktiv fase, gentagne svar og værtskommandoer fra gæster.
+- Begge klienter modtog samme nedtælling og samme spørgsmål med identisk serverfrist. Alle fem sværhedsgrader og hastighedsformlens grænser og afrunding er dækket i Java-suiten. I den særskilte fristprøve blev et svar cirka 650 ms før fristen accepteret, et svar efter automatisk feedback blev afvist, og der kom automatisk feedback trods ubesvarede spørgsmål.
+- Otte særskilte WebSocket-afgangsprøver bestod. Gæsten lukkede forbindelsen i lobbyen, værten lukkede under nedtællingen, en gæst forlod bevidst et åbent spørgsmål med to tilbage, og afgang af gæst og vært blev prøvet under feedback. På pointtavlen blev både opdateret stilling med to tilbage og afbrydelse med kun én tilbage eller ved værtsafgang verificeret.
+- Et afbrudt spørgsmål sendte ingen nye hændelser, da den oprindelige 30-sekundersfrist udløb. En afbrudt nedtælling sendte heller ingen nye tal eller spørgsmål. Genindlæsning hos værten afbrød spillet for gæsten, som kunne gå til forsiden. Browserens Tilbage hos gæsten lukkede forbindelsen, og den tilbageværende vært fik afbrydelsen.
+- Ved 320 px passede lobbyen med ti navne, spørgsmål med fire svar, den midlertidige pointtavle og slutstillingen i bredden. Testdata omfattede navn uden mellemrum på over 80 tegn, spørgsmål på over 200 tegn, lange svar og femcifrede pointtal. De fire svarfelter havde samme højde inden for én pixel. Både korrekt og forkert integreret feedback blev observeret. Slutstillingen med ti spillere passede også ved 360, 768 og 1280 px.
+
+## Reproducerede fejl
+
+### QA-01 · Middel · Rettet · Backend accepterede visuelt dublerede navne med mellemrum
+
+I den isolerede test blev et rum oprettet med navnet `  Prøvenavn  `. Tilslutning til samme rum med navnet `Prøvenavn` returnerede HTTP 200, selv om dubletten skulle afvises. Den almindelige kontrol med forskellig store/små bogstaver og mellemrum i det nye navn virkede, når det allerede gemte navn var trimmet.
+
+**Reproduktion.** Opret et lokalt testrum med mellemrum omkring værtsnavnet via rumoprettelses-API'et. Tilslut en anden deltager med det samme navn uden mellemrum. Deltagerne bliver forskellige nøgler i backendens pointdata, men navnene kan fremstå ens i visningen. React fjerner mellemrum omkring navnene ved almindelig oprettelse og deltagelse.
+
+Kode [QuizService.java, navnekontrol](../Quiz/src/main/java/bybjerrum/service/QuizService.java#L284), [QuizService.java, gemt navn](../Quiz/src/main/java/bybjerrum/service/QuizService.java#L296) og [Contestant.java](../Quiz/src/main/java/bybjerrum/entity/Contestant.java).
+
+**Rettelse.** Serveren trimmer multiplayernavnet ved oprettelse og deltagelse, kontrollerer 1–15 tegn og afviser dubletter uanset store og små bogstaver. Nye deltagernavne gemmes trimmet. Sammenligningen trimmer også allerede gemte navne. Frontenden viser den danske fejlbesked og giver registrerede spillere mulighed for at vælge et spillernavn til quizzen, hvis deres visningsnavn ikke opfylder grænsen.
+
+**Gentest.** Regressionstesten oprettede et rum med `  Søren Åse  `, afviste den tilsvarende indtastning med andre store og små bogstaver og verificerede, at lobbyen returnerede det trimmede navn. Navne på 15 tegn blev accepteret. Blanke navne og navne på 16 tegn blev afvist efter trimning. Alle 19 afgrænsede Java-tests mod isoleret PostgreSQL og 53 frontendtests bestod. Begge builds og ESLint bestod.
+
+### QA-02 · Middel · Ugyldig WebSocket-besked giver ufanget fejl uden besked til spilleren
+
+Under en browserprøve blev en ufuldstændig pointtavlebesked simuleret i Edge efter tilslutning til en lokal lobby. Browseren registrerede en ufanget JavaScript-fejl og viste ingen fejlbesked. Prøven ændrede kun browserens testinput. Den etablerer ingen fejl i Java-serverens normale serialisering.
+
+**Reproduktion.** Tilslut React-klienten til en isoleret lobby og lad et testfilter levere en pointtavlebesked med ufuldstændig JSON. Observer konsollen og spillerens skærm.
+
+Kode [LobbyScreen.jsx, WebSocket-beskeder](src/components/LobbyScreen.jsx#L79).
+
+### QA-03 · Lav · Indbygget klient viser fortsætknappen før feedback
+
+I et fuldt Klassisk-forløb var værtens **Næste spørgsmål** stadig synlig straks efter overgangen til andet spørgsmål, før spillerne havde svaret. Backenden kræver afsluttet feedback før progression. Forløbet kunne fuldføres, men knappen indikerer en handling, som endnu ikke er tilgængelig. React-klienten har separat styring af fortsætknappen.
+
+**Reproduktion.** Spil som vært i backendens indbyggede klient. Besvar første spørgsmål med alle deltagere og fortsæt. Se på knappen på andet spørgsmål, inden der svares.
+
+Kode [script.js, feedback og visning af næste spørgsmål](../Quiz/src/main/resources/public/script.js#L259) og [serverens progressionsregel](../Quiz/src/main/java/bybjerrum/service/QuizService.java#L501).
+
+### QA-04 · Høj · Rettet · Mislykket WebSocket-tilslutning efterlader en fraværende spiller i lobbyen
+
+REST-tilslutningen lykkedes. Et kontrolleret lokalt serverendepunkt afviste browserens native WebSocket-oprettelse. Gæsten så forbindelsesfejlen og gik til forsiden. Backendens medlemsliste havde stadig både værten og gæsten efter browserens afgang. Det samme blev observeret med en simuleret forbindelsesfejl. Derfor kan den registrerede gæst tælle med til minimumskravet, selv om gæsten aldrig kunne modtage spillet. Det sidste følger af kodegennemgang.
+
+**Reproduktion.** Opret et lokalt rum. Lad en gæst gennemføre REST-tilslutningen, og afvis WebSocket-forbindelsen under oprettelse. Vælg **Til forsiden** i fejlvisningen. Kontrollér lobbyens deltagerliste fra værtsrollen.
+
+**Rettelse.** REST-tilslutningen udsteder en midlertidig adgangsbillet. Gæsten registreres, når en åben WebSocket-forbindelse godkendes. Lobbyens liste og startkravet bruger de åbne, godkendte forbindelser. Efter et mislykket forsøg kan gæsten bede om en ny billet med samme navn.
+
+**Gentest.** Edge mod den faktiske Java-backend afviste igen det native WebSocket-håndtryk efter et vellykket REST-kald. Værten så kun sig selv, og **Start quiz** var deaktiveret. Gæsten prøvede igen med samme navn. Begge så derefter to deltagere, samme nedtælling, første spørgsmål og feedback. Java-regressionen kontrollerede også, at der kun var én registreret deltagelse før godkendelse, at serveren afviste start med én spiller, og at en ubrugt adgangsbillet blev afvist efter spilstart. Alle 26 afgrænsede Java-tests og 52 frontendtests samt begge builds og ESLint bestod.
+
+Kode [QuizController.java, REST-tilslutning](../Quiz/src/main/java/bybjerrum/controller/QuizController.java#L51), [QuizWebSocketController.java, adgangsbillet](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java#L60) og [QuizService.java, minimumskontrol](../Quiz/src/main/java/bybjerrum/service/QuizService.java#L332).
+
+## Statiske fund
+
+### QA-S1 · Høj · Løst af QA-04 og verificeret · Optagelse i lobbyen
+
+Ved den oprindelige gennemgang skete kontrol af lobbyfase, deltagernavn og kapacitet før indsættelsen af en deltagelse. Indsættelsen skete i en separat transaktion, og HTTP-tilslutningen delte ikke rummets lås med startkommandoen. Det gav risiko for, at parallelle tilslutninger kunne overskride grænsen eller overlappe spilstart.
+
+**Kodegennemgang efter QA-04.** REST-kaldet udsteder en midlertidig billet. WebSocket-godkendelsen genkontrollerer lobbyfase, navn og kapacitet og gennemfører registreringens databasetransaktion inden for rummets lås. Værtens startkommando bruger samme lås. Kontrollerne og registreringen er dermed atomiske i forhold til andre optagelser og spilstart i den nuværende backend med én Java-proces.
+
+**Gentest.** Problemet kunne ikke reproduceres på den eksisterende applikationskode. To samtidige tilslutninger til den sidste ledige plads gav præcis ti registrerede deltagere. To samtidige tilslutninger med navnene `Freja` og `FREJA` gav én registreret gæst. I fem samtidighedsprøver med tilslutning og spilstart kontrollerede testen, at gæsten enten kom med fra begyndelsen af nedtællingen eller blev afvist og aldrig registreret. En ny tilslutning efter start blev afvist i alle fem prøver. Alle ti WebSocket-integrationstests bestod mod isoleret PostgreSQL, inklusive regressionen for QA-04.
+
+Kode [QuizWebSocketController.java, lås ved start](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java#L96), [lås ved optagelse](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java#L142), [QuizService.java, kontrol og registrering](../Quiz/src/main/java/bybjerrum/service/QuizService.java#L276) og [ContestantQuizSessionDAO.java, transaktion](../Quiz/src/main/java/bybjerrum/dao/ContestantQuizSessionDAO.java#L18).
+
+### QA-S2 · Lav · Afsluttede rum efterlader poster i serverens rumregister
+
+Serveren fjerner lukkede forbindelser og annullerer de aktive timere. Rummets tomme sæt kan blive stående i `rooms` resten af serverprocessens levetid. Ved længere drift vil registeret derfor kunne vokse med antallet af rum. Fundet er baseret på gennemgang af livscyklussen. Ingen langvarig hukommelsesmåling indgår.
+
+Kode [QuizWebSocketController.java, lukning og autentificering](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java#L77) og [timeroprydning](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java#L309).
+
+### QA-S3 · Middel · Backendens indbyggede klient kan kun oprette Klassisk
+
+Den indbyggede klient sender antal og sværhedsgrad ved oprettelse og bruger backendens standard, Klassisk. React tilbyder begge modeller. Deltagelse i et rum med Hastighedsbonus fungerede i den indbyggede klient.
+
+Kode [indbygget klient, oprettelse](../Quiz/src/main/resources/public/script.js#L69) og [serverens standard](../Quiz/src/main/java/bybjerrum/service/QuizService.java#L247).
+
+### QA-S4 · Middel · Ukendt tilstand ved et netværksbrud uden WebSocket-lukning
+
+Serveren reagerer, når forbindelsen observeres lukket. På pointtavlen er forbindelsens inaktivitetstimeout slået fra, og der er ingen særskilt detektion af tavse forbindelser. Et netværksbrud, som transporten endnu ikke har registreret, kan derfor efterlade øvrige spillere ventende. Dette vurderes statisk. Forbindelseslukning, stop af timer og blokering af en ny WebSocket afprøves særskilt.
+
+Kode [QuizWebSocketController.java, lukning](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java#L77), [pointtavlens timeout](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java#L188).
+
+## Afgrænsninger
+
+- Databaseopgraderingen er verificeret fra `e031ae1` med oprettede spil, deltagere og registrerede point. Datamængder og eventuelle særtilfælde fra en produktionsdatabase indgår ikke.
+- Fristprøven brugte et faktisk svar cirka 650 ms før fristen. Punktet præcis ved 30.000 ms og afrundingsgrænserne er dækket i pointtesten. Der blev ikke forsøgt at levere en netværkspakke på det præcise millisekund.
+- Browserprøverne brugte Edge med emulerede dimensioner og lokale testspørgsmål. Fysiske telefoner, andre browsere, registrerede brugeres fulde multiplayerforløb og længerevarende belastning indgår ikke. Autorisation og registrerede brugere er delvist dækket af den automatiserede suite.
+- Et brud, hvor transporten forbliver tavs i længere tid, og den samtidige optagelse beskrevet i QA-S1 er vurderet statisk. Test af faktiske forbindelseslukninger, afvist handshake og samtidige separate rum er gennemført.
+
+## Vurdering for version 1.0
+
+**Endelig multiplayergodkendelse afventer de øvrige fund.** Begge pointmodeller og det normale spilforløb blev tidligere gennemført til slut, og singleplayer-regressionen samt databaseopgraderingen bestod. QA-04 er rettet og gentestet. Samme rettelse er verificeret som løsning på QA-S1. De øvrige fund afventer særskilt behandling. Der blev ikke reproduceret nogen kritisk fejl.

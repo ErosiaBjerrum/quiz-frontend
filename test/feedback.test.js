@@ -19,22 +19,67 @@ const { requestSingleplayerAnswer } = await vite.ssrLoadModule("/src/components/
 const quizSession = { sessionId: 7, participantToken: "test-participant" };
 
 test("the multiplayer leaderboard shares tied ranks and only offers the host a continue button", () => {
-  const scores = { Peter: 9, Freja: 12, Anders: 15, Lea: 12 };
+  const scores = { Peter: 900, Freja: 12_500, Anders: 50_000, Lea: 12_500 };
   const host = renderToStaticMarkup(createElement(MultiplayerLeaderboard, { scores, questions: 5, totalQuestions: 10, onContinue() {} }));
   const guest = renderToStaticMarkup(createElement(MultiplayerLeaderboard, { scores, questions: 5, totalQuestions: 10 }));
-  const final = renderToStaticMarkup(createElement(MultiplayerLeaderboard, { scores }));
 
   assert.match(host, /Stilling efter 5\/10 spørgsmål/);
-  assert.match(host, /data-rank="1">1<\/span><\/td><th scope="row">Anders<\/th><td>15/);
-  assert.match(host, /data-rank="2">2<\/span><\/td><th scope="row">Freja<\/th><td>12/);
-  assert.match(host, /data-rank="2">2<\/span><\/td><th scope="row">Lea<\/th><td>12/);
-  assert.match(host, /data-rank="4">4<\/span><\/td><th scope="row">Peter<\/th><td>9/);
+  assert.match(host, /data-rank="1">1<\/span><\/td><th scope="row">Anders<\/th><td>50\.000/);
+  assert.match(host, /data-rank="2">2<\/span><\/td><th scope="row">Freja<\/th><td>12\.500/);
+  assert.match(host, /data-rank="2">2<\/span><\/td><th scope="row">Lea<\/th><td>12\.500/);
+  assert.match(host, /data-rank="3">3<\/span><\/td><th scope="row">Peter<\/th><td>900/);
   assert.ok(host.indexOf("Anders") < host.indexOf("Freja") && host.indexOf("Lea") < host.indexOf("Peter"));
   assert.match(host, /<button[^>]*>Fortsæt quizzen<\/button>/);
   assert.match(guest, /Venter på, at værten fortsætter quizzen…/);
   assert.doesNotMatch(guest, /<button/);
-  assert.match(final, /Endelig pointstilling/);
-  assert.doesNotMatch(final, /Fortsæt quizzen|Stilling efter/);
+});
+
+function renderMultiplayerResult(scores) {
+  return renderToStaticMarkup(createElement(MultiplayerLeaderboard, { scores, totalQuestions: 10 }));
+}
+
+test("the multiplayer result shows one row per player and offers only the home button", () => {
+  const page = renderMultiplayerResult({ Pedro: 11, Anders: 14 });
+  assert.match(page, /<h2[^>]*>Slutstilling<\/h2>/);
+  assert.match(page, /<li data-rank="1" data-medal="guld">[^]*?<strong>Anders<\/strong><span[^>]*>14 point/);
+  assert.match(page, /<li data-rank="2" data-medal="sølv">[^]*?<strong>Pedro<\/strong><span[^>]*>11 point/);
+  assert.match(page, /<button[^>]*>Til forsiden<\/button>/);
+  assert.equal(page.match(/<button\b/g)?.length, 1);
+  assert.doesNotMatch(page, /data-rank="3"|<table|Antal spørgsmål|Dine point|Stilling efter|Fortsæt quizzen/);
+});
+
+test("the result gives tied players the same medal and ranks distinct scores consecutively", () => {
+  const page = renderMultiplayerResult({
+    Mor: 6, Freja: 12, Peter: 9, Anders: 15, Lea: 12, Noah: 9, Liv: 5, Alma: 4, Ib: 4, Bo: 0,
+  });
+  const rows = page.match(/<li [^>]+>.*?<\/li>/g);
+  assert.equal(rows.length, 10);
+  assert.match(rows[1], /data-rank="2" data-medal="sølv".*<strong>Freja<\/strong>/);
+  assert.match(rows[2], /data-rank="2" data-medal="sølv".*<strong>Lea<\/strong>/);
+  assert.match(rows[3], /data-rank="3" data-medal="bronze".*<strong>Peter<\/strong>/);
+  assert.match(rows[4], /data-rank="3" data-medal="bronze".*<strong>Noah<\/strong>/);
+  assert.match(rows[9], /data-rank="7">.*<strong>Bo<\/strong>/);
+});
+
+test("a third distinct score earns bronze and a third player tied for second earns silver", () => {
+  const scores = { Gertrud: 15, Værtus: 6, Egon: 6, Gunnar: 3 };
+  const bronze = renderMultiplayerResult(scores);
+  assert.match(bronze, /<li data-rank="3" data-medal="bronze">.*<strong>Gunnar<\/strong>/);
+
+  const silver = renderMultiplayerResult({ ...scores, Gunnar: 6 });
+  assert.equal(silver.match(/data-rank="2" data-medal="sølv"/g)?.length, 3);
+  assert.doesNotMatch(silver, /data-medal="bronze"/);
+});
+
+test("the result shows bronze for a shared third place and only gold when everyone ties", () => {
+  const page = renderMultiplayerResult({ Anders: 15, Pedro: 11, Lea: 9, Freja: 9, Peter: 2 });
+  assert.equal(page.match(/data-rank="3" data-medal="bronze"/g)?.length, 2);
+  assert.match(page, /data-rank="4">.*<strong>Peter<\/strong>/);
+
+  const tied = renderMultiplayerResult(Object.fromEntries(Array.from({ length: 10 }, (_, index) => [`Spiller ${index + 1}`, 0])));
+  assert.equal(tied.match(/data-rank="1" data-medal="guld"/g)?.length, 10);
+  assert.equal(tied.match(/0 point/g)?.length, 10);
+  assert.doesNotMatch(tied, /<table/);
 });
 
 test("the multiplayer lobby offers confirmed leave and initially disables the host's start button", () => {
@@ -180,6 +225,17 @@ test("multiplayer feedback hides the timer and registration status, and a partic
   assert.doesNotMatch(page, /dit forkerte svar|Næste spørgsmål|class="[^"]*score[^"]*"/);
 });
 
+test("correct multiplayer feedback displays the correct mark and no points", () => {
+  const page = renderFeedback({
+    feedback: { correct: true, correctAnswerId: 1 },
+    selectedAnswerId: 1,
+    showDifficultyPoints: false,
+  });
+  assert.match(page, /aria-label="Rom, rigtigt svar">Rom<span[^>]*>✓<\/span>/);
+  assert.match(page, /<strong>Korrekt!<\/strong>/);
+  assert.doesNotMatch(page, /\d+ point/);
+});
+
 test("the question screen shows progress for the question being answered", () => {
   const page = renderToStaticMarkup(createElement(QuestionScreen, {
     question: { text: "Hovedstaden i Italien", difficulty: "HARD", answers: [{ id: 1, text: "Rom" }] },
@@ -245,7 +301,7 @@ test("the multiplayer leave dialog describes what happens to the other players",
   };
   const participant = renderToStaticMarkup(createElement(QuestionScreen, { ...props, leaveRole: "participant" }));
   const host = renderToStaticMarkup(createElement(QuestionScreen, { ...props, leaveRole: "host" }));
-  assert.match(participant, /Forlade quizzen\?.*De øvrige deltagere spiller videre\..*>Forlad quiz<\/button>/);
+  assert.match(participant, /Forlade quizzen\?.*Quizzen fortsætter, hvis mindst to spillere bliver tilbage\..*>Forlad quiz<\/button>/);
   assert.match(host, /Afbryde quiz\?.*afsluttes quizzen for alle deltagere\..*>Afbryd quiz<\/button>/);
 });
 

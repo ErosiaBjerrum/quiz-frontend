@@ -58,7 +58,7 @@ Udviklingen er iterativ. Designbeslutninger kan revideres på baggrund af prakti
 
 ## 5. Quiz configuration
 
-Hver indstilling har sit eget skærmbillede.
+Quizopsætningen er delt i trin.
 
 - Næste og den afsluttende knap er deaktiveret, indtil de nødvendige valg er foretaget.
 - Brugerens valg bevares ved navigation frem og tilbage mellem trinnene. Standardvalgene anvendes kun, når en ny quizkonfiguration åbnes.
@@ -66,11 +66,12 @@ Hver indstilling har sit eget skærmbillede.
 ### Step 1 – Game mode
 - Singleplayer er forudvalgt. Brugeren kan skifte til multiplayer.
 - I singleplayer vises intet spillernavnsfelt. Registrerede brugeres visningsnavn anvendes automatisk. For gæster sender frontenden navnet "Gæst" for at opfylde API'ets navnekrav.
-- I multiplayer angiver gæster deres spillernavn, og registrerede brugeres visningsnavn anvendes automatisk.
+- I multiplayer angiver gæster deres spillernavn. Registrerede brugeres visningsnavn anvendes automatisk, hvis det er gyldigt. Ellers angiver spilleren et navn til quizzen.
 
 ### Step 2 – Number of questions
 - 5, 10, 15 eller 20 spørgsmål.
 - Brugeren skal vælge ét antal. Intet antal er forudvalgt.
+- Ved multiplayer vælger værten pointmodel under antallet. **Klassisk** er forvalgt. **Hastighedsbonus** belønner hurtige, korrekte svar. Valget bevares mellem trinnene og fastlægges for hele rummet, når quizzen oprettes.
 
 ### Step 3 – Difficulty
 Fem sværhedsgrader:
@@ -107,7 +108,7 @@ Fem sværhedsgrader:
 - Korrekte svar giver point baseret på spørgsmålets sværhedsgrad.
 - Forkerte svar og ubesvarede spørgsmål giver nul point.
 - Feedback vises på spørgsmålsskærmen, hvor spørgsmålet og svarmulighederne bevarer deres placering. Det korrekte svar markeres grønt med et flueben, og spillerens eventuelle forkerte svar markeres rødt med et kryds. Øvrige svar er nedtonede.
-- Under svarene vises **Korrekt!** med optjente point ved et rigtigt svar eller **Forkert!** ved et forkert eller ubesvaret spørgsmål. Derefter vises den relevante fortsætknap eller en ventetekst for multiplayerdeltagere.
+- Under svarene vises **Korrekt!** eller **Forkert!**. Singleplayer viser også optjente point ved et rigtigt svar. Derefter vises den relevante fortsætknap eller en ventetekst for multiplayerdeltagere.
 - Backenden er autoritativ for pointberegning, svarvalidering og spiltilstand.
 
 ## 8. Singleplayer
@@ -123,6 +124,7 @@ Fem sværhedsgrader:
 - Dynamisk lobby med minimum 2 og maksimum 10 spillere inklusive værten.
 - Værten angiver ikke spillerantallet på forhånd.
 - Deltagere tilslutter sig via en rumkode.
+- Spillernavne skal være på 1–15 tegn efter fjernelse af indledende og afsluttende mellemrum. Danske bogstaver og mellemrum inde i navnet er tilladt. Navne skal være unikke i rummet uanset store og små bogstaver.
 - Deltagerlisten opdateres dynamisk.
 - Kun værten kan starte quizzen.
 - Nye deltagere kan ikke tilslutte sig efter spilstart.
@@ -133,17 +135,24 @@ Fem sværhedsgrader:
 - Alle deltagere modtager samme spørgsmål. Under feedback er ventemeddelelsen om registreret svar skjult.
 - Svaret låses ved første klik.
 - Korrekt svar afsløres automatisk, når alle aktive deltagere har svaret, eller tiden er udløbet.
-- Optjente point for det enkelte spørgsmål vises.
-- Samlede point og placeringer vises ikke løbende.
+- Point og placeringer afsløres på pointtavlerne og slutskærmen.
 - Værten styrer progressionen efter hvert spørgsmål.
 - Ingen automatisk overgang til næste spørgsmål.
+
+### Scoring
+- **Klassisk** giver 1–5 point ved korrekt svar efter sværhedsgrad. Svartiden påvirker ikke pointene.
+- **Hastighedsbonus** giver 50–100 % af maksimum ved korrekt svar. Fra meget let til meget svær er maksimum henholdsvis 500, 1.000, 1.500, 2.000 og 2.500 point.
+- Backenden måler tiden i millisekunder fra spørgsmålets start til modtagelsen af spillerens første gyldige svar. Point beregnes som `Math.round(maxPoints * (1 - elapsedMillis / (2.0 * durationMillis)))`.
+- Begge modeller har 30 sekunders svarfrist. Forkerte, manglende og for sent afgivne svar giver 0 point.
 
 ### Leaderboard
 - Efter feedback på hvert femte spørgsmål kan værten åbne pointtavlen for alle.
 - Pointtavlen viser alle spillere sorteret efter samlet pointtal.
 - Kun værten ser **Fortsæt quizzen**. De øvrige spillere ser en ventetekst. Pointtavlen har ingen tidsbegrænsning.
-- Efter sidste spørgsmål vises kun den endelige pointtavle frem for en ekstra midlertidig pointtavle.
-- Ved pointlighed deles placeringen. Hvis to spillere deler andenpladsen, får den næste spiller fjerdepladsen.
+- Efter feedback på sidste spørgsmål vælger værten **Se resultatet**. Backenden sender de tilbageværende spilleres samlede point, og alle ser samme slutstilling.
+- På alle multiplayerpointtavler svarer hver placering til et forskelligt pointtal. Efter en delt andenplads får det næste lavere pointtal tredjepladsen.
+- Slutskærmen viser en pokal over én række pr. spiller med placering, navn og point. Første-, anden- og tredjepladsen markeres med henholdsvis guld, sølv og bronze. Spillere på samme placering får samme medalje. Øvrige placeringer vises med deres nummer.
+- Slutskærmens eneste knap er **Til forsiden** med en bredde på 65 %.
 - Ingen afgørende ekstraspørgsmål.
 
 ## 10. Interruption and disconnection
@@ -155,11 +164,13 @@ Tilsigtede og utilsigtede afbrydelser har samme konsekvens, men forskellig bruge
 - Singleplayer: Efter bekræftet afbrydelse sendes spilleren til startsiden. Ved forbindelsestab vises en fejlbesked med en knap til startsiden.
 - Singleplayer: Browserens Tilbage og Frem følger den normale historik uden bekræftelsesdialog. Når intern browsernavigation forlader en aktiv quiz, eller siden genindlæses, afbrydes quizzen.
 - Singleplayer: Ved genindlæsning af en aktiv quiz eller tilbagevenden til den afbrudte quiz via historikken vises en afbrydelsesbesked med en knap til startsiden. Afbrudte quizzer kan ikke genoptages.
-- Multiplayer-deltager: Spilleren fjernes, og quizzen fortsætter for de øvrige.
-- Multiplayer-vært: Quizzen afsluttes for alle deltagere.
-- Tilsvarende regler gælder i lobbyen.
+- Multiplayer: Serveren fjerner en deltager ved bekræftet afgang eller konstateret forbindelsestab. Hvis mindst to spillere bliver tilbage, fortsætter quizzen.
+- Hvis kun værten bliver tilbage, afbryder serveren quizzen og stopper aktive timere. Værten ser **Der er ikke længere nok spillere til at fortsætte quizzen** med knappen **Til forsiden**.
+- Hvis værten forlader rummet eller mister forbindelsen, afbryder serveren quizzen for alle og stopper aktive timere.
+- De samme regler gælder i lobbyen.
 - Ingen automatisk genforbindelse i version 1.
 - Ingen automatisk overdragelse af værtsrollen.
+- Ingen overgang fra multiplayer til singleplayer ved afbrydelse.
 
 Ingen deltagere må efterlades i en fastlåst spiltilstand.
 
@@ -184,7 +195,6 @@ Ingen deltagere må efterlades i en fastlåst spiltilstand.
 
 Følgende beslutninger er endnu ikke endeligt fastlagt:
 
-- Timerens konkrete varighed.
 - Opbevaring og genbrug af gæstenavn.
 - Øvrig navigationsadfærd uden for den aftalte singleplayerafbrydelse.
 - Detaljeret routing- og komponentstruktur.
@@ -194,7 +204,6 @@ Følgende beslutninger er endnu ikke endeligt fastlagt:
 
 Følgende funktioner er ikke omfattet af den nuværende implementering:
 
-- Valgfri hastighedsbonus for hurtige, korrekte svar.
 - Personlig spilhistorik.
 - Personlig statistik.
 - Personlige rekorder.

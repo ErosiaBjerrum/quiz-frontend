@@ -17,6 +17,21 @@
   margin-block-start: calc(var(--configuration-offset) * .36);
 }
 
+.configuration:has(.scoringModes) {
+  margin-block-start: 0;
+}
+
+.options.scoringModes {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.optionDescription {
+  display: block;
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 400;
+}
+
 @media (min-width: 48rem) {
   .configuration:has(.difficultyStep) {
     padding-block-start: calc(var(--screen-panel-padding) * .5);

@@ -1,4 +1,10 @@
 export const questionCounts = [5, 10, 15, 20];
+export const multiplayerNameError = "Spillernavnet skal være mellem 1 og 15 tegn.";
+
+export function isMultiplayerNameValid(name) {
+  const length = [...name.trim()].length;
+  return length >= 1 && length <= 15;
+}
 
 export const difficulties = [
   { value: "VERY_EASY", label: "Meget let" },

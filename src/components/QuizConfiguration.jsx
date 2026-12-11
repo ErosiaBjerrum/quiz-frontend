@@ -5,19 +5,23 @@ import DifficultyIcon from "./DifficultyIcon";
 import QuestionProgress from "./QuestionProgress";
 import screen from "./Screen.module.css";
 import styles from "./QuizConfiguration.module.css";
-import { difficulties, isSelectionValid, questionCounts } from "./quizSettings";
+import { difficulties, isMultiplayerNameValid, isSelectionValid, multiplayerNameError, questionCounts } from "./quizSettings";
 
 const steps = ["Spiltype", "Antal spørgsmål", "Vælg én eller flere sværhedsgrader", "Kategorier"];
 const modes = [
   { value: "singleplayer", label: "Singleplayer" },
   { value: "multiplayer", label: "Multiplayer" },
 ];
+const scoringModes = [
+  { value: "CLASSIC", label: "Klassisk", description: "Point baseret på sværhedsgrad." },
+  { value: "SPEED_BONUS", label: "Hastighedsbonus", description: "Jo hurtigere du svarer korrekt, desto flere point får du." },
+];
 
-function Options({ name, label, options, selected, onChange, multiple = false, showDifficulty = false }) {
+function Options({ name, label, options, selected, onChange, multiple = false, showDifficulty = false, className = "" }) {
   return (
-    <fieldset className={styles.options}>
+    <fieldset className={`${styles.options} ${className}`}>
       <legend className={styles.srOnly}>{label}</legend>
-      {options.map(({ value, label: optionLabel }, index) => (
+      {options.map(({ value, label: optionLabel, description }, index) => (
         <label className={styles.option} key={value}>
           <input
             type={multiple ? "checkbox" : "radio"}
@@ -26,7 +30,7 @@ function Options({ name, label, options, selected, onChange, multiple = false, s
             checked={multiple ? selected.includes(value) : selected === value}
             onChange={() => onChange(value)}
           />
-          <span>{optionLabel}</span>
+          <span>{optionLabel}{description && <span className={styles.optionDescription}>{description}</span>}</span>
           {showDifficulty && <DifficultyIcon level={index + 1} className={styles.optionIcon} />}
         </label>
       ))}
@@ -40,6 +44,7 @@ function QuizConfiguration({ user, error, onStart, onCreateRoom, onVerifyToken, 
     mode: "singleplayer",
     guestName: "",
     numberOfQuestions: null,
+    scoringMode: "CLASSIC",
     difficultyLevels: [],
     categoryIds: [],
   });
@@ -50,12 +55,14 @@ function QuizConfiguration({ user, error, onStart, onCreateRoom, onVerifyToken, 
   const heading = useRef(null);
   const title = steps[step];
   const multiplayer = settings.mode === "multiplayer";
-  const username = (user?.username ?? (multiplayer ? settings.guestName : "Gæst")).trim();
+  const useAccountName = user && isMultiplayerNameValid(user.username);
+  const username = (multiplayer ? (useAccountName ? user.username : settings.guestName) : user?.username ?? "Gæst").trim();
+  const nameInvalid = multiplayer && !isMultiplayerNameValid(username);
   const categoryOptions = categories?.map(({ id, name }) => ({ value: id, label: name })) ?? [];
   const allCategoriesSelected = categoryOptions.length > 0 && settings.categoryIds.length === categoryOptions.length;
   const finalStep = step === steps.length - 1;
   const validSteps = [
-    Boolean(username) && modes.some(({ value }) => value === settings.mode),
+    Boolean(username) && !nameInvalid && modes.some(({ value }) => value === settings.mode),
     questionCounts.includes(settings.numberOfQuestions),
     isSelectionValid(settings.difficultyLevels, difficulties),
     isSelectionValid(settings.categoryIds, categoryOptions),
@@ -114,6 +121,7 @@ function QuizConfiguration({ user, error, onStart, onCreateRoom, onVerifyToken, 
         numberOfQuestions: settings.numberOfQuestions,
         difficulties: settings.difficultyLevels,
         categoryIds: settings.categoryIds,
+        ...(multiplayer && { scoringMode: settings.scoringMode }),
       });
     } finally {
       setSubmitting(false);
@@ -147,19 +155,28 @@ function QuizConfiguration({ user, error, onStart, onCreateRoom, onVerifyToken, 
                   <button className={screen.secondary} type="button" onClick={onLogout}>Log af</button>
                 </div>
               </>
-            ) : multiplayer && (
+            ) : null}
+            {multiplayer && !useAccountName && (
               <div className={screen.field}>
                 <label htmlFor="username">Dit spillernavn</label>
                 <input id="username" value={settings.guestName} required
+                  aria-describedby={nameInvalid ? "player-name-error" : undefined}
                   onChange={(event) => changeSetting("guestName", event.target.value)} />
               </div>
             )}
+            {nameInvalid && <p id="player-name-error" className={screen.error}>{multiplayerNameError}</p>}
           </>
         )}
         {step === 1 && (
-          <Options name="question-count" label={title}
-            options={questionCounts.map((count) => ({ value: count, label: String(count) }))}
-            selected={settings.numberOfQuestions} onChange={(value) => changeSetting("numberOfQuestions", value)} />
+          <>
+            <Options name="question-count" label={title}
+              options={questionCounts.map((count) => ({ value: count, label: String(count) }))}
+              selected={settings.numberOfQuestions} onChange={(value) => changeSetting("numberOfQuestions", value)} />
+            {multiplayer && (
+              <Options name="scoring-mode" label="Pointmodel" options={scoringModes} selected={settings.scoringMode}
+                onChange={(value) => changeSetting("scoringMode", value)} className={styles.scoringModes} />
+            )}
+          </>
         )}
         {step === 2 && (
           <div className={styles.difficultyStep}>

@@ -1,0 +1,29 @@
+.countdown {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, var(--ink), #080b19 72%);
+  color: var(--surface);
+  font-size: clamp(8rem, 42vmin, 25rem);
+  font-weight: 750;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown > span {
+  animation: shrink-countdown 1s linear both;
+}
+
+@keyframes shrink-countdown {
+  from { transform: scale(1.7); }
+  to { transform: scale(.65); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .countdown > span {
+    animation: none;
+  }
+}

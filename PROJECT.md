@@ -106,7 +106,8 @@ Fem sværhedsgrader:
 - Et afgivet svar kan ikke ændres.
 - Korrekte svar giver point baseret på spørgsmålets sværhedsgrad.
 - Forkerte svar og ubesvarede spørgsmål giver nul point.
-- Det korrekte svar og optjente point vises efter hvert afsluttet spørgsmål.
+- Feedback vises på spørgsmålsskærmen, hvor spørgsmålet og svarmulighederne bevarer deres placering. Det korrekte svar markeres grønt med et flueben, og spillerens eventuelle forkerte svar markeres rødt med et kryds. Øvrige svar er nedtonede.
+- Under svarene vises **Korrekt!** med optjente point ved et rigtigt svar eller **Forkert!** ved et forkert eller ubesvaret spørgsmål. Derefter vises den relevante fortsætknap eller en ventetekst for multiplayerdeltagere.
 - Backenden er autoritativ for pointberegning, svarvalidering og spiltilstand.
 
 ## 8. Singleplayer
@@ -127,8 +128,9 @@ Fem sværhedsgrader:
 - Nye deltagere kan ikke tilslutte sig efter spilstart.
 
 ### Gameplay
-- Obligatorisk timer ved hvert spørgsmål.
-- Alle deltagere modtager samme spørgsmål.
+- Når værten starter multiplayerquizzen, sender serveren nedtællingen 5 → 4 → 3 → 2 → 1 til alle deltagere. Hvert tal vises i ét sekund og skaleres ned på en mørk skærm. Serveren sender første spørgsmål og starter svartiden efter nedtællingen.
+- Hvert multiplayerspørgsmål har en serverstyret svarfrist på 30 sekunder. Klienterne synkroniserer nedtællingen med serveren. React-klienten viser resterende sekunder og en glidende tidsbjælke over spørgsmålet. Begge er grønne ved mindst 50 %, orange fra 20 % til under 50 % og røde ved under 20 %. Timeren skjules under feedback.
+- Alle deltagere modtager samme spørgsmål. Under feedback er ventemeddelelsen om registreret svar skjult.
 - Svaret låses ved første klik.
 - Korrekt svar afsløres automatisk, når alle aktive deltagere har svaret, eller tiden er udløbet.
 - Optjente point for det enkelte spørgsmål vises.
@@ -137,12 +139,11 @@ Fem sværhedsgrader:
 - Ingen automatisk overgang til næste spørgsmål.
 
 ### Leaderboard
-- En separat pointtavle vises efter hvert femte spørgsmål.
-- Alle spilleres samlede point og placeringer vises.
-- Værten bestemmer, hvornår quizzen fortsætter.
-- Pointtavlen fungerer samtidig som en naturlig pause.
+- Efter feedback på hvert femte spørgsmål kan værten åbne pointtavlen for alle.
+- Pointtavlen viser alle spillere sorteret efter samlet pointtal.
+- Kun værten ser **Fortsæt quizzen**. De øvrige spillere ser en ventetekst. Pointtavlen har ingen tidsbegrænsning.
 - Efter sidste spørgsmål vises kun den endelige pointtavle frem for en ekstra midlertidig pointtavle.
-- Ved pointlighed deles placeringen.
+- Ved pointlighed deles placeringen. Hvis to spillere deler andenpladsen, får den næste spiller fjerdepladsen.
 - Ingen afgørende ekstraspørgsmål.
 
 ## 10. Interruption and disconnection

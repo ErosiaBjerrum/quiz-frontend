@@ -20,7 +20,7 @@ const dialogCopy = {
   },
 };
 
-function LeaveQuizButton({ onLeave, role = "singleplayer" }) {
+function LeaveQuizButton({ onLeave, role = "singleplayer", disabled = false }) {
   const leaveButton = useRef(null);
   const dialog = useRef(null);
   const stayButton = useRef(null);
@@ -53,7 +53,8 @@ function LeaveQuizButton({ onLeave, role = "singleplayer" }) {
 
   return (
     <>
-      <button ref={leaveButton} type="button" className={styles.leaveButton} aria-haspopup="dialog" onClick={openDialog}>
+      <button ref={leaveButton} type="button" className={styles.leaveButton} aria-haspopup="dialog"
+        onClick={openDialog} disabled={disabled}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
           strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 4h7a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-7" />

@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from "react-router";
 import JoinScreen from "./JoinScreen";
 import QuizConfiguration from "./QuizConfiguration";
 import QuestionScreen from "./QuestionScreen";
-import FeedbackScreen from "./FeedbackScreen";
 import ResultScreen from "./ResultScreen";
 import LobbyScreen from "./LobbyScreen";
 import QuizInterrupted from "./QuizInterrupted";
@@ -17,7 +16,8 @@ function QuizFlow({ action, user, onLogout }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [session, setSession] = useState(null);
   const [question, setQuestion] = useState(null);
-  const [hasAnswered, setHasAnswered] = useState(false);
+  const [selectedAnswerId, setSelectedAnswerId] = useState(null);
+  const [totalScore, setTotalScore] = useState(0);
   const [interruptionMessage, setInterruptionMessage] = useState("");
   const [feedback, setFeedback] = useState(null);
   const [correctQuestions, setCorrectQuestions] = useState(() => new Set());
@@ -76,6 +76,7 @@ function QuizFlow({ action, user, onLogout }) {
 
       setSession(data);
       setCorrectQuestions(new Set());
+      setTotalScore(0);
       setProgress({ current: 1, total: settings.numberOfQuestions });
       showQuestion(firstQuestion);
     } catch {
@@ -147,14 +148,14 @@ function QuizFlow({ action, user, onLogout }) {
 
   function showQuestion(next) {
     answerLocked.current = false;
-    setHasAnswered(false);
+    setSelectedAnswerId(null);
     setQuestion(next);
   }
 
   async function submitAnswer(answerId) {
     if (answerLocked.current) return;
     answerLocked.current = true;
-    setHasAnswered(true);
+    setSelectedAnswerId(answerId);
 
     let keepLocked = false;
     try {
@@ -174,10 +175,11 @@ function QuizFlow({ action, user, onLogout }) {
         setCorrectQuestions((previous) => new Set([...previous, progress.current]));
       }
       setFeedback(answerFeedback);
+      setTotalScore(answerFeedback.totalScore);
     } finally {
       if (!keepLocked) {
         answerLocked.current = false;
-        setHasAnswered(false);
+        setSelectedAnswerId(null);
       }
     }
   }
@@ -233,15 +235,12 @@ function QuizFlow({ action, user, onLogout }) {
     return <ResultScreen result={result} correctCount={correctQuestions.size} onRestart={() => navigate("/")} />;
   }
 
-  if (feedback) {
-    return <FeedbackScreen feedback={feedback} progress={progress} onNext={nextQuestion} isAdvancing={isAdvancing} />;
-  }
-
   if (question) {
     return (
       <QuestionErrorBoundary onHome={leaveQuiz}>
-        <QuestionScreen question={question} progress={progress} onAnswer={submitAnswer}
-          onLeave={leaveQuiz} hasAnswered={hasAnswered} />
+        <QuestionScreen question={question} progress={progress} totalScore={totalScore} onAnswer={submitAnswer}
+          selectedAnswerId={selectedAnswerId} hasAnswered={selectedAnswerId !== null}
+          onLeave={leaveQuiz} feedback={feedback} onNext={nextQuestion} isAdvancing={isAdvancing} />
       </QuestionErrorBoundary>
     );
   }

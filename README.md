@@ -1,4 +1,10 @@
-# React + Vite
+# BornQuiz frontend
+
+Start Java-backendens delte `Main`-konfiguration i IntelliJ med lokal PostgreSQL. Backendens API kører på port `7070`. Kør derefter `npm ci` ved installation og `npm run dev` i dette projekt. Åbn BornQuiz via Vite på port `5173`. `GET http://localhost:7070/categories` kan bruges til at kontrollere API- og databaseforbindelsen.
+
+React er BornQuiz' brugerflade. Quizopsætningen sender kategorier og sværhedsgrader som lister, og backenden vælger spørgsmålene.
+
+## React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

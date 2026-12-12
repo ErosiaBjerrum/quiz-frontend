@@ -61,13 +61,13 @@ Under en browserprøve blev en ufuldstændig pointtavlebesked simuleret i Edge e
 
 Kode [LobbyScreen.jsx, WebSocket-beskeder](src/components/LobbyScreen.jsx#L79).
 
-### QA-03 · Lav · Indbygget klient viser fortsætknappen før feedback
+### QA-03 · Lav · Udfaset med den indbyggede klient · Fortsætknappen vises før feedback
 
 I et fuldt Klassisk-forløb var værtens **Næste spørgsmål** stadig synlig straks efter overgangen til andet spørgsmål, før spillerne havde svaret. Backenden kræver afsluttet feedback før progression. Forløbet kunne fuldføres, men knappen indikerer en handling, som endnu ikke er tilgængelig. React-klienten har separat styring af fortsætknappen.
 
-**Reproduktion.** Spil som vært i backendens indbyggede klient. Besvar første spørgsmål med alle deltagere og fortsæt. Se på knappen på andet spørgsmål, inden der svares.
+**Oprindelig reproduktion.** Spil som vært i den indbyggede klient. Besvar første spørgsmål med alle deltagere og fortsæt. Se på knappen på andet spørgsmål, inden der svares.
 
-Kode [script.js, feedback og visning af næste spørgsmål](../Quiz/src/main/resources/public/script.js#L259) og [serverens progressionsregel](../Quiz/src/main/java/bybjerrum/service/QuizService.java#L501).
+**Status efter R01.** React er den eneste brugerflade. Fundet vedrørte den fjernede klient. Backenden håndhæver fortsat, at værten først kan fortsætte efter feedback.
 
 ### QA-04 · Høj · Rettet · Mislykket WebSocket-tilslutning efterlader en fraværende spiller i lobbyen
 
@@ -99,11 +99,11 @@ Serveren fjerner lukkede forbindelser og annullerer de aktive timere. Rummets to
 
 Kode [QuizWebSocketController.java, lukning og autentificering](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java#L77) og [timeroprydning](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java#L309).
 
-### QA-S3 · Middel · Backendens indbyggede klient kan kun oprette Klassisk
+### QA-S3 · Middel · Udfaset med den indbyggede klient · Klienten kan kun oprette Klassisk
 
 Den indbyggede klient sender antal og sværhedsgrad ved oprettelse og bruger backendens standard, Klassisk. React tilbyder begge modeller. Deltagelse i et rum med Hastighedsbonus fungerede i den indbyggede klient.
 
-Kode [indbygget klient, oprettelse](../Quiz/src/main/resources/public/script.js#L69) og [serverens standard](../Quiz/src/main/java/bybjerrum/service/QuizService.java#L247).
+**Status efter R01.** React er den eneste brugerflade og tilbyder stadig begge pointmodeller.
 
 ### QA-S4 · Middel · Ukendt tilstand ved et netværksbrud uden WebSocket-lukning
 

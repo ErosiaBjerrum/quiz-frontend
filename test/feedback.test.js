@@ -18,10 +18,14 @@ const { default: ResultScreen } = await vite.ssrLoadModule("/src/components/Resu
 const { requestSingleplayerAnswer } = await vite.ssrLoadModule("/src/components/singleplayerAnswer.js");
 const quizSession = { sessionId: 7, participantToken: "test-participant" };
 
-test("the multiplayer leaderboard shares tied ranks and only offers the host a continue button", () => {
-  const scores = { Peter: 900, Freja: 12_500, Anders: 50_000, Lea: 12_500 };
-  const host = renderToStaticMarkup(createElement(MultiplayerLeaderboard, { scores, questions: 5, totalQuestions: 10, onContinue() {} }));
-  const guest = renderToStaticMarkup(createElement(MultiplayerLeaderboard, { scores, questions: 5, totalQuestions: 10 }));
+test("the multiplayer leaderboard displays server ranks and only offers the host a continue button", () => {
+  const players = [
+    { name: "Anders", score: 50_000, rank: 1 }, { name: "Freja", score: 12_500, rank: 2 },
+    { name: "Lea", score: 12_500, rank: 2 }, { name: "Peter", score: 900, rank: 3 },
+  ];
+  const progress = { current: 5, total: 10 };
+  const host = renderToStaticMarkup(createElement(MultiplayerLeaderboard, { players, progress, onContinue() {} }));
+  const guest = renderToStaticMarkup(createElement(MultiplayerLeaderboard, { players, progress }));
 
   assert.match(host, /Stilling efter 5\/10 spørgsmål/);
   assert.match(host, /data-rank="1">1<\/span><\/td><th scope="row">Anders<\/th><td>50\.000/);
@@ -34,12 +38,13 @@ test("the multiplayer leaderboard shares tied ranks and only offers the host a c
   assert.doesNotMatch(guest, /<button/);
 });
 
-function renderMultiplayerResult(scores) {
-  return renderToStaticMarkup(createElement(MultiplayerLeaderboard, { scores, totalQuestions: 10 }));
+function renderMultiplayerResult(rows) {
+  const players = rows.map(([name, score, rank]) => ({ name, score, rank }));
+  return renderToStaticMarkup(createElement(MultiplayerLeaderboard, { players }));
 }
 
 test("the multiplayer result shows one row per player and offers only the home button", () => {
-  const page = renderMultiplayerResult({ Pedro: 11, Anders: 14 });
+  const page = renderMultiplayerResult([["Anders", 14, 1], ["Pedro", 11, 2]]);
   assert.match(page, /<h2[^>]*>Slutstilling<\/h2>/);
   assert.match(page, /<li data-rank="1" data-medal="guld">[^]*?<strong>Anders<\/strong><span[^>]*>14 point/);
   assert.match(page, /<li data-rank="2" data-medal="sølv">[^]*?<strong>Pedro<\/strong><span[^>]*>11 point/);
@@ -49,9 +54,10 @@ test("the multiplayer result shows one row per player and offers only the home b
 });
 
 test("the result gives tied players the same medal and ranks distinct scores consecutively", () => {
-  const page = renderMultiplayerResult({
-    Mor: 6, Freja: 12, Peter: 9, Anders: 15, Lea: 12, Noah: 9, Liv: 5, Alma: 4, Ib: 4, Bo: 0,
-  });
+  const page = renderMultiplayerResult([
+    ["Anders", 15, 1], ["Freja", 12, 2], ["Lea", 12, 2], ["Peter", 9, 3], ["Noah", 9, 3],
+    ["Mor", 6, 4], ["Liv", 5, 5], ["Alma", 4, 6], ["Ib", 4, 6], ["Bo", 0, 7],
+  ]);
   const rows = page.match(/<li [^>]+>.*?<\/li>/g);
   assert.equal(rows.length, 10);
   assert.match(rows[1], /data-rank="2" data-medal="sølv".*<strong>Freja<\/strong>/);
@@ -62,21 +68,21 @@ test("the result gives tied players the same medal and ranks distinct scores con
 });
 
 test("a third distinct score earns bronze and a third player tied for second earns silver", () => {
-  const scores = { Gertrud: 15, Værtus: 6, Egon: 6, Gunnar: 3 };
-  const bronze = renderMultiplayerResult(scores);
+  const leaders = [["Gertrud", 15, 1], ["Værtus", 6, 2], ["Egon", 6, 2]];
+  const bronze = renderMultiplayerResult([...leaders, ["Gunnar", 3, 3]]);
   assert.match(bronze, /<li data-rank="3" data-medal="bronze">.*<strong>Gunnar<\/strong>/);
 
-  const silver = renderMultiplayerResult({ ...scores, Gunnar: 6 });
+  const silver = renderMultiplayerResult([...leaders, ["Gunnar", 6, 2]]);
   assert.equal(silver.match(/data-rank="2" data-medal="sølv"/g)?.length, 3);
   assert.doesNotMatch(silver, /data-medal="bronze"/);
 });
 
 test("the result shows bronze for a shared third place and only gold when everyone ties", () => {
-  const page = renderMultiplayerResult({ Anders: 15, Pedro: 11, Lea: 9, Freja: 9, Peter: 2 });
+  const page = renderMultiplayerResult([["Anders", 15, 1], ["Pedro", 11, 2], ["Lea", 9, 3], ["Freja", 9, 3], ["Peter", 2, 4]]);
   assert.equal(page.match(/data-rank="3" data-medal="bronze"/g)?.length, 2);
   assert.match(page, /data-rank="4">.*<strong>Peter<\/strong>/);
 
-  const tied = renderMultiplayerResult(Object.fromEntries(Array.from({ length: 10 }, (_, index) => [`Spiller ${index + 1}`, 0])));
+  const tied = renderMultiplayerResult(Array.from({ length: 10 }, (_, index) => [`Spiller ${index + 1}`, 0, 1]));
   assert.equal(tied.match(/data-rank="1" data-medal="guld"/g)?.length, 10);
   assert.equal(tied.match(/0 point/g)?.length, 10);
   assert.doesNotMatch(tied, /<table/);

@@ -53,13 +53,17 @@ Kode [QuizService.java, navnekontrol](../Quiz/src/main/java/bybjerrum/service/Qu
 
 **Gentest.** Regressionstesten oprettede et rum med `  Søren Åse  `, afviste den tilsvarende indtastning med andre store og små bogstaver og verificerede, at lobbyen returnerede det trimmede navn. Navne på 15 tegn blev accepteret. Blanke navne og navne på 16 tegn blev afvist efter trimning. Alle 19 afgrænsede Java-tests mod isoleret PostgreSQL og 53 frontendtests bestod. Begge builds og ESLint bestod.
 
-### QA-02 · Middel · Ugyldig WebSocket-besked giver ufanget fejl uden besked til spilleren
+### QA-02 · Middel · Rettet · Ugyldig WebSocket-besked giver ufanget fejl uden besked til spilleren
 
 Under en browserprøve blev en ufuldstændig pointtavlebesked simuleret i Edge efter tilslutning til en lokal lobby. Browseren registrerede en ufanget JavaScript-fejl og viste ingen fejlbesked. Prøven ændrede kun browserens testinput. Den etablerer ingen fejl i Java-serverens normale serialisering.
 
 **Reproduktion.** Tilslut React-klienten til en isoleret lobby og lad et testfilter levere en pointtavlebesked med ufuldstændig JSON. Observer konsollen og spillerens skærm.
 
-Kode [LobbyScreen.jsx, WebSocket-beskeder](src/components/LobbyScreen.jsx#L79).
+**Rettelse.** Klienten læser og kontrollerer nødvendige data i spørgsmål, feedback, pointtavler og slutstillinger, før de bruges i spillet. Ved en ugyldig besked, der afbryder spillet, lukkes WebSocket-forbindelsen med det samme. Den eksisterende afbrydelsesskærm viser “Serveren sendte ugyldige spildata. Quizzen kan ikke fortsætte.” og knappen **Til forsiden**.
+
+**Gentest.** Den oprindelige prøve blev gentaget i headless Edge mod en isoleret lokal testlobby med en rigtig WebSocket-forbindelse og simulerede serverbeskeder. Før rettelsen gav `LEADERBOARD:{"scores":` en ufanget `SyntaxError`, og forbindelsen forblev åben uden en fejlbesked til spilleren. Efter rettelsen viste samme besked, en pointtavle uden feltet `scores`, en slutstilling med `null` og et spørgsmål med en ugyldig svarmulighed alle afbrydelsesskærmen. I alle fire tilfælde lukkede klienten forbindelsen før klik på **Til forsiden**, og Edge registrerede ingen ufangede fejl. Et gyldigt forløb i testlobbyen gennemførte nedtælling, spørgsmål, svar, feedback, pointtavle og slutstilling. Alle 58 frontendtests, heraf fem nye regressionstests, samt ESLint og Vite-build bestod.
+
+Den aktuelle klient håndterer parsing og visningskritiske data i [LobbyScreen.jsx](src/components/LobbyScreen.jsx#L30).
 
 ### QA-03 · Lav · Udfaset med den indbyggede klient · Fortsætknappen vises før feedback
 
@@ -93,11 +97,15 @@ Ved den oprindelige gennemgang skete kontrol af lobbyfase, deltagernavn og kapac
 
 Kode [QuizWebSocketController.java, lås ved start](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java#L96), [lås ved optagelse](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java#L142), [QuizService.java, kontrol og registrering](../Quiz/src/main/java/bybjerrum/service/QuizService.java#L276) og [ContestantQuizSessionDAO.java, transaktion](../Quiz/src/main/java/bybjerrum/dao/ContestantQuizSessionDAO.java#L18).
 
-### QA-S2 · Lav · Afsluttede rum efterlader poster i serverens rumregister
+### QA-S2 · Lav · Rettet · Afsluttede rum efterlader poster i serverens rumregister
 
 Serveren fjerner lukkede forbindelser og annullerer de aktive timere. Rummets tomme sæt kan blive stående i `rooms` resten af serverprocessens levetid. Ved længere drift vil registeret derfor kunne vokse med antallet af rum. Fundet er baseret på gennemgang af livscyklussen. Ingen langvarig hukommelsesmåling indgår.
 
-Kode [QuizWebSocketController.java, lukning og autentificering](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java#L77) og [timeroprydning](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java#L309).
+**Rettelse.** Ved normal afslutning og afbrydelse genbruger serveren den eksisterende afgangshåndtering. Rummet fjernes fra registeret, når den sidste registrerede forbindelse er væk. Oprydningen sker under rummets eksisterende lås. En tilslutning, der har ventet på en fjernet lås, slår rummet op igen før godkendelse. Oprydningen fjerner kun posten i hukommelsen og bevarer quizhistorikken i databasen.
+
+**Gentest.** To regressionstests kontrollerede registeret før og efter sidste afgang ved henholdsvis normal afslutning og værtsafbrydelse. Slutpointene blev bevaret efter normal afslutning, og ved værtsafbrydelse blev den afsluttede quiz og dens deltagerposter bevaret. Et afvist forsøg på at tilslutte sig et afsluttet rum efterlod ingen registerpost. Alle 48 backendtests bestod, inklusive 14 WebSocket-integrationstests mod isoleret PostgreSQL med prøver for samtidige tilslutninger og afbrydelse. JAR-pakning, alle 58 frontendtests, ESLint og Vite-build bestod.
+
+Kode [QuizWebSocketController.java, lukning og autentificering](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java), [regressionstests](../Quiz/src/test/java/bybjerrum/controller/QuizWebSocketControllerTest.java).
 
 ### QA-S3 · Middel · Udfaset med den indbyggede klient · Klienten kan kun oprette Klassisk
 
@@ -105,19 +113,63 @@ Den indbyggede klient sender antal og sværhedsgrad ved oprettelse og bruger bac
 
 **Status efter R01.** React er den eneste brugerflade og tilbyder stadig begge pointmodeller.
 
-### QA-S4 · Middel · Ukendt tilstand ved et netværksbrud uden WebSocket-lukning
+### QA-S4 · Middel · Rettet · Ukendt tilstand ved et netværksbrud uden WebSocket-lukning
 
-Serveren reagerer, når forbindelsen observeres lukket. På pointtavlen er forbindelsens inaktivitetstimeout slået fra, og der er ingen særskilt detektion af tavse forbindelser. Et netværksbrud, som transporten endnu ikke har registreret, kan derfor efterlade øvrige spillere ventende. Dette vurderes statisk. Forbindelseslukning, stop af timer og blokering af en ny WebSocket afprøves særskilt.
+Før rettelsen passerede to klienter fem spørgsmål og åbnede pointtavlen. Et lokalt TCP-filter droppede herefter trafikken til og fra værten uden at lukke forbindelsen. Gæsten ventede stadig efter 55 sekunder og modtog ingen besked om, at værten var væk.
 
-Kode [QuizWebSocketController.java, lukning](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java#L77), [pointtavlens timeout](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java#L188).
+**Rettelse.** Serveren bruger Javalins native WebSocket-ping hvert 10. sekund efter godkendelse af forbindelsen. Jetty nulstiller sin almindelige inaktivitetstimeout ved både læsning og skrivning, så serveren kontrollerer i stedet Jettys tæller for indgående rammer, herunder browserens automatiske pong. Efter et helt kontrolinterval på 25 sekunder uden indgående rammer lukker serveren forbindelsen. Ved normal afvikling kan der gå op til cirka 50 sekunder fra bruddet til lukningen. Den eksisterende lukkehåndtering anvender reglerne for værts- og gæsteafgang i alle faser. [Javalin 6.7](https://javadoc.io/static/io.javalin/javalin/6.7.0/io/javalin/websocket/WsContext.html#enableAutomaticPings()), [WebSocket-standarden](https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5.2).
+
+**Gentest.** Med samme TCP-filter modtog gæsten `HOST_LEFT` inden for testens 55 sekunder, og rummet var markeret som afsluttet i databasen. I det normale testforløb ventede spillerne 30 sekunder under feedback og fortsatte derefter via pointtavlen til en fælles slutstilling. Alle 46 backendtests bestod, inklusive 12 WebSocket-integrationstests mod isoleret PostgreSQL. Pakning af backendens JAR, alle 58 frontendtests, ESLint og Vite-build bestod.
+
+Kode [QuizWebSocketController.java, forbindelseskontrol](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java#L183) og [regressionstest](../Quiz/src/test/java/bybjerrum/controller/QuizWebSocketControllerTest.java#L471).
+
+## Gentest efter arbejdspakke 3B
+
+Multiplayer bruger nu JSON-beskeder med `type` og `data` fra serveren. Serveren sender den fulde deltagerliste ved godkendt tilslutning og ved afgang, når rummet fortsætter. Den leverer også startmulighed, fremdrift, næste handling og færdige placeringer. Første besked fra klienten er fortsat `AUTH:<participantToken>`. Se [WebSocket-kontrakten](../Quiz/README.md#multiplayer-websocket).
+
+Maven gennemførte 51 tests, herunder 14 WebSocket-integrationstests, og pakkede backendens JAR. Testene kontrollerede blandt andet godkendelse, deltagerlisten, afgang, fremdrift, låste faseskift, tavse forbindelser og at point først udsendes, når værten åbner pointtavlen eller slutresultatet. Alle 59 frontendtests, ESLint og Vite-build bestod. De oprindelige QA-02-prøver ovenfor beskriver det daværende beskedformat. Regressionstestene for 3B bruger den aktuelle JSON-kontrakt.
+
+Seks lokale prøver bestod i headless Edge mod Javalin og isoleret PostgreSQL:
+
+| Prøve | Observeret resultat |
+|---|---|
+| Klassisk, 15 spørgsmål og fire spillere | Oprettelse, tilslutning, deltagerlisten ved tilslutning og afgang, værtens startknap, nedtælling og feedback fungerede. Alle fire så pointtavlen efter spørgsmål 5 og 10 og slutstillingen 30, 14, 14 og 0 point med placeringerne 1, 2, 2, 3. |
+| Hastighedsbonus, fem spørgsmål | En gæst forlod quizzen under første spørgsmål, og de to tilbageværende gennemførte quizzen. De fik 4.998 og 4.977 point. Slutresultatet åbnede efter feedback på sidste spørgsmål. |
+| Deltagerafgang i lobby med to spillere | Værten fik afbrydelsesskærmen, da gæsten forlod quizzen. |
+| Værtsafgang under et spørgsmål | Gæsten fik afbrydelsesskærmen med besked om værtsafgang og **Til forsiden**. |
+| Singleplayer | Fem spørgsmål blev gennemført. Resultatet viste fem af fem rigtige. |
+| Ugyldig WebSocket-besked | Ugyldig JSON og et spørgsmål uden nødvendige data viste afbrydelsesskærmen og lukkede forbindelsen. En ukendt beskedtype blev ignoreret. |
+
+Der var ingen ufangede browserfejl eller REST-kald efter deltagerlisten i de seks prøver.
+
+## Arbejdspakke 3B.2
+
+Multiplayerens aktive visning ligger i én React-tilstand. Klienten behandler JSON-beskeder i én typefordeling og kontrollerer de data, skærmen skal bruge. Ukendte beskeder og et ubrugeligt klokkesvar kan ignoreres. Spørgsmål kan vises uden et kendt sværhedsmærke, og klienten kontrollerer ikke dublerede svar-id'er.
+
+Ved bekræftet afgang lukkes WebSocket-forbindelsen, og spilleren sendes til forsiden. Serverens regler for lukkede forbindelser håndterer afgangen. Forsiden vises uden særskilt kvittering eller genforsøg. Under feedback leverer serveren spillerens eget svarresultat samtidig med det fælles facit. Se [den aktuelle WebSocket-kontrakt](../Quiz/README.md#multiplayer-websocket).
+
+Seks lokale prøver bestod i headless Edge mod Javalin og isoleret PostgreSQL:
+
+| Prøve | Observeret resultat |
+|---|---|
+| Klassisk, 15 spørgsmål | Fire spillere så deltagerliste, nedtælling, personlig feedback, pointtavler efter spørgsmål 5 og 10 og slutstillingen 30, 14, 14 og 0 med placeringerne 1, 2, 2, 3. Slutstillingen blev stående ved forbindelsestab. |
+| Hastighedsbonus, fem spørgsmål | En gæst forlod quizzen under første spørgsmål. De to tilbageværende gennemførte med 5.000 og 4.979 point. |
+| Værtsafgang | Værten kom direkte til forsiden efter bekræftelse. Gæsten fik afbrydelsesskærmen og kunne gå til forsiden. |
+| Brud på TCP-forbindelsen | Gæsten så en forbindelsesfejl. Værten fik besked om, at der var for få spillere. Begge kunne gå til forsiden. |
+| WebSocket-data | Ugyldig JSON, et ubrugeligt spørgsmål og en ubrugelig pointtavle viste afbrydelsen og lukkede forbindelsen. En ukendt type og et ubrugeligt klokkesvar blev ignoreret. |
+| Singleplayer | Spilleren gennemførte med fem af fem rigtige og gik til forsiden. |
+
+Prøverne kontrollerede også fokus på **Bliv** og retur af fokus ved lukning af afgangsdialogen. Der var ingen ufangede browserfejl eller REST-opslag efter deltagerlisten.
+
+Alle 54 frontendtests, ESLint og Vite-build bestod. Backendens fulde suite kørte 51 tests, herunder 14 beståede WebSocket-integrationstests. En filtertest læste gæstens feedback fra den forkerte runde. Efter rettelse af testen bestod alle fire filtertests i en særskilt gentest. Backendens JAR-build bestod.
 
 ## Afgrænsninger
 
 - Databaseopgraderingen er verificeret fra `e031ae1` med oprettede spil, deltagere og registrerede point. Datamængder og eventuelle særtilfælde fra en produktionsdatabase indgår ikke.
 - Fristprøven brugte et faktisk svar cirka 650 ms før fristen. Punktet præcis ved 30.000 ms og afrundingsgrænserne er dækket i pointtesten. Der blev ikke forsøgt at levere en netværkspakke på det præcise millisekund.
 - Browserprøverne brugte Edge med emulerede dimensioner og lokale testspørgsmål. Fysiske telefoner, andre browsere, registrerede brugeres fulde multiplayerforløb og længerevarende belastning indgår ikke. Autorisation og registrerede brugere er delvist dækket af den automatiserede suite.
-- Et brud, hvor transporten forbliver tavs i længere tid, og den samtidige optagelse beskrevet i QA-S1 er vurderet statisk. Test af faktiske forbindelseslukninger, afvist handshake og samtidige separate rum er gennemført.
+- Det tavse brud er afprøvet med et lokalt TCP-filter, der kasserer trafikken uden at sende et lukkesignal. Den samtidige optagelse i QA-S1 er beskrevet med sin egen gentest.
 
 ## Vurdering for version 1.0
 
-**Endelig multiplayergodkendelse afventer de øvrige fund.** Begge pointmodeller og det normale spilforløb blev tidligere gennemført til slut, og singleplayer-regressionen samt databaseopgraderingen bestod. QA-04 er rettet og gentestet. Samme rettelse er verificeret som løsning på QA-S1. De øvrige fund afventer særskilt behandling. Der blev ikke reproduceret nogen kritisk fejl.
+Begge pointmodeller og det normale spilforløb blev tidligere gennemført til slut, og singleplayer-regressionen samt databaseopgraderingen bestod. QA-01, QA-02, QA-04, QA-S2 og QA-S4 er rettet og gentestet. Rettelsen af QA-04 er også verificeret som løsning på QA-S1. QA-03 og QA-S3 vedrørte den indbyggede klient, som er udfaset i R01. Der blev ikke reproduceret nogen kritisk fejl.

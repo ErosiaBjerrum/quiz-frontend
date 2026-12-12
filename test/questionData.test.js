@@ -13,6 +13,7 @@ after(() => vite.close());
 
 const { requestQuestion, requestQuizStatus } = await vite.ssrLoadModule("/src/components/singleplayerData.js");
 const { default: QuizInterrupted } = await vite.ssrLoadModule("/src/components/QuizInterrupted.jsx");
+const { default: QuestionScreen } = await vite.ssrLoadModule("/src/components/QuestionScreen.jsx");
 const quizSession = { sessionId: 7, participantToken: "test-participant" };
 
 const question = {
@@ -38,21 +39,28 @@ test("question data with invalid or missing fields never reaches the question sc
     ["invalid question ID", { ...question, id: "17" }],
     ["empty question text", { ...question, text: " " }],
     ["non-string question text", { ...question, text: 17 }],
-    ["missing difficulty", { ...question, difficulty: undefined }],
-    ["unknown difficulty", { ...question, difficulty: "UNKNOWN" }],
     ["missing answers", { ...question, answers: undefined }],
     ["non-array answers", { ...question, answers: {} }],
     ["empty answers", { ...question, answers: [] }],
     ["missing answer object", { ...question, answers: [null] }],
     ["invalid answer ID", { ...question, answers: [{ id: "1", text: "Rom" }] }],
     ["non-string answer", { ...question, answers: [{ id: 1, text: {} }] }],
-    ["duplicate answer IDs", { ...question, answers: [{ id: 1, text: "Rom" }, { id: 1, text: "Oslo" }] }],
   ];
   const fetch = t.mock.method(globalThis, "fetch");
   for (const [label, invalid] of cases) {
     fetch.mock.mockImplementation(async () => Response.json(invalid));
     assert.equal(await requestQuestion(quizSession), null, label);
   }
+});
+
+test("the singleplayer question can render without a recognised difficulty", async (t) => {
+  const withUnknownDifficulty = { ...question, difficulty: "UNKNOWN" };
+  t.mock.method(globalThis, "fetch", async () => Response.json(withUnknownDifficulty));
+  const data = await requestQuestion(quizSession);
+  assert.deepEqual(data, withUnknownDifficulty);
+  const page = renderToStaticMarkup(createElement(QuestionScreen, { question: data }));
+  assert.match(page, /Hovedstaden i Italien/);
+  assert.doesNotMatch(page, /difficulty-faces/);
 });
 
 test("malformed JSON, an empty body and unsuccessful HTTP responses cannot be rendered as questions", async (t) => {

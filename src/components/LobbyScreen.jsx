@@ -3,226 +3,194 @@ import QuestionScreen from "./QuestionScreen";
 import MultiplayerLeaderboard from "./MultiplayerLeaderboard";
 import LeaveQuizButton from "./LeaveQuizButton";
 import QuizInterrupted from "./QuizInterrupted";
-import { API_URL, WS_URL } from "../backendConfig";
+import { isId, isQuestion } from "./questionData";
+import { WS_URL } from "../backendConfig";
 import screen from "./Screen.module.css";
 import countdownStyles from "./StartCountdown.module.css";
 
-const leaveConnectionError = "Forbindelsen til quizzen er afbrudt.";
+const nextLabels = {
+  NEXT_QUESTION: "Næste spørgsmål",
+  SHOW_LEADERBOARD: "Vis pointtavle",
+  SHOW_RESULT: "Se resultatet",
+};
 
 function LobbyScreen({ room, onLeave }) {
-  const { sessionId, participantToken, totalQuestions } = room;
-  const [participants, setParticipants] = useState([]);
+  const { sessionId, participantToken, isHost } = room;
+  const [game, setGame] = useState({ type: "CONNECTING" });
   const socketRef = useRef(null);
-  const leaveRequest = useRef(null);
-  const [connected, setConnected] = useState(false);
-  const [connectionLost, setConnectionLost] = useState(false);
-  const [countdown, setCountdown] = useState(null);
-  const [question, setQuestion] = useState(null);
-  const [questionTiming, setQuestionTiming] = useState(null);
-  const [selectedAnswerId, setSelectedAnswerId] = useState(null);
-  const [answerRegistered, setAnswerRegistered] = useState(false);
-  const [questionNumber, setQuestionNumber] = useState(0);
-  const [correctAnswerId, setCorrectAnswerId] = useState(null);
-  const [leaderboard, setLeaderboard] = useState(null);
-  const [finalScores, setFinalScores] = useState(null);
-  const [interruptionMessage, setInterruptionMessage] = useState("");
-  const progress = { current: questionNumber, total: totalQuestions };
-  const needsPlayers = participants.length < 2;
-  const canStart = room.isHost && connected && !needsPlayers;
+  const leaveRole = isHost ? "host" : "participant";
 
   useEffect(() => {
-    let participantRequest = 0;
+    const socket = new WebSocket(WS_URL + "/ws/quiz/" + sessionId);
+    socketRef.current = socket;
     let clockRequestedAt;
     let serverClockOffset;
 
-    function loadParticipants() {
-      const request = ++participantRequest;
-      fetch(
-        `${API_URL}/quizzes/rooms/${sessionId}/participants`,
-        { headers: { "X-Quiz-Token": participantToken } },
-      )
-        .then((response) => response.ok ? response.json() : null)
-        .then((names) => {
-          if (request !== participantRequest || !Array.isArray(names)) return;
-          setParticipants(names);
-        })
-        .catch(console.error);
+    function interruptInvalidMessage() {
+      setGame({ type: "INTERRUPTED", message: "Serveren sendte ugyldige spildata. Quizzen kan ikke fortsætte." });
+      socket.close();
     }
 
-    const socket = new WebSocket(
-      `${WS_URL}/ws/quiz/${sessionId}`,
-    );
-
-    socketRef.current = socket;
-
-    socket.onopen = () => socket.send(`AUTH:${participantToken}`);
+    socket.onopen = () => socket.send("AUTH:" + participantToken);
     socket.onmessage = (event) => {
-      if (event.data === "READY") {
-        clockRequestedAt = performance.now();
-        socket.send("CLOCK");
-        setConnected(true);
-        loadParticipants();
-      } else if (event.data.startsWith("CLOCK:")) {
-        const serverTime = Number(event.data.slice("CLOCK:".length));
-        if (Number.isFinite(serverTime) && clockRequestedAt !== undefined) {
-          serverClockOffset = serverTime - (clockRequestedAt + performance.now()) / 2;
-        }
-      } else if (event.data === "PARTICIPANTS_UPDATED") {
-        loadParticipants();
-      } else if (event.data === "QUIZ_LEFT") {
-        leaveRequest.current?.();
-      } else if (event.data === "LEAVE_FAILED") {
-        leaveRequest.current?.(new Error("Quizzen kunne ikke forlades. Prøv igen."));
-      } else if (event.data === "HOST_LEFT") {
-        setInterruptionMessage("Værten har forladt quizzen.");
-      } else if (event.data === "NOT_ENOUGH_PLAYERS") {
-        setInterruptionMessage("Der er ikke længere nok spillere til at fortsætte quizzen");
-      } else if (event.data.startsWith("QUIZ_FINISHED:")) {
-        setFinalScores(JSON.parse(event.data.slice("QUIZ_FINISHED:".length)));
-      } else if (event.data.startsWith("LEADERBOARD:")) {
-        setLeaderboard(JSON.parse(event.data.slice("LEADERBOARD:".length)));
-      } else if (event.data === "ANSWER_RECEIVED") {
-        setAnswerRegistered(true);
-      } else if (event.data.startsWith("COUNTDOWN:")) {
-        const digit = Number(event.data.slice("COUNTDOWN:".length));
-        if (Number.isInteger(digit) && digit >= 1 && digit <= 5) {
-          setCountdown(digit);
-        }
-      } else if (event.data.startsWith("CORRECT_ANSWER_ID:")) {
-        setCorrectAnswerId(Number(event.data.slice("CORRECT_ANSWER_ID:".length)));
-      } else if (event.data.startsWith("{")) {
-        const data = JSON.parse(event.data);
+      let message;
+      try {
+        message = JSON.parse(event.data);
+      } catch {
+        return interruptInvalidMessage();
+      }
 
-        if (data.id && Array.isArray(data.answers)) {
-          const duration = data.deadline - data.serverTime;
+      const { type, data } = message ?? {};
+      if (typeof type !== "string") return interruptInvalidMessage();
+      switch (type) {
+        case "READY":
+        case "PARTICIPANTS_UPDATED":
+          if (!Array.isArray(data?.participants) || !data.participants.every((name) => typeof name === "string")
+            || typeof data.canStart !== "boolean") {
+            return interruptInvalidMessage();
+          }
+          if (type === "READY") {
+            clockRequestedAt = performance.now();
+            socket.send("CLOCK");
+            setGame({ type: "LOBBY", ...data });
+          } else {
+            setGame((previous) => previous.type === "LOBBY" ? { type: "LOBBY", ...data } : previous);
+          }
+          break;
+        case "CLOCK":
+          if (Number.isFinite(data?.serverTime) && clockRequestedAt !== undefined) {
+            serverClockOffset = data.serverTime - (clockRequestedAt + performance.now()) / 2;
+          }
+          break;
+        case "COUNTDOWN":
+          if (Number.isFinite(data?.seconds)) setGame({ type, ...data });
+          break;
+        case "QUESTION": {
+          if (!isQuestion(data?.question) || !isId(data.progress?.current) || !isId(data.progress?.total)
+            || !Number.isFinite(data.serverTime) || !Number.isFinite(data.deadline) || data.deadline <= data.serverTime) {
+            return interruptInvalidMessage();
+          }
           const clockOffset = serverClockOffset ?? (data.serverTime - performance.now());
-          setQuestionTiming(Number.isFinite(duration) && duration > 0
-            ? { duration, endTime: data.deadline - clockOffset }
-            : null);
-          setCountdown(null);
-          setLeaderboard(null);
-          setQuestion(data);
-          setQuestionNumber((previous) => previous + 1);
-          setSelectedAnswerId(null);
-          setAnswerRegistered(false);
-          setCorrectAnswerId(null);
+          const timing = { duration: data.deadline - data.serverTime, endTime: data.deadline - clockOffset };
+          setGame({ type, question: data.question, progress: data.progress, timing });
+          break;
         }
+        case "ANSWER_RECEIVED":
+          setGame((previous) => ({ ...previous, answerRegistered: true }));
+          break;
+        case "FEEDBACK": {
+          const { correctAnswerId, correct, nextAction } = data ?? {};
+          const nextLabel = nextLabels[nextAction];
+          if (!isId(correctAnswerId) || typeof correct !== "boolean" || typeof nextLabel !== "string") {
+            return interruptInvalidMessage();
+          }
+          setGame((previous) => ({ ...previous, feedback: { correctAnswerId, correct }, nextLabel }));
+          break;
+        }
+        case "LEADERBOARD":
+        case "QUIZ_FINISHED": {
+          const rows = data?.rows;
+          if (!Array.isArray(rows) || !rows.length || rows.some((row) =>
+            typeof row?.name !== "string" || !Number.isFinite(row.score) || !isId(row.rank))) {
+            return interruptInvalidMessage();
+          }
+          if (type === "LEADERBOARD" && (!isId(data.progress?.current) || !isId(data.progress?.total))) {
+            return interruptInvalidMessage();
+          }
+          setGame({ type, ...data });
+          break;
+        }
+        case "HOST_LEFT":
+          setGame({ type: "INTERRUPTED", message: "Værten har forladt quizzen." });
+          break;
+        case "NOT_ENOUGH_PLAYERS":
+          setGame({ type: "INTERRUPTED", message: "Der er ikke længere nok spillere til at fortsætte quizzen" });
+          break;
       }
     };
-
     socket.onclose = () => {
-      setConnectionLost(true);
-      leaveRequest.current?.(new Error(leaveConnectionError));
+      setGame((previous) => {
+        if (previous.type === "QUIZ_FINISHED" || previous.type === "INTERRUPTED") return previous;
+        return { type: "INTERRUPTED", message: "Forbindelsen til quizzen er afbrudt." };
+      });
     };
 
     return () => {
-      participantRequest++;
       socket.onopen = null;
       socket.onmessage = null;
       socket.onclose = null;
-      leaveRequest.current?.(new Error(leaveConnectionError));
       socket.close();
     };
   }, [sessionId, participantToken]);
 
-  async function leaveRoom() {
-    const socket = socketRef.current;
-    if (!connected || socket?.readyState !== WebSocket.OPEN) {
-      throw new Error(leaveConnectionError);
-    }
-
-    await new Promise((resolve, reject) => {
-      function complete(error) {
-        window.clearTimeout(timeout);
-        leaveRequest.current = null;
-        if (error) reject(error);
-        else resolve();
-      }
-
-      const timeout = window.setTimeout(() => {
-        complete(new Error("Serveren har ikke bekræftet afbrydelsen. Prøv igen."));
-      }, 8000);
-      leaveRequest.current = complete;
-      try {
-        socket.send("LEAVE");
-      } catch {
-        complete(new Error(leaveConnectionError));
-      }
-    });
+  function leaveRoom() {
+    socketRef.current?.close();
     onLeave();
   }
 
-  function startMultiplayerQuiz() {
-    if (canStart && socketRef.current?.readyState === WebSocket.OPEN) {
-      socketRef.current.send("START");
+  function sendCommand(command) {
+    const socket = socketRef.current;
+    if (socket?.readyState !== WebSocket.OPEN) return false;
+    socket.send(command);
+    return true;
+  }
+
+  function submitAnswer(answerId) {
+    if (sendCommand("ANSWER:" + answerId)) {
+      setGame((previous) => ({ ...previous, selectedAnswerId: answerId }));
     }
   }
 
-  function advanceMultiplayerQuiz(command) {
-    if (connected && socketRef.current?.readyState === WebSocket.OPEN) {
-      socketRef.current.send(command);
-    }
+  if (game.type === "INTERRUPTED") {
+    return <QuizInterrupted message={game.message} onHome={onLeave} />;
   }
 
-  function submitMultiplayerAnswer(answerId) {
-    if (connected && socketRef.current?.readyState === WebSocket.OPEN) {
-      socketRef.current.send(`ANSWER:${answerId}`);
-      setSelectedAnswerId(answerId);
-    }
-  }
-
-  if (interruptionMessage || (connectionLost && finalScores === null)) {
-    return <QuizInterrupted message={interruptionMessage || leaveConnectionError} onHome={onLeave} />;
-  }
-
-  if (finalScores !== null || leaderboard !== null) {
+  if (game.type === "LEADERBOARD" || game.type === "QUIZ_FINISHED") {
     return (
       <MultiplayerLeaderboard
-        scores={finalScores ?? leaderboard.scores}
-        questions={finalScores === null ? leaderboard.questions : undefined}
-        totalQuestions={totalQuestions}
-        onContinue={room.isHost ? () => advanceMultiplayerQuiz("CONTINUE") : undefined}
+        players={game.rows}
+        progress={game.progress}
+        onContinue={isHost && game.type === "LEADERBOARD" ? () => sendCommand("CONTINUE") : undefined}
         onHome={onLeave}
       />
     );
   }
 
-  if (countdown !== null) {
+  if (game.type === "COUNTDOWN") {
     return (
       <div className={countdownStyles.countdown} role="status">
-        <span key={countdown}>{countdown}</span>
+        <span key={game.seconds}>{game.seconds}</span>
       </div>
     );
   }
 
-  const feedback = correctAnswerId !== null
-    ? { correct: answerRegistered && selectedAnswerId === correctAnswerId, correctAnswerId }
-    : null;
-
-  if (question) {
+  if (game.type === "QUESTION") {
     return (
       <QuestionScreen
-        question={question}
-        progress={progress}
-        onAnswer={submitMultiplayerAnswer}
+        question={game.question}
+        progress={game.progress}
+        onAnswer={submitAnswer}
         onLeave={leaveRoom}
-        leaveRole={room.isHost ? "host" : "participant"}
-        timing={questionTiming}
-        selectedAnswerId={selectedAnswerId}
-        showAnswerStatus={answerRegistered && feedback === null}
-        hasAnswered={selectedAnswerId !== null || feedback !== null}
+        leaveRole={leaveRole}
+        timing={game.timing}
+        selectedAnswerId={game.selectedAnswerId}
+        showAnswerStatus={Boolean(game.answerRegistered) && !game.feedback}
+        hasAnswered={game.selectedAnswerId !== undefined || Boolean(game.feedback)}
         showDifficultyPoints={false}
-        feedback={feedback}
-        nextLabel={questionNumber % 5 === 0 && questionNumber < totalQuestions ? "Vis pointtavle" : undefined}
-        onNext={room.isHost ? () => advanceMultiplayerQuiz("NEXT") : undefined}
-        waitingForHost={!room.isHost}
+        feedback={game.feedback}
+        nextLabel={game.nextLabel}
+        onNext={isHost ? () => sendCommand("NEXT") : undefined}
+        waitingForHost={!isHost}
       />
     );
   }
 
+  const participants = game.participants ?? [];
+  const canStart = game.canStart === true;
+
   return (
     <main className={screen.lobby}>
-      <LeaveQuizButton onLeave={leaveRoom} role={room.isHost ? "host" : "participant"} disabled={!connected} />
+      <LeaveQuizButton onLeave={leaveRoom} role={leaveRole} disabled={game.type === "CONNECTING"} />
 
       <h2>Quizlobby</h2>
       <div className={screen.lobbyRoom}>
@@ -248,10 +216,10 @@ function LobbyScreen({ room, onLeave }) {
       </div>
 
       <div className={screen.lobbyStart}>
-        {room.isHost ? (
+        {isHost ? (
           <>
-            <button onClick={startMultiplayerQuiz} disabled={!canStart}>Start quiz</button>
-            {needsPlayers && (
+            <button onClick={() => sendCommand("START")} disabled={!canStart}>Start quiz</button>
+            {!canStart && (
               <p className={screen.lobbyWaiting}>Der skal være mindst 2 spillere for at starte</p>
             )}
           </>

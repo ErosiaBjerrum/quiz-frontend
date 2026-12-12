@@ -4,13 +4,8 @@ import styles from "./MultiplayerLeaderboard.module.css";
 const medals = ["guld", "sølv", "bronze"];
 const pointFormat = new Intl.NumberFormat("da-DK");
 
-function MultiplayerLeaderboard({ scores, questions, totalQuestions, onContinue, onHome }) {
-  const isFinal = questions === undefined;
-  const sortedScores = Object.entries(scores).sort(([, first], [, second]) => second - first);
-  const placementScores = [...new Set(sortedScores.map(([, score]) => score))];
-  const players = sortedScores.map(([name, score]) => ({
-    name, score, rank: placementScores.indexOf(score) + 1,
-  }));
+function MultiplayerLeaderboard({ players, progress, onContinue, onHome }) {
+  const isFinal = progress === undefined;
 
   return (
     <main className={`${styles.leaderboard} ${isFinal ? styles.final : styles.intermediate}`}>
@@ -20,7 +15,7 @@ function MultiplayerLeaderboard({ scores, questions, totalQuestions, onContinue,
           <span className={result.stem} />
         </div>
         <h2 className={isFinal ? styles.visuallyHidden : undefined}>{isFinal ? "Slutstilling" : "Pointtavle"}</h2>
-        {!isFinal && <p>Stilling efter {questions}/{totalQuestions} spørgsmål</p>}
+        {!isFinal && <p>Stilling efter {progress.current}/{progress.total} spørgsmål</p>}
       </header>
 
       {isFinal ? (

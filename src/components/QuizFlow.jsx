@@ -96,12 +96,7 @@ function QuizFlow({ action, user, onLogout }) {
 
       if (response.ok) {
         const data = await response.json();
-        setRoom({
-          ...data,
-          isHost: true,
-          username: settings.username,
-          totalQuestions: settings.numberOfQuestions,
-        });
+        setRoom({ ...data, isHost: true });
       } else if (response.headers.get("content-type")?.includes("application/json")) {
         showStartError(await response.json());
       } else {
@@ -130,7 +125,7 @@ function QuizFlow({ action, user, onLogout }) {
 
       if (response.ok) {
         const data = await response.json();
-        setRoom({ ...data, isHost: false, username });
+        setRoom({ ...data, isHost: false });
       } else {
         setError(await response.text());
       }

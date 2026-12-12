@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useId, useRef } from "react";
 import screen from "./Screen.module.css";
 import styles from "./LeaveQuizButton.module.css";
 
@@ -26,29 +26,15 @@ function LeaveQuizButton({ onLeave, role = "singleplayer", disabled = false }) {
   const stayButton = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
-  const [leaving, setLeaving] = useState(false);
-  const [error, setError] = useState("");
   const copy = dialogCopy[role];
 
   function openDialog() {
-    setError("");
     dialog.current.showModal();
     stayButton.current.focus({ preventScroll: true });
   }
 
   function closeDialog() {
     dialog.current.close();
-  }
-
-  async function confirmLeave() {
-    setLeaving(true);
-    try {
-      await onLeave();
-    } catch (failure) {
-      setError(failure.message);
-    } finally {
-      setLeaving(false);
-    }
   }
 
   return (
@@ -68,12 +54,8 @@ function LeaveQuizButton({ onLeave, role = "singleplayer", disabled = false }) {
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         onClose={() => leaveButton.current?.focus({ preventScroll: true })}
-        onCancel={(event) => {
-          if (leaving) event.preventDefault();
-        }}
       >
-        <button type="button" className={styles.closeButton} aria-label="Luk dialog" onClick={closeDialog}
-          disabled={leaving}>
+        <button type="button" className={styles.closeButton} aria-label="Luk dialog" onClick={closeDialog}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
             strokeLinecap="round" aria-hidden="true">
             <path d="m6 6 12 12M18 6 6 18" />
@@ -81,13 +63,9 @@ function LeaveQuizButton({ onLeave, role = "singleplayer", disabled = false }) {
         </button>
         <h2 id={titleId}>{copy.title}</h2>
         <p id={descriptionId}>{copy.description}</p>
-        {error && <p className={screen.error} role="alert">{error}</p>}
         <div className={styles.actions}>
-          <button ref={stayButton} type="button" className={screen.secondary} onClick={closeDialog}
-            disabled={leaving}>Bliv</button>
-          <button type="button" onClick={confirmLeave} disabled={leaving}>
-            {leaving ? "Afbryder…" : copy.confirm}
-          </button>
+          <button ref={stayButton} type="button" className={screen.secondary} onClick={closeDialog}>Bliv</button>
+          <button type="button" onClick={onLeave}>{copy.confirm}</button>
         </div>
       </dialog>
     </>

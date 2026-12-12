@@ -183,9 +183,18 @@ Ingen deltagere må efterlades i en fastlåst spiltilstand.
 
 ## 12. UI and architecture
 
+### Thin Client, Fat Server
+
+- Backenden har det primære ansvar for forretningslogik, spilregler, pointberegning, sikkerhed og datavalidering.
+- Frontenden har ansvar for præsentation, brugerinteraktion, navigation og den nødvendige lokale tilstand. Den bruger serverens resultater frem for at implementere de samme regler selv.
+- Placér kompleksitet i backend, når den naturligt hører til serverens ansvar. Mere avanceret backendkode kan bruges, når den har et konkret formål, forbedrer sikkerheden eller gør frontenden enklere. KISS, DRY og YAGNI gælder for begge projekter.
+
+### Frontendens enkelhed og design
+
+Den kommende eksamen omhandler udelukkende frontend efter syv ugers undervisning i grundlæggende frontendudvikling. React- og JavaScript-koden skal derfor være kort, overskuelig og bygget på grundlæggende mønstre, samtidig med at den ønskede funktionalitet bevares. Kodeforståelighed har forrang frem for håndtering af meget usandsynlige fejlscenarier. Bevidste begrænsninger er acceptable, når de gør frontenden væsentligt enklere og bevarer grundlæggende sikkerhed og centrale spilregler.
+
 - Mobile-first og responsivt design.
-- Genanvendelige React-komponenter.
-- Adskillelse mellem sidekomponenter, UI-komponenter og forretningslogik.
+- Sidekomponenter med tydeligt ansvar og React-komponenter, der kan genbruges på tværs af visninger.
 - Overskuelig routing og navigation.
 - Dansk brugergrænseflade.
 - Minimal styling i den funktionelle implementeringsfase.

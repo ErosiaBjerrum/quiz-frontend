@@ -3,7 +3,7 @@ import QuestionScreen from "./QuestionScreen";
 import MultiplayerLeaderboard from "./MultiplayerLeaderboard";
 import LeaveQuizButton from "./LeaveQuizButton";
 import QuizInterrupted from "./QuizInterrupted";
-import { isId, isQuestion } from "./questionData";
+import { isId, isRound } from "./questionData";
 import { WS_URL } from "../backendConfig";
 import screen from "./Screen.module.css";
 import countdownStyles from "./StartCountdown.module.css";
@@ -66,7 +66,7 @@ function LobbyScreen({ room, onLeave }) {
           if (Number.isFinite(data?.seconds)) setGame({ type, ...data });
           break;
         case "QUESTION": {
-          if (!isQuestion(data?.question) || !isId(data.progress?.current) || !isId(data.progress?.total)
+          if (!isRound(data)
             || !Number.isFinite(data.serverTime) || !Number.isFinite(data.deadline) || data.deadline <= data.serverTime) {
             return interruptInvalidMessage();
           }
@@ -174,13 +174,10 @@ function LobbyScreen({ room, onLeave }) {
         leaveRole={leaveRole}
         timing={game.timing}
         selectedAnswerId={game.selectedAnswerId}
-        showAnswerStatus={Boolean(game.answerRegistered) && !game.feedback}
-        hasAnswered={game.selectedAnswerId !== undefined || Boolean(game.feedback)}
-        showDifficultyPoints={false}
+        answerRegistered={game.answerRegistered}
         feedback={game.feedback}
         nextLabel={game.nextLabel}
         onNext={isHost ? () => sendCommand("NEXT") : undefined}
-        waitingForHost={!isHost}
       />
     );
   }

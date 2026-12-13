@@ -11,138 +11,123 @@ const vite = await createServer({
 });
 after(() => vite.close());
 
-const { requestQuestion, requestQuizStatus } = await vite.ssrLoadModule("/src/components/singleplayerData.js");
+const { postQuiz, requestQuiz, isFeedback } = await vite.ssrLoadModule("/src/components/quizData.js");
+const { isRound } = await vite.ssrLoadModule("/src/components/questionData.js");
 const { default: QuizInterrupted } = await vite.ssrLoadModule("/src/components/QuizInterrupted.jsx");
 const { default: QuestionScreen } = await vite.ssrLoadModule("/src/components/QuestionScreen.jsx");
-const quizSession = { sessionId: 7, participantToken: "test-participant" };
 
 const question = {
   id: 17,
   text: "Hovedstaden i Italien",
   difficulty: "MEDIUM",
+  basePoints: 3,
   answers: [{ id: 1, text: "Rom" }, { id: 2, text: "Oslo" }],
 };
+const round = { question, progress: { current: 2, total: 5 } };
+const feedback = { correct: true, correctAnswerId: 1, pointsEarned: 3, totalScore: 3, finished: false, nextRound: round };
+const answerOptions = {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "X-Quiz-Token": "test-participant" },
+  body: JSON.stringify({ answerId: 1 }),
+};
 
-test("the question request accepts the existing question format", async (t) => {
-  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(question));
-
-  assert.deepEqual(await requestQuestion(quizSession), question);
-  const [url, options] = fetch.mock.calls[0].arguments;
-  assert.match(url, /\/quizzes\/7\/question$/);
-  assert.equal(options.headers["X-Quiz-Token"], quizSession.participantToken);
+test("a question needs usable choices and server progress", () => {
+  assert.ok(isRound(round));
+  for (const invalid of [
+    null, {}, { ...round, progress: null }, { ...round, progress: { total: 5 } },
+    { ...round, question: { ...question, id: "17" } },
+    { ...round, question: { ...question, text: "" } },
+    { ...round, question: { ...question, answers: undefined } },
+    { ...round, question: { ...question, answers: [] } },
+    { ...round, question: { ...question, answers: [null] } },
+    { ...round, question: { ...question, answers: [{ id: 1, text: {} }] } },
+  ]) assert.equal(isRound(invalid), false);
 });
 
-test("question data with invalid or missing fields never reaches the question screen", async (t) => {
-  const cases = [
-    ["empty object", {}],
-    ["null response", null],
-    ["invalid question ID", { ...question, id: "17" }],
-    ["empty question text", { ...question, text: " " }],
-    ["non-string question text", { ...question, text: 17 }],
-    ["missing answers", { ...question, answers: undefined }],
-    ["non-array answers", { ...question, answers: {} }],
-    ["empty answers", { ...question, answers: [] }],
-    ["missing answer object", { ...question, answers: [null] }],
-    ["invalid answer ID", { ...question, answers: [{ id: "1", text: "Rom" }] }],
-    ["non-string answer", { ...question, answers: [{ id: 1, text: {} }] }],
-  ];
-  const fetch = t.mock.method(globalThis, "fetch");
-  for (const [label, invalid] of cases) {
-    fetch.mock.mockImplementation(async () => Response.json(invalid));
-    assert.equal(await requestQuestion(quizSession), null, label);
-  }
-});
-
-test("the singleplayer question can render without a recognised difficulty", async (t) => {
+test("a question can render without a recognised difficulty", () => {
   const withUnknownDifficulty = { ...question, difficulty: "UNKNOWN" };
-  t.mock.method(globalThis, "fetch", async () => Response.json(withUnknownDifficulty));
-  const data = await requestQuestion(quizSession);
-  assert.deepEqual(data, withUnknownDifficulty);
-  const page = renderToStaticMarkup(createElement(QuestionScreen, { question: data }));
+  assert.ok(isRound({ ...round, question: withUnknownDifficulty }));
+  const page = renderToStaticMarkup(createElement(QuestionScreen, { ...round, question: withUnknownDifficulty }));
   assert.match(page, /Hovedstaden i Italien/);
   assert.doesNotMatch(page, /difficulty-faces/);
 });
 
-test("malformed JSON, an empty body and unsuccessful HTTP responses cannot be rendered as questions", async (t) => {
-  const cases = [
-    new Response("Not JSON", { status: 200 }),
-    new Response(null, { status: 200 }),
-    Response.json(question, { status: 404 }),
-    Response.json(question, { status: 403 }),
-    Response.json({ msg: "Unavailable" }, { status: 503 }),
-  ];
-  const fetch = t.mock.method(globalThis, "fetch");
-  for (const response of cases) {
-    fetch.mock.mockImplementation(async () => response);
-    assert.equal(await requestQuestion(quizSession), null, `HTTP ${response.status}`);
+test("an accepted answer includes feedback, score and completion data", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(feedback));
+  const result = await postQuiz("/7/answer", { answerId: 1 }, "test-participant");
+  assert.deepEqual(result, { ok: true, data: feedback });
+  assert.equal(isFeedback(result.data), true);
+  assert.equal(isFeedback({ ...feedback, finished: true, maxScore: 15, nextRound: null }), true);
+  for (const invalid of [
+    null, {}, { ...feedback, correct: undefined }, { ...feedback, totalScore: undefined },
+    { ...feedback, correctAnswerId: null }, { ...feedback, finished: undefined }, { ...feedback, finished: true },
+    { ...feedback, nextRound: null }, { ...feedback, nextRound: { ...round, question: null } },
+  ]) assert.equal(isFeedback(invalid), false);
+
+  const [url, options] = fetch.mock.calls[0].arguments;
+  assert.match(url, /\/quizzes\/7\/answer$/);
+  assert.equal(options.headers["X-Quiz-Token"], "test-participant");
+  assert.deepEqual(JSON.parse(options.body), { answerId: 1 });
+});
+
+test("quiz setup sends JSON and reads stable error codes for creation and joining", async (t) => {
+  const error = { status: 400, code: "INVALID_REQUEST", msg: "Invalid quiz request" };
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(error, { status: 400 }));
+  for (const [path, body] of [
+    ["", { username: "Gæst" }], ["/rooms", { username: "Vært" }],
+    ["/rooms/join", { username: "Gæst", roomCode: "1234" }],
+  ]) {
+    assert.deepEqual(await postQuiz(path, body), { ok: false, data: error });
+    const [url, options] = fetch.mock.calls.at(-1).arguments;
+    assert.ok(url.endsWith(`/quizzes${path}`));
+    assert.equal(options.method, "POST");
+    assert.deepEqual(options.headers, { "Content-Type": "application/json" });
+    assert.deepEqual(JSON.parse(options.body), body);
   }
 });
 
-test("a question request that never responds is aborted", { timeout: 2000 }, async (t) => {
-  const fetch = t.mock.method(globalThis, "fetch", (_url, { signal }) => new Promise((_resolve, reject) => {
+test("unreadable successful responses never throw or retry the answer", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch");
+  for (const body of ["{", "", "null"]) {
+    fetch.mock.mockImplementation(async () => new Response(body));
+    assert.deepEqual(await requestQuiz("/7/answer", answerOptions), { ok: true, data: null });
+  }
+  assert.equal(fetch.mock.callCount(), 3);
+});
+
+test("the quiz request handles network loss and HTTP failures without retrying", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => { throw new TypeError("Failed to fetch"); });
+  assert.equal(await requestQuiz("/7/answer", answerOptions), null);
+
+  for (const status of [403, 408, 500, 504]) {
+    fetch.mock.mockImplementation(async () => new Response("Unavailable", { status }));
+    assert.deepEqual(await requestQuiz("/7/answer", answerOptions), { ok: false, data: null });
+  }
+  assert.equal(fetch.mock.callCount(), 5);
+});
+
+test("the same timeout covers stalled requests and unreadable bodies without retrying", { timeout: 2000 }, async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async (_url, { signal }) => new Promise((_resolve, reject) => {
     signal.addEventListener("abort", () => reject(signal.reason), { once: true });
   }));
-
-  assert.equal(await requestQuestion(quizSession, 20), null);
-  assert.equal(fetch.mock.callCount(), 1);
-  assert.equal(fetch.mock.calls[0].arguments[1].signal.aborted, true);
-});
-
-const quizStatus = { sessionId: 7, score: 2, maxScore: 10, answeredQuestions: 1, totalQuestions: 5, finished: false };
-const progress = { current: 1, total: 5 };
-
-test("quiz status uses the participant token and accepts ongoing and finished games", async (t) => {
-  const result = { ...quizStatus, answeredQuestions: 5, score: 10, finished: true };
-  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(quizStatus));
-  assert.deepEqual(await requestQuizStatus(quizSession, progress), quizStatus);
-  const [url, options] = fetch.mock.calls[0].arguments;
-  assert.match(url, /\/quizzes\/7\/status$/);
-  assert.equal(options.headers["X-Quiz-Token"], quizSession.participantToken);
-  fetch.mock.mockImplementation(async () => Response.json(result));
-  assert.deepEqual(await requestQuizStatus(quizSession, { current: 5, total: 5 }), result);
-});
-
-test("quiz status rejects HTTP errors, malformed JSON and inconsistent data", async (t) => {
-  const invalidFields = [
-    { sessionId: 8 }, { score: -1 }, { score: 11 }, { maxScore: 0 },
-    { totalQuestions: 10 }, { answeredQuestions: 2 }, { finished: true }, { finished: "false" },
-  ];
-  const responses = [
-    new Response("Not JSON", { status: 502 }),
-    new Response("Not JSON", { status: 200 }),
-    Response.json(quizStatus, { status: 403 }),
-    Response.json(null),
-    Response.json({}),
-    ...invalidFields.map(fields => Response.json({ ...quizStatus, ...fields })),
-  ];
-  const fetch = t.mock.method(globalThis, "fetch");
-  for (const response of responses) {
-    fetch.mock.mockImplementation(async () => response);
-    assert.equal(await requestQuizStatus(quizSession, progress), null);
-  }
-});
-
-test("quiz status handles lost connections and aborts a stalled response without retrying", { timeout: 2000 }, async (t) => {
-  const fetch = t.mock.method(globalThis, "fetch", async () => { throw new TypeError("Failed to fetch"); });
-  assert.equal(await requestQuizStatus(quizSession, progress), null);
-  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(await requestQuiz("/7/question", {}, 20), null);
 
   fetch.mock.mockImplementation(async (_url, { signal }) => new Response(new ReadableStream({
     start(controller) {
       signal.addEventListener("abort", () => controller.error(signal.reason), { once: true });
     },
   })));
-  assert.equal(await requestQuizStatus(quizSession, progress, 20), null);
+  assert.deepEqual(await requestQuiz("/7/answer", answerOptions, 20), { ok: true, data: null });
   assert.equal(fetch.mock.callCount(), 2);
-  assert.equal(fetch.mock.calls[1].arguments[1].signal.aborted, true);
+  assert.ok(fetch.mock.calls.every(({ arguments: args }) => args[1].signal.aborted));
 });
 
 test("the interruption screen announces its error and offers only a route home", () => {
   const page = renderToStaticMarkup(createElement(QuizInterrupted, {
-    message: "Spørgsmålet kunne ikke hentes. Quizzen er blevet afbrudt.",
+    message: "Svaret kunne ikke bekræftes. Quizzen er blevet afbrudt.",
     onHome() {},
   }));
-  assert.match(page, /role="alert">Spørgsmålet kunne ikke hentes/);
+  assert.match(page, /role="alert">Svaret kunne ikke bekræftes/);
   assert.match(page, /<button[^>]*>Til forsiden<\/button>/);
   assert.equal(page.match(/<button\b/g)?.length, 1);
 });

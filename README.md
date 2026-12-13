@@ -4,19 +4,10 @@ Start Java-backendens delte `Main`-konfiguration i IntelliJ med lokal PostgreSQL
 
 React er BornQuiz' brugerflade. Quizopsætningen sender kategorier og sværhedsgrader som lister, og backenden vælger spørgsmålene.
 
-## React + Vite
+Quizoprettelse og deltagelse bruger samme JSON-kald med 10 sekunders timeout. React vælger danske fejlbeskeder ud fra serverens fejlkoder. Spørgsmålsskærmen viser serverens `basePoints` i singleplayer og bruger `correctAnswerId` til at markere svaret, når feedback kommer. Se [backendens API-kontrakt](../Quiz/README.md#example-start-a-quiz).
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Quizopsætningen henter kategorier, når guiden åbnes. Ved fejl kan spilleren vælge **Prøv igen** på kategoritrinnet. Valg bevares, når spilleren går frem og tilbage i guiden.
 
-Currently, two official plugins are available:
+## Lokale kontroller
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Kør `npm test`, `npm run lint` og `npm run build` fra frontendmappen.

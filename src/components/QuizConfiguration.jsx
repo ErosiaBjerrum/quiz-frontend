@@ -1,17 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { API_URL } from "../backendConfig";
 import DifficultyIcon from "./DifficultyIcon";
 import QuestionProgress from "./QuestionProgress";
 import screen from "./Screen.module.css";
 import styles from "./QuizConfiguration.module.css";
-import { difficulties, isMultiplayerNameValid, isSelectionValid, multiplayerNameError, questionCounts } from "./quizSettings";
+import { difficulties, isMultiplayerNameValid, multiplayerNameError } from "./quizSettings";
 
 const steps = ["Spiltype", "Antal spørgsmål", "Vælg én eller flere sværhedsgrader", "Kategorier"];
 const modes = [
   { value: "singleplayer", label: "Singleplayer" },
   { value: "multiplayer", label: "Multiplayer" },
 ];
+const questionCounts = [5, 10, 15, 20].map((count) => ({ value: count, label: String(count) }));
 const scoringModes = [
   { value: "CLASSIC", label: "Klassisk", description: "Point baseret på sværhedsgrad." },
   { value: "SPEED_BONUS", label: "Hastighedsbonus", description: "Jo hurtigere du svarer korrekt, desto flere point får du." },
@@ -38,7 +39,14 @@ function Options({ name, label, options, selected, onChange, multiple = false, s
   );
 }
 
-function QuizConfiguration({ user, error, onStart, onCreateRoom, onVerifyToken, onLogout }) {
+function focusStepHeading(heading) {
+  if (heading) {
+    heading.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+}
+
+function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
   const [step, setStep] = useState(0);
   const [settings, setSettings] = useState({
     mode: "singleplayer",
@@ -49,48 +57,38 @@ function QuizConfiguration({ user, error, onStart, onCreateRoom, onVerifyToken, 
     categoryIds: [],
   });
   const [categories, setCategories] = useState(null);
-  const [categoryError, setCategoryError] = useState(false);
-  const [categoryRequest, setCategoryRequest] = useState(0);
-  const [submitting, setSubmitting] = useState(false);
-  const heading = useRef(null);
+  const categoriesLoading = categories === null;
+  const categoryOptions = Array.isArray(categories) ? categories : [];
   const title = steps[step];
   const multiplayer = settings.mode === "multiplayer";
-  const useAccountName = user && isMultiplayerNameValid(user.username);
-  const username = (multiplayer ? (useAccountName ? user.username : settings.guestName) : user?.username ?? "Gæst").trim();
-  const nameInvalid = multiplayer && !isMultiplayerNameValid(username);
-  const categoryOptions = categories?.map(({ id, name }) => ({ value: id, label: name })) ?? [];
-  const allCategoriesSelected = categoryOptions.length > 0 && settings.categoryIds.length === categoryOptions.length;
+  const needsGuestName = multiplayer && !isMultiplayerNameValid(user?.username ?? "");
+  const username = (needsGuestName ? settings.guestName : user?.username ?? "Gæst").trim();
+  const nameInvalid = needsGuestName && !isMultiplayerNameValid(username);
+  const allCategoriesSelected = settings.categoryIds.length === categoryOptions.length;
   const finalStep = step === steps.length - 1;
   const validSteps = [
-    Boolean(username) && !nameInvalid && modes.some(({ value }) => value === settings.mode),
-    questionCounts.includes(settings.numberOfQuestions),
-    isSelectionValid(settings.difficultyLevels, difficulties),
-    isSelectionValid(settings.categoryIds, categoryOptions),
+    Boolean(username) && !nameInvalid,
+    settings.numberOfQuestions !== null,
+    settings.difficultyLevels.length > 0,
+    settings.categoryIds.length > 0,
   ];
-  const canSubmit = !submitting && validSteps.slice(0, step + 1).every(Boolean);
+  const canSubmit = !submitting && (finalStep ? validSteps.every(Boolean) : validSteps[step]);
 
   useEffect(() => {
+    if (!categoriesLoading) return;
     const controller = new AbortController();
     fetch(`${API_URL}/categories`, { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error("Could not load categories");
         return response.json();
       })
-      .then((data) => {
-        if (!Array.isArray(data)) throw new Error("Invalid category list");
-        setCategories(data);
-      })
+      .then((data) => setCategories(data.map(({ id, name }) => ({ value: id, label: name }))))
       .catch(() => {
-        if (!controller.signal.aborted) setCategoryError(true);
+        if (!controller.signal.aborted) setCategories("error");
       });
 
     return () => controller.abort();
-  }, [categoryRequest]);
-
-  useEffect(() => {
-    heading.current.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
-  }, [step]);
+  }, [categoriesLoading]);
 
   function changeSetting(name, value) {
     setSettings((previous) => ({ ...previous, [name]: value }));
@@ -105,7 +103,7 @@ function QuizConfiguration({ user, error, onStart, onCreateRoom, onVerifyToken, 
     }));
   }
 
-  async function submit(event) {
+  function submit(event) {
     event.preventDefault();
     if (!canSubmit) return;
     if (!finalStep) {
@@ -113,23 +111,17 @@ function QuizConfiguration({ user, error, onStart, onCreateRoom, onVerifyToken, 
       return;
     }
 
-    const start = multiplayer ? onCreateRoom : onStart;
-    setSubmitting(true);
-    try {
-      await start({
-        username,
-        numberOfQuestions: settings.numberOfQuestions,
-        difficulties: settings.difficultyLevels,
-        categoryIds: settings.categoryIds,
-        ...(multiplayer && { scoringMode: settings.scoringMode }),
-      });
-    } finally {
-      setSubmitting(false);
-    }
+    onStart({
+      username,
+      numberOfQuestions: settings.numberOfQuestions,
+      difficulties: settings.difficultyLevels,
+      categoryIds: settings.categoryIds,
+      ...(multiplayer && { scoringMode: settings.scoringMode }),
+    }, multiplayer);
   }
 
   const stepHeading = (
-    <h2 id="configuration-title" ref={heading} tabIndex={-1}>
+    <h2 key={step} id="configuration-title" ref={focusStepHeading} tabIndex={-1}>
       {step === 2 ? <>Vælg én eller<br />flere sværhedsgrader</> : title}
     </h2>
   );
@@ -147,16 +139,13 @@ function QuizConfiguration({ user, error, onStart, onCreateRoom, onVerifyToken, 
           <>
             <Options name="mode" label={title} options={modes} selected={settings.mode}
               onChange={(value) => changeSetting("mode", value)} />
-            {user ? (
+            {user && (
               <>
                 <p className={screen.signedIn}>Logget på som: {user.username}</p>
-                <div className={styles.account}>
-                  <button className={screen.secondary} type="button" onClick={onVerifyToken}>Test JWT</button>
-                  <button className={screen.secondary} type="button" onClick={onLogout}>Log af</button>
-                </div>
+                <button className={`${screen.secondary} ${styles.logout}`} type="button" onClick={onLogout}>Log af</button>
               </>
-            ) : null}
-            {multiplayer && !useAccountName && (
+            )}
+            {needsGuestName && (
               <div className={screen.field}>
                 <label htmlFor="username">Dit spillernavn</label>
                 <input id="username" value={settings.guestName} required
@@ -170,7 +159,7 @@ function QuizConfiguration({ user, error, onStart, onCreateRoom, onVerifyToken, 
         {step === 1 && (
           <>
             <Options name="question-count" label={title}
-              options={questionCounts.map((count) => ({ value: count, label: String(count) }))}
+              options={questionCounts}
               selected={settings.numberOfQuestions} onChange={(value) => changeSetting("numberOfQuestions", value)} />
             {multiplayer && (
               <Options name="scoring-mode" label="Pointmodel" options={scoringModes} selected={settings.scoringMode}
@@ -187,23 +176,20 @@ function QuizConfiguration({ user, error, onStart, onCreateRoom, onVerifyToken, 
         )}
         {finalStep && (
           <>
-            {categoryError ? (
+            {categories === "error" ? (
               <>
                 <p className={screen.error} role="alert">Kategorierne kunne ikke hentes.</p>
-                <button className={screen.secondary} type="button" onClick={() => {
-                  setCategoryError(false);
-                  setCategoryRequest((previous) => previous + 1);
-                }}>Prøv igen</button>
+                <button className={screen.secondary} type="button" onClick={() => setCategories(null)}>Prøv igen</button>
               </>
-            ) : categories === null ? (
+            ) : categoriesLoading ? (
               <p className={styles.help} role="status">Henter kategorier…</p>
-            ) : categories.length === 0 ? (
+            ) : categoryOptions.length === 0 ? (
               <p className={styles.help} role="status">Der er ingen tilgængelige kategorier.</p>
             ) : (
               <fieldset className={styles.categoryChoices} disabled={submitting}>
                 <legend className={styles.srOnly}>Vælg kategorier</legend>
                 <button className={`${screen.secondary} ${styles.selectAll}`} type="button"
-                  onClick={() => changeSetting("categoryIds", allCategoriesSelected ? [] : categories.map(({ id }) => id))}>
+                  onClick={() => changeSetting("categoryIds", allCategoriesSelected ? [] : categoryOptions.map(({ value }) => value))}>
                   {allCategoriesSelected ? "Fravælg alle" : "Vælg alle"}
                 </button>
                 <Options name="category" label={title} options={categoryOptions}

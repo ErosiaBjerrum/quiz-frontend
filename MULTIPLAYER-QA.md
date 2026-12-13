@@ -163,6 +163,10 @@ Prøverne kontrollerede også fokus på **Bliv** og retur af fokus ved lukning a
 
 Alle 54 frontendtests, ESLint og Vite-build bestod. Backendens fulde suite kørte 51 tests, herunder 14 beståede WebSocket-integrationstests. En filtertest læste gæstens feedback fra den forkerte runde. Efter rettelse af testen bestod alle fire filtertests i en særskilt gentest. Backendens JAR-build bestod.
 
+## Arbejdspakke 5A
+
+Headless Edge mod lokal Javalin og isoleret PostgreSQL gennemførte ti spørgsmål med **Klassisk** og ti med **Hastighedsbonus**. En gyldig rumkode med omgivende mellemrum virkede i Klassisk, og en ren kode virkede i Hastighedsbonus. En forkert kode viste den eksisterende danske fejlbesked. Prøverne dækkede progression, feedback, pointtavle, slutstilling og værtsknappernes tekster efter genbrug af den fælles kontrol af rundedata.
+
 ## Afgrænsninger
 
 - Databaseopgraderingen er verificeret fra `e031ae1` med oprettede spil, deltagere og registrerede point. Datamængder og eventuelle særtilfælde fra en produktionsdatabase indgår ikke.

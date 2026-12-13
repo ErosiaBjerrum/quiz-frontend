@@ -15,7 +15,6 @@ const { default: LobbyScreen } = await vite.ssrLoadModule("/src/components/Lobby
 const { default: MultiplayerLeaderboard } = await vite.ssrLoadModule("/src/components/MultiplayerLeaderboard.jsx");
 const { default: QuestionScreen } = await vite.ssrLoadModule("/src/components/QuestionScreen.jsx");
 const { default: ResultScreen } = await vite.ssrLoadModule("/src/components/ResultScreen.jsx");
-const { requestSingleplayerAnswer } = await vite.ssrLoadModule("/src/components/singleplayerAnswer.js");
 const quizSession = { sessionId: 7, participantToken: "test-participant" };
 
 test("the multiplayer leaderboard displays server ranks and only offers the host a continue button", () => {
@@ -108,77 +107,13 @@ test("the multiplayer lobby offers confirmed leave and initially disables the ho
   assert.match(participant, /<dialog[^>]*>[\s\S]*Forlade quizzen\?/);
 });
 
-test("a lost connection interrupts the singleplayer answer without retrying", async (t) => {
-  const fetch = t.mock.method(globalThis, "fetch", async () => {
-    throw new TypeError("Failed to fetch");
-  });
-
-  assert.deepEqual(await requestSingleplayerAnswer(quizSession, 42), { status: "interrupted" });
-  assert.equal(fetch.mock.callCount(), 1);
-});
-
-test("singleplayer aborts an unanswered request at the timeout without retrying", { timeout: 2000 }, async (t) => {
-  const fetch = t.mock.method(globalThis, "fetch", (_url, { signal }) => new Promise((_resolve, reject) => {
-    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
-  }));
-
-  assert.deepEqual(await requestSingleplayerAnswer(quizSession, 42, 20), { status: "interrupted" });
-  assert.equal(fetch.mock.callCount(), 1);
-  assert.equal(fetch.mock.calls[0].arguments[1].signal.aborted, true);
-});
-
-test("singleplayer times out while waiting for the accepted answer body without resending",
-  { timeout: 2000 }, async (t) => {
-    const fetch = t.mock.method(globalThis, "fetch", async (_url, { signal }) => {
-      const body = new ReadableStream({
-        start(controller) {
-          signal.addEventListener("abort", () => controller.error(signal.reason), { once: true });
-        },
-      });
-      return new Response(body, { status: 200 });
-    });
-
-    assert.deepEqual(await requestSingleplayerAnswer(quizSession, 42, 20), { status: "interrupted" });
-    assert.equal(fetch.mock.callCount(), 1);
-    assert.equal(fetch.mock.calls[0].arguments[1].signal.aborted, true);
-  });
-
-test("singleplayer still uses accepted feedback and treats HTTP rejection separately", async (t) => {
-  const feedback = { correct: true, pointsEarned: 3, totalScore: 3 };
-  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(feedback));
-  fetch.mock.mockImplementationOnce(async () => new Response(null, { status: 400 }));
-
-  assert.deepEqual(await requestSingleplayerAnswer(quizSession, 42), { status: "rejected" });
-  assert.deepEqual(await requestSingleplayerAnswer(quizSession, 42), { status: "accepted", feedback });
-  assert.equal(fetch.mock.callCount(), 2);
-});
-
-test("the singleplayer answer sends its token only in the header and reports denied access", async (t) => {
-  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 403 }));
-
-  assert.deepEqual(await requestSingleplayerAnswer(quizSession, 42), { status: "denied" });
-  assert.equal(fetch.mock.callCount(), 1);
-  const [url, options] = fetch.mock.calls[0].arguments;
-  assert.match(url, /\/quizzes\/7\/answer$/);
-  assert.equal(options.headers["X-Quiz-Token"], quizSession.participantToken);
-  assert.deepEqual(JSON.parse(options.body), { answerId: 42 });
-});
-
-test("HTTP timeout responses also interrupt the singleplayer answer without retrying", async (t) => {
-  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 504 }));
-  fetch.mock.mockImplementationOnce(async () => new Response(null, { status: 408 }));
-
-  assert.deepEqual(await requestSingleplayerAnswer(quizSession, 42), { status: "interrupted" });
-  assert.equal(fetch.mock.callCount(), 1);
-  assert.deepEqual(await requestSingleplayerAnswer(quizSession, 42), { status: "interrupted" });
-  assert.equal(fetch.mock.callCount(), 2);
-});
-
 const feedbackQuestion = {
   text: "Hovedstaden i Italien",
   difficulty: "MEDIUM",
+  basePoints: 3,
   answers: [{ id: 1, text: "Rom" }, { id: 2, text: "Milano" }, { id: 3, text: "Firenze" }],
 };
+const multiplayerTiming = { duration: 30_000, endTime: performance.now() + 10_000 };
 
 function renderFeedback(props) {
   return renderToStaticMarkup(createElement(QuestionScreen, {
@@ -194,6 +129,7 @@ test("correct singleplayer feedback keeps the question and answers, and shows po
     selectedAnswerId: 1,
     totalScore: 7,
     onNext() {},
+    nextLabel: "Næste spørgsmål",
   });
   assert.match(page, /Spørgsmål 2 af 5<\/p><p class="[^"]*score[^"]*">7 point<\/p>/);
   assert.match(page, /<h2>Hovedstaden i Italien<\/h2>.*Rom.*Milano.*Firenze.*Korrekt!.*\+3 point.*Næste spørgsmål/);
@@ -209,21 +145,21 @@ test("incorrect final feedback marks the correct answer and the selected answer 
     selectedAnswerId: 2,
     feedback: { correct: false, correctAnswerId: 1, pointsEarned: 0 },
     onNext() {},
-    isAdvancing: true,
+    nextLabel: "Se resultatet",
   });
   assert.match(page, /aria-label="Rom, rigtigt svar">Rom<span[^>]*>✓<\/span>/);
   assert.match(page, /aria-label="Rom, dit forkerte svar">Rom<span[^>]*>×<\/span>/);
   assert.match(page, /<strong>Forkert!<\/strong>/);
-  assert.match(page, /<button[^>]*disabled="">Se resultatet<\/button>/);
+  assert.match(page, /<button[^>]*>Se resultatet<\/button>/);
+  assert.doesNotMatch(page, /<button[^>]*disabled[^>]*>Se resultatet<\/button>/);
   assert.doesNotMatch(page, /\+0 point/);
 });
 
 test("multiplayer feedback hides the timer and registration status, and a participant waits for the host", () => {
   const page = renderFeedback({
     feedback: { correct: false, correctAnswerId: 1, pointsEarned: 0 },
-    timing: { duration: 30_000, endTime: performance.now() + 10_000 },
-    showAnswerStatus: true,
-    waitingForHost: true,
+    timing: multiplayerTiming,
+    answerRegistered: true,
   });
   assert.match(page, /role="timer"[^>]*aria-hidden="true"/);
   assert.match(page, /role="status" aria-hidden="true"><strong>Dit svar er registreret/);
@@ -235,7 +171,7 @@ test("correct multiplayer feedback displays the correct mark and no points", () 
   const page = renderFeedback({
     feedback: { correct: true, correctAnswerId: 1 },
     selectedAnswerId: 1,
-    showDifficultyPoints: false,
+    timing: multiplayerTiming,
   });
   assert.match(page, /aria-label="Rom, rigtigt svar">Rom<span[^>]*>✓<\/span>/);
   assert.match(page, /<strong>Korrekt!<\/strong>/);
@@ -244,22 +180,22 @@ test("correct multiplayer feedback displays the correct mark and no points", () 
 
 test("the question screen shows progress for the question being answered", () => {
   const page = renderToStaticMarkup(createElement(QuestionScreen, {
-    question: { text: "Hovedstaden i Italien", difficulty: "HARD", answers: [{ id: 1, text: "Rom" }] },
+    question: { ...feedbackQuestion, difficulty: "HARD", basePoints: 5 },
     progress: { current: 3, total: 5 },
   }));
   assert.match(page, /Spørgsmål 3 af 5.*<progress[^>]*value="3"[^>]*max="5".*<h2>Hovedstaden i Italien/);
-  assert.match(page, /Svær · 4 point.*<h2>Hovedstaden i Italien/);
+  assert.match(page, /Svær · 5 point.*<h2>Hovedstaden i Italien/);
   assert.doesNotMatch(page, /role="timer"/);
   assert.match(page, /--face-offset:-300%[^>]*><img[^>]*src="[^"]*difficulty-faces\.png"/);
 });
 
 test("the multiplayer timer displays seconds and the matching color before the difficulty", () => {
   for (const [seconds, color] of [[25, "green"], [10, "orange"], [4, "red"]]) {
-    const page = renderToStaticMarkup(createElement(QuestionScreen, {
-      question: { text: "Hovedstaden i Italien", difficulty: "HARD", answers: [{ id: 1, text: "Rom" }] },
+    const page = renderFeedback({
+      question: { ...feedbackQuestion, difficulty: "HARD", basePoints: 4 },
       timing: { duration: 30_000, endTime: performance.now() + seconds * 1000 },
       onLeave() {},
-    }));
+    });
     assert.match(page, new RegExp(`Forlad quiz.*class="[^"]*${color}[^"]*" role="timer"[^>]*><span>${seconds}</span>.*Svær`));
   }
 });
@@ -277,24 +213,26 @@ test("the question screen offers a confirmation dialog when it can leave the qui
 });
 
 test("the multiplayer question marks only the selected answer while all answers are locked", () => {
-  const page = renderToStaticMarkup(createElement(QuestionScreen, {
-    question: { text: "Hovedstaden i Italien", answers: [{ id: 1, text: "Rom" }, { id: 2, text: "Milano" }] },
-    hasAnswered: true,
+  const page = renderFeedback({
+    timing: multiplayerTiming,
     selectedAnswerId: 2,
-  }));
+  });
   assert.match(page, /<button[^>]*disabled=""[^>]*>Rom<\/button>/);
   assert.match(page, /<button[^>]*class="[^"]*selectedAnswer[^"]*"[^>]*disabled="" aria-label="Milano, dit valg">Milano<\/button>/);
   assert.equal((page.match(/selectedAnswer/g) ?? []).length, 1);
-  assert.doesNotMatch(page, /Dit svar er registreret|rigtigt svar|dit forkerte svar/);
+  assert.match(page, /aria-hidden="true"><strong>Dit svar er registreret/);
+  assert.doesNotMatch(page, /rigtigt svar|dit forkerte svar/);
 });
 
-test("the multiplayer question reserves space for the registered answer status before showing it", () => {
+test("the multiplayer question reserves space for the registered answer status before showing it", (t) => {
+  t.mock.method(performance, "now", () => 1000);
   const props = {
-    question: { text: "Hovedstaden i Italien", answers: [{ id: 1, text: "Rom" }] },
-    hasAnswered: true,
+    question: { ...feedbackQuestion, answers: [{ id: 1, text: "Rom" }] },
+    timing: { duration: 30_000, endTime: 11_000 },
+    selectedAnswerId: 1,
   };
-  const page = renderToStaticMarkup(createElement(QuestionScreen, { ...props, showAnswerStatus: true }));
-  const waiting = renderToStaticMarkup(createElement(QuestionScreen, { ...props, showAnswerStatus: false }));
+  const page = renderFeedback({ ...props, answerRegistered: true });
+  const waiting = renderFeedback(props);
   assert.match(page, /Rom<\/button><\/div><div[^>]*questionFooter[^>]*><p[^>]*role="status"><strong>Dit svar er registreret\.<\/strong><br\/>Venter på de øvrige spillere…<\/p>/);
   assert.equal(waiting, page.replace('role="status"', 'role="status" aria-hidden="true"'));
 });

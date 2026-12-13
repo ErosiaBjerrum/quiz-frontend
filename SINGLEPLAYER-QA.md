@@ -74,6 +74,37 @@ Førtilstanden blev fastlagt ved statisk kodegennemgang. Regressionstestene er s
 - Hele frontend-testsuiten bestod med 36 tests. Hele backend-testsuiten bestod med 33 tests. ESLint, Vites produktionsbuild og Mavens backendbuild lykkedes.
 - I Edge gennemførte singleplayer et normalt forløb fra spørgsmål 1 til resultat. Multiplayer med tre deltagere bestod, inklusive svarlås, værtsstyring, deltagers afgang og værtens afbrydelse. Udviklingsbuildet viste de tidligere observerede WebSocket-advarsler.
 
+## Arbejdspakke 3C
+
+Singleplayerens oprettelsessvar indeholder første spørgsmål og fremdrift. **Næste spørgsmål** henter én ny runde. Sidste svarkvittering indeholder samlet score og maksimumpoint, så **Se resultatet** kan vise resultatet direkte. For en quiz med fem spørgsmål går det fra 16 til 10 spilrelaterede REST-kald. Antallet af rigtige svar tælles lokalt ud fra de modtagne kvitteringer. Se [API-kontrakten](../Quiz/README.md#example-start-a-quiz).
+
+Samme timeout og JSON-læsning bruges til alle tre spilhandlinger. Et svar, der ikke kan bekræftes, afbryder quizzen med **Til forsiden** og sendes ikke igen. Almindelige datafejl håndteres i spilforløbet. Den særskilte fallback ved en intern renderfejl er udfaset.
+
+Alle 51 backendtests bestod i én Maven-kørsel. Alle 46 frontendtests, ESLint, Vite-build og backendens JAR-build bestod.
+
+Seks lokale prøver bestod i headless Edge mod Javalin og isoleret PostgreSQL:
+
+| Prøve | Observeret resultat |
+|---|---|
+| Singleplayer med hurtige klik | Første spørgsmål kom med oprettelsen. Fem spørgsmål gav tre af fem rigtige og seks af ti point. Hurtige klik gav ét kald pr. svar eller spørgsmåls­skift. Der blev målt ét oprettelseskald, fem svarkald, fire læsekald og nul statuskald. |
+| Bekræftet afbrydelse | **Bliv** bevarede spørgsmålet og førte fokus tilbage til **Forlad quiz**. **Afbryd quiz** førte til forsiden. |
+| Tilbage, Frem og genindlæsning | Tilbage førte til forrige side. Frem og genindlæsning af en aktiv quiz viste afbrydelsen uden genoptagelseskald. |
+| Svarkald med fejl | Brud midt i svaroverførslen, 10 sekunders timeout og ulæselig JSON efter et gemt svar viste afbrydelsen. Der blev målt ét svarkald i hver prøve. |
+| Mangelfuldt spørgsmål | Et spørgsmål uden svarmuligheder viste afbrydelsen og en fungerende vej til forsiden. |
+| Multiplayer | To spillere gennemførte fem spørgsmål og delte førstepladsen med ti point hver. |
+
+Der var ingen ufangede browserfejl i den endelige kørsel.
+
+## Arbejdspakke 5A
+
+Svarkvitteringen leverer den næste runde i `nextRound`, mens feedbacken stadig gælder det aktuelle spørgsmål. **Næste spørgsmål** viser den modtagne runde, og den sidste svarkvittering bestemmer knapteksten **Se resultatet**. Backenden klargør svarkvitteringen i samme transaktion som ændringen af score og fremdrift. [API-kontrakten](../Quiz/README.md#example-submit-an-answer)
+
+Headless Edge mod lokal Javalin og isoleret PostgreSQL gennemførte fem spørgsmål med fire rigtige svar. Prøven registrerede præcis seks spilrelaterede REST-kald, selv med hurtige gentagne klik på svar og fortsæt. Score og resultatskærmens antal rigtige stemte. Den næste runde havde svarmuligheder med id og tekst, og den kom først til syne efter klik på fortsæt.
+
+Et forbindelsestab før serverens behandling og ulæselig JSON efter et gemt svar gav begge den kontrollerede afbrydelsesbesked med retur til forsiden. Der blev kun sendt ét svarkald i hvert forløb. Serverstatus viste henholdsvis nul og ét registreret svar. Det separate GET-kald viste runde 2 efter det gemte svar.
+
+En backendtest fremprovokerede en fejl under klargøringen af runde 2 efter et korrekt svar. Både score og fremdrift stod fortsat på nul.
+
 ## Testgrundlag for den oprindelige gennemgang
 
 - Der blev ikke reproduceret en kritisk fejl ved den oprindelige gennemgang.

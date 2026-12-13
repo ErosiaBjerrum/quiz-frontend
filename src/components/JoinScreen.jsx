@@ -4,16 +4,18 @@ import styles from "../pages/Navigation.module.css";
 import screen from "./Screen.module.css";
 import { isMultiplayerNameValid, multiplayerNameError } from "./quizSettings";
 
-function JoinScreen({ onJoinRoom, onVerifyToken, onLogout, user, error }) {
+function JoinScreen({ onJoinRoom, onLogout, user, error, submitting }) {
   const [guestName, setGuestName] = useState("");
   const [roomCode, setRoomCode] = useState("");
   const useAccountName = user && isMultiplayerNameValid(user.username);
   const username = (useAccountName ? user.username : guestName).trim();
   const nameInvalid = !isMultiplayerNameValid(username);
+  const normalizedRoomCode = roomCode.trim();
+  const canSubmit = !submitting && !nameInvalid && normalizedRoomCode.length > 0;
 
   function handleSubmit(event) {
     event.preventDefault();
-    if (!nameInvalid && roomCode.trim()) onJoinRoom(username, roomCode);
+    if (canSubmit) onJoinRoom({ username, roomCode: normalizedRoomCode });
   }
 
   return (
@@ -47,15 +49,12 @@ function JoinScreen({ onJoinRoom, onVerifyToken, onLogout, user, error }) {
 
       {error && <p className={screen.error} role="alert">{error}</p>}
 
-      <button type="submit" disabled={nameInvalid || !roomCode.trim()}>
+      <button type="submit" disabled={!canSubmit}>
         Deltag i multiplayer
       </button>
 
       {user && (
-        <div className={screen.buttons}>
-          <button className={screen.secondary} type="button" onClick={onVerifyToken}>Test JWT</button>
-          <button className={screen.secondary} type="button" onClick={onLogout}>Log af</button>
-        </div>
+        <button className={screen.secondary} type="button" onClick={onLogout}>Log af</button>
       )}
 
       <Link className={styles.back} to={user ? "/" : ".."}>Tilbage</Link>

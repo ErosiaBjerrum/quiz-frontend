@@ -6,13 +6,9 @@ import LeaveQuizButton from "./LeaveQuizButton";
 import { difficulties } from "./quizSettings";
 
 function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, leaveRole, timing, selectedAnswerId,
-  showAnswerStatus, feedback, onNext, nextLabel, waitingForHost, isAdvancing, hasAnswered = false,
-  showDifficultyPoints = true }) {
+  answerRegistered, feedback, onNext, nextLabel }) {
   const difficultyIndex = difficulties.findIndex(({ value }) => value === question.difficulty);
-  const points = difficultyIndex + 1;
-  const correctAnswerId = feedback?.correctAnswerId ?? (feedback?.correct ? selectedAnswerId
-    : question.answers.find((answer) => answer.text === feedback?.correctAnswer && answer.id !== selectedAnswerId)?.id);
-  const isLastQuestion = progress?.total > 0 && progress.current === progress.total;
+  const answersLocked = selectedAnswerId !== undefined || Boolean(feedback);
 
   return (
     <>
@@ -22,10 +18,10 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
       <main className={screen.question}>
         {timing && <QuestionTimer key={timing.endTime} timing={timing} concealed={Boolean(feedback)} />}
         <div className={screen.questionHeading}>
-          {points > 0 && (
+          {difficultyIndex >= 0 && (
             <p className={screen.difficulty}>
-              <DifficultyIcon level={points} />
-              <span>{difficulties[difficultyIndex].label}{showDifficultyPoints && ` · ${points} point`}</span>
+              <DifficultyIcon level={difficultyIndex + 1} />
+              <span>{difficulties[difficultyIndex].label}{!timing && ` · ${question.basePoints} point`}</span>
             </p>
           )}
           <h2>{question.text}</h2>
@@ -34,8 +30,8 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
         <div className={screen.answers}>
           {question.answers.map((answer) => {
             const selected = answer.id === selectedAnswerId;
-            const correct = Boolean(feedback) && answer.id === correctAnswerId;
-            const incorrect = feedback?.correct === false && selected && !correct;
+            const correct = answer.id === feedback?.correctAnswerId;
+            const incorrect = feedback?.correct === false && selected;
             const style = correct ? screen.correctAnswer : incorrect ? screen.incorrectAnswer
               : !feedback && selected ? screen.selectedAnswer : "";
             const description = correct ? "rigtigt svar" : incorrect ? "dit forkerte svar" : selected ? "dit valg" : "";
@@ -44,7 +40,7 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
                 className={style ? `${screen.answer} ${style}` : screen.answer}
                 key={answer.id}
                 onClick={() => onAnswer(answer.id)}
-                disabled={hasAnswered || Boolean(feedback)}
+                disabled={answersLocked}
                 aria-label={description ? `${answer.text}, ${description}` : undefined}
               >
                 {answer.text}
@@ -54,8 +50,8 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
           })}
         </div>
         <div className={screen.questionFooter}>
-          {showAnswerStatus !== undefined && (
-            <p className={screen.answerStatus} role="status" aria-hidden={showAnswerStatus && !feedback ? undefined : true}>
+          {timing && (
+            <p className={screen.answerStatus} role="status" aria-hidden={answerRegistered && !feedback ? undefined : true}>
               <strong>Dit svar er registreret.</strong>
               <br />
               Venter på de øvrige spillere…
@@ -69,11 +65,11 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
               )}
             </p>
             {onNext && (
-              <button className={screen.compactActions} onClick={onNext} disabled={!feedback || isAdvancing}>
-                {nextLabel ?? (isLastQuestion ? "Se resultatet" : "Næste spørgsmål")}
+              <button className={screen.compactActions} onClick={onNext} disabled={!feedback}>
+                {nextLabel}
               </button>
             )}
-            {waitingForHost && <p>Afventer vært...</p>}
+            {timing && !onNext && <p>Afventer vært...</p>}
           </div>
         </div>
       </main>

@@ -6,209 +6,103 @@ import QuestionScreen from "./QuestionScreen";
 import ResultScreen from "./ResultScreen";
 import LobbyScreen from "./LobbyScreen";
 import QuizInterrupted from "./QuizInterrupted";
-import QuestionErrorBoundary from "./QuestionErrorBoundary";
-import { API_URL } from "../backendConfig";
-import { requestQuestion, requestQuizStatus } from "./singleplayerData";
-import { requestSingleplayerAnswer } from "./singleplayerAnswer";
+import { isId, isRound } from "./questionData";
+import { isFeedback, postQuiz } from "./quizData";
+import { multiplayerNameError } from "./quizSettings";
+
+const setupErrors = {
+  NOT_ENOUGH_QUESTIONS: "Der er ikke nok spørgsmål til dine valg. Prøv færre spørgsmål eller et bredere filter.",
+  INVALID_PLAYER_NAME: multiplayerNameError,
+  ROOM_NOT_FOUND: "Rumkoden blev ikke fundet. Tjek koden, og prøv igen.",
+  ROOM_ALREADY_STARTED: "Quizzen er allerede startet.",
+  PLAYER_NAME_TAKEN: "Spillernavnet er allerede i brug i rummet.",
+  ROOM_FULL: "Der er ikke plads til flere spillere i rummet.",
+};
 
 function QuizFlow({ action, user, onLogout }) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [session, setSession] = useState(null);
-  const [question, setQuestion] = useState(null);
-  const [selectedAnswerId, setSelectedAnswerId] = useState(null);
-  const [totalScore, setTotalScore] = useState(0);
-  const [interruptionMessage, setInterruptionMessage] = useState("");
-  const [feedback, setFeedback] = useState(null);
-  const [correctQuestions, setCorrectQuestions] = useState(() => new Set());
-  const [progress, setProgress] = useState(null);
-  const [result, setResult] = useState(null);
+  const [game, setGame] = useState(null);
   const [error, setError] = useState(null);
   const [room, setRoom] = useState(null);
-  const answerLocked = useRef(false);
-  const nextQuestionLocked = useRef(false);
-  const [isAdvancing, setIsAdvancing] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const requestPending = useRef(false);
   const hasActiveQuizMarker = searchParams.get("aktiv") === "1";
+  const gameType = game?.type;
 
   useEffect(() => {
-    if (session && !hasActiveQuizMarker) {
+    if (gameType === "PLAYING" && !hasActiveQuizMarker) {
       const nextParams = new URLSearchParams(searchParams);
       nextParams.set("aktiv", "1");
       setSearchParams(nextParams, { replace: true });
-    } else if (result && hasActiveQuizMarker) {
+    } else if (gameType === "RESULT" && hasActiveQuizMarker) {
       const nextParams = new URLSearchParams(searchParams);
       nextParams.delete("aktiv");
       setSearchParams(nextParams, { replace: true });
     }
-  }, [session, result, hasActiveQuizMarker, searchParams, setSearchParams]);
+  }, [gameType, hasActiveQuizMarker, searchParams, setSearchParams]);
 
-  async function verifyToken() {
-    try {
-      const response = await fetch(`${API_URL}/auth/me`, {
-        headers: {
-          Authorization: `Bearer ${user.token}`,
-        },
-      });
-
-      console.log("HTTP-status:", response.status);
-      console.log("Response:", await response.text());
-    } catch {
-      setError("Kunne ikke kommunikere med serveren.");
-    }
-  }
-
-  async function startQuiz(settings) {
-    setError(null);
-    try {
-      const response = await fetch(`${API_URL}/quizzes`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        showStartError(data);
-        return;
-      }
-
-      const firstQuestion = await loadQuestion(data);
-      if (!firstQuestion) return;
-
-      setSession(data);
-      setCorrectQuestions(new Set());
-      setTotalScore(0);
-      setProgress({ current: 1, total: settings.numberOfQuestions });
-      showQuestion(firstQuestion);
-    } catch {
-      setError("Kunne ikke kommunikere med serveren.");
-    }
-  }
-
-  async function createMultiplayerRoom(settings) {
+  async function enterQuiz(path, settings) {
+    if (requestPending.current) return;
+    requestPending.current = true;
+    setSubmitting(true);
     setError(null);
 
-    try {
-      const response = await fetch(`${API_URL}/quizzes/rooms`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
-      });
+    const response = await postQuiz(path, settings);
+    requestPending.current = false;
+    setSubmitting(false);
 
-      if (response.ok) {
-        const data = await response.json();
-        setRoom({ ...data, isHost: true });
-      } else if (response.headers.get("content-type")?.includes("application/json")) {
-        showStartError(await response.json());
-      } else {
-        showStartError({ msg: await response.text() });
-      }
-    } catch {
-      setError("Kunne ikke kommunikere med serveren.");
+    if (!response) return setError("Kunne ikke kommunikere med serveren.");
+    if (!response.ok) {
+      const fallback = path === "/rooms/join" ? "Du kunne ikke deltage i quizzen." : "Quizzen kunne ikke oprettes.";
+      return setError(setupErrors[response.data?.code] ?? fallback);
     }
-  }
 
-  function showStartError(data) {
-    setError(data.msg === "Not enough questions available"
-      ? "Der er ikke nok spørgsmål til dine valg. Prøv færre spørgsmål eller et bredere filter."
-      : data.msg ?? "Quizzen kunne ikke oprettes.");
-  }
-
-  async function joinMultiplayerRoom(username, roomCode) {
-    setError(null);
-
-    try {
-      const response = await fetch(`${API_URL}/quizzes/rooms/join`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, roomCode }),
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setRoom({ ...data, isHost: false });
-      } else {
-        setError(await response.text());
-      }
-    } catch {
-      setError("Kunne ikke kommunikere med serveren.");
+    if (path) {
+      if (!response.data) return setError("Kunne ikke kommunikere med serveren.");
+      return setRoom({ ...response.data, isHost: path === "/rooms" });
     }
-  }
 
-  async function loadQuestion(quizSession) {
-    const next = await requestQuestion(quizSession);
-    if (!next) {
-      setInterruptionMessage("Spørgsmålet kunne ikke hentes. Quizzen er blevet afbrudt.");
+    const { sessionId, participantToken, round } = response.data ?? {};
+    if (!isId(sessionId) || typeof participantToken !== "string" || !participantToken || !isRound(round)) {
+      return interruptQuiz("Spørgsmålet kunne ikke hentes.");
     }
-    return next;
+    setGame({ type: "PLAYING", sessionId, participantToken, round, score: 0, correctCount: 0 });
   }
 
-  function showQuestion(next) {
-    answerLocked.current = false;
-    setSelectedAnswerId(null);
-    setQuestion(next);
+  function interruptQuiz(message) {
+    setGame({ type: "INTERRUPTED", message: message + " Quizzen er blevet afbrudt." });
   }
 
   async function submitAnswer(answerId) {
-    if (answerLocked.current) return;
-    answerLocked.current = true;
-    setSelectedAnswerId(answerId);
+    if (requestPending.current) return;
+    requestPending.current = true;
+    const round = { ...game.round, selectedAnswerId: answerId };
+    setGame({ ...game, round });
 
-    let keepLocked = false;
-    try {
-      const { status, feedback: answerFeedback } = await requestSingleplayerAnswer(session, answerId);
-      if (status === "rejected") return;
-      keepLocked = true;
-      if (status === "denied") {
-        setInterruptionMessage("Adgangen til quizzen er afvist. Start en ny quiz.");
-        return;
-      }
-      if (status === "interrupted") {
-        setInterruptionMessage("Forbindelsen til serveren blev mistet. Quizzen er blevet afbrudt.");
-        return;
-      }
-
-      if (answerFeedback.correct) {
-        setCorrectQuestions((previous) => new Set([...previous, progress.current]));
-      }
-      setFeedback(answerFeedback);
-      setTotalScore(answerFeedback.totalScore);
-    } finally {
-      if (!keepLocked) {
-        answerLocked.current = false;
-        setSelectedAnswerId(null);
-      }
+    const response = await postQuiz(`/${game.sessionId}/answer`, { answerId }, game.participantToken);
+    if (!response?.ok || !isFeedback(response.data)) {
+      return interruptQuiz("Svaret kunne ikke bekræftes.");
     }
+
+    const { totalScore, nextRound, ...feedback } = response.data;
+    const correctCount = game.correctCount + (feedback.correct ? 1 : 0);
+    setGame({ ...game, score: totalScore, correctCount, round: { ...round, feedback, nextRound } });
+    requestPending.current = false;
   }
 
-  async function nextQuestion() {
-    if (nextQuestionLocked.current) return;
-    nextQuestionLocked.current = true;
-    setIsAdvancing(true);
-    try {
-      const status = await requestQuizStatus(session, progress);
-      if (!status) {
-        setInterruptionMessage("Quizstatus kunne ikke hentes. Quizzen er blevet afbrudt.");
-        return;
-      }
-
-      if (status.finished) {
-        setResult(status);
-        setQuestion(null);
-        setSession(null);
-      } else {
-        const next = await loadQuestion(session);
-        if (!next) return;
-        setProgress({
-          current: status.answeredQuestions + 1,
-          total: status.totalQuestions,
-        });
-        showQuestion(next);
-      }
-      setFeedback(null);
-    } finally {
-      nextQuestionLocked.current = false;
-      setIsAdvancing(false);
+  function nextQuestion() {
+    const { round, score, correctCount } = game;
+    if (round.feedback.finished) {
+      setGame({
+        type: "RESULT",
+        result: { score, maxScore: round.feedback.maxScore, totalQuestions: round.progress.total },
+        correctCount,
+      });
+      return;
     }
+
+    setGame({ ...game, round: round.nextRound });
   }
 
   function leaveQuiz() {
@@ -219,32 +113,32 @@ function QuizFlow({ action, user, onLogout }) {
     return <LobbyScreen room={room} onLeave={leaveQuiz} />;
   }
 
-  if (interruptionMessage) {
-    return <QuizInterrupted message={interruptionMessage} onHome={leaveQuiz} />;
+  if (gameType === "INTERRUPTED") {
+    return <QuizInterrupted message={game.message} onHome={leaveQuiz} />;
   }
 
-  if (action === "opret" && hasActiveQuizMarker && !session && !result) {
+  if (action === "opret" && hasActiveQuizMarker && !game) {
     return <QuizInterrupted message="Quizzen blev afbrudt, da du forlod eller genindlæste siden." onHome={leaveQuiz} />;
   }
 
-  if (result) {
-    return <ResultScreen result={result} correctCount={correctQuestions.size} onRestart={() => navigate("/")} />;
+  if (gameType === "RESULT") {
+    return <ResultScreen result={game.result} correctCount={game.correctCount} onRestart={() => navigate("/")} />;
   }
 
-  if (question) {
+  if (gameType === "PLAYING") {
+    const { question, progress, selectedAnswerId, feedback } = game.round;
     return (
-      <QuestionErrorBoundary onHome={leaveQuiz}>
-        <QuestionScreen question={question} progress={progress} totalScore={totalScore} onAnswer={submitAnswer}
-          selectedAnswerId={selectedAnswerId} hasAnswered={selectedAnswerId !== null}
-          onLeave={leaveQuiz} feedback={feedback} onNext={nextQuestion} isAdvancing={isAdvancing} />
-      </QuestionErrorBoundary>
+      <QuestionScreen question={question} progress={progress} totalScore={game.score} onAnswer={submitAnswer}
+        selectedAnswerId={selectedAnswerId}
+        onLeave={leaveQuiz} feedback={feedback} onNext={nextQuestion}
+        nextLabel={feedback?.finished ? "Se resultatet" : "Næste spørgsmål"} />
     );
   }
 
   const accountProps = {
     error,
+    submitting,
     user,
-    onVerifyToken: verifyToken,
     onLogout() {
       setError(null);
       onLogout();
@@ -252,8 +146,9 @@ function QuizFlow({ action, user, onLogout }) {
   };
 
   return action === "opret"
-    ? <QuizConfiguration {...accountProps} onStart={startQuiz} onCreateRoom={createMultiplayerRoom} />
-    : <JoinScreen {...accountProps} onJoinRoom={joinMultiplayerRoom} />;
+    ? <QuizConfiguration {...accountProps}
+        onStart={(settings, multiplayer) => enterQuiz(multiplayer ? "/rooms" : "", settings)} />
+    : <JoinScreen {...accountProps} onJoinRoom={(settings) => enterQuiz("/rooms/join", settings)} />;
 }
 
 export default QuizFlow;

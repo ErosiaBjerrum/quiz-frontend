@@ -1,13 +1,12 @@
 .form,
 .field,
-.buttons,
 .answers {
   display: grid;
   gap: .75rem;
   min-width: 0;
 }
 
-.form > :is(h2, .buttons, button) {
+.form > :is(h2, button) {
   margin-top: .35rem;
 }
 
@@ -24,10 +23,6 @@
   --button-border: var(--secondary-border);
   --button-edge: var(--secondary-edge);
   --button-text: var(--secondary-ink);
-}
-
-.buttons {
-  gap: .75rem;
 }
 
 .compactActions {
@@ -212,37 +207,11 @@
   }
 }
 
-.stats {
-  display: grid;
-  gap: .5rem;
-  margin: 0;
-}
-
-.stats > div,
 .players > li {
   min-width: 0;
-  padding: .65rem .85rem;
   border-radius: .65rem;
   background: var(--tint);
   overflow-wrap: anywhere;
-}
-
-.stats > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: .2rem .75rem;
-}
-
-.stats dt {
-  color: var(--muted);
-}
-
-.stats dd {
-  margin: 0;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
 }
 
 .lobby {

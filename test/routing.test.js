@@ -14,6 +14,7 @@ after(() => vite.close());
 
 const { default: App } = await vite.ssrLoadModule("/src/App.jsx");
 const { default: QuizConfiguration } = await vite.ssrLoadModule("/src/components/QuizConfiguration.jsx");
+const { default: JoinScreen } = await vite.ssrLoadModule("/src/components/JoinScreen.jsx");
 
 function renderRoute(path) {
   return renderToStaticMarkup(
@@ -69,6 +70,19 @@ test("registered players see their account name and can continue from the defaul
   assert.doesNotMatch(page, /Dit spillernavn|id="username"/);
   assert.match(page, /<input[^>]*checked[^>]*value="singleplayer"/);
   assert.match(page, /<button type="submit">Næste<\/button>/);
+  assert.match(page, /<button[^>]*type="button">Log af<\/button>/);
+  assert.doesNotMatch(page, /Test JWT/);
+});
+
+test("registered players can log out from the join route", () => {
+  const page = renderToStaticMarkup(
+    createElement(MemoryRouter, null, createElement(JoinScreen, {
+      user: { username: "Quizbruger" },
+    })),
+  );
+  assert.match(page, /Logget på som: Quizbruger/);
+  assert.match(page, /<button[^>]*type="button">Log af<\/button>/);
+  assert.doesNotMatch(page, /Test JWT|id="username"/);
 });
 
 test("returning to a marked singleplayer route without a session shows the interruption", () => {

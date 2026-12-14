@@ -48,13 +48,42 @@ Udviklingen er iterativ. Designbeslutninger kan revideres på baggrund af prakti
 
 ## 4. User accounts
 
-- Brugeren kan spille som gæst eller registreret bruger.
-- Begge brugertyper har adgang til samme spilfunktionalitet.
-- Registrering kræver e-mail, adgangskode og visningsnavn.
-- Login foretages med e-mail og adgangskode.
-- Registrerede brugeres visningsnavn genbruges automatisk.
-- Allerede indloggede brugere springer brugervalget over.
-- Personlig statistik og spilhistorik er ikke en del af version 1.
+### Adgangsformer
+
+- Brugeren kan spille som gæst, registrere sig og logge ind med e-mail og adgangskode eller logge ind med Google.
+- Gæster har adgang til alle spilformer, kategorier, sværhedsgrader og pointmodeller. Registrering er frivillig.
+- Allerede indloggede brugere springer brugervalget over. Den eneste særlige spilfunktion for registrerede brugere i version 1.0 er intelligent spørgsmålsudvælgelse baseret på personlig spørgsmålshistorik (se afsnit 6).
+
+### Fælles brugermodel
+
+- Begge loginmetoder resulterer i en intern BornQuiz-bruger og bruger BornQuiz' eget JWT-system. Datamodellen skal understøtte begge metoder fra 6A, hvor e-maillogin implementeres først.
+- En bruger har et internt bruger-id, en unik e-mailadresse, et visningsnavn, en oprettelsesdato, en rolle og de nødvendige autentificeringsoplysninger. Der indsamles kun nødvendige personoplysninger.
+- Adgangskode kræves kun ved e-maillogin. Google-brugere identificeres sikkert med Googles permanente brugeridentifikator.
+- De eksisterende brugerkonti er testkonti og behøver ikke bevares. Eventuel sletning under udvikling er begrænset til lokale testkonti og deres direkte afhængigheder.
+- E-mail- og Google-brugere har samme funktionalitet, rettigheder og brugeroplevelse efter autentificering. Kun autentificeringen skelner mellem metoderne. Quizmotoren, spørgsmålshistorikken og den øvrige forretningslogik bruger den interne konto uafhængigt af loginmetoden.
+
+### E-mailregistrering
+
+- Formularen indeholder e-mailadresse, visningsnavn, adgangskode og gentagelse af adgangskoden. E-mailadressen skal være gyldig og unik, og de to indtastede adgangskoder skal stemme overens.
+- Backenden trimmer e-mailadresser og konverterer dem til små bogstaver ved registrering og login. Databasen håndhæver unikhed.
+- Adgangskoden skal have mindst otte tegn uden krav til bestemte tegntyper. Backenden hasher adgangskoden med BCrypt og håndhæver algoritmens inputgrænse uden at ændre eller afkorte adgangskoden.
+- Der tillades højst fem mislykkede loginforsøg inden for 15 minutter. Begrænsningen er midlertidig og må ikke let kunne bruges til at låse andre ude af deres konto.
+- Efter registrering logges brugeren automatisk ind og fortsætter sit oprindelige flow uden e-mailbekræftelse.
+
+### Visningsnavn
+
+- Visningsnavnet skal have 1–15 tegn efter trimning. Danske bogstaver og interne mellemrum er tilladt.
+- Visningsnavne må gerne være ens på tværs af konti. De eksisterende regler om unikke spillernavne i den enkelte multiplayerquiz gælder fortsat (se afsnit 9).
+- Visningsnavnet anvendes automatisk, når en registreret bruger spiller, og kan ændres under **Min profil**.
+- Google-brugere vælger selv deres visningsnavn ved første login. Navnet fra Google-kontoen sættes ikke automatisk som permanent visningsnavn.
+
+### Vedvarende login
+
+- Brugeren forbliver som standard logget ind efter lukning af browseren og genkendes automatisk ved næste besøg. Loginstatus gælder på tværs af hele hjemmesiden.
+- Sessionen skal kunne fornyes automatisk, så længe den er gyldig. Log ud afslutter loginsessionen. Adfærden er den samme for begge loginmetoder.
+- BornQuiz udsteder et JWT med en levetid på 15 minutter. Frontenden opbevarer det i Reacts hukommelse. Et refresh-token i en sikker HttpOnly-cookie fornyer sessionen ved behov.
+- Refresh-sessioner udløber efter 30 dages inaktivitet. Gyldig fornyelse forlænger inaktivitetsgrænsen. Den absolutte grænse er 90 dage, hvis den kan håndhæves enkelt.
+- Log ud tilbagekalder den aktuelle session, inklusive dens allerede udstedte JWT'er. Kontosletning tilbagekalder alle kontoens sessioner.
 
 ## 5. Quiz configuration
 
@@ -66,7 +95,7 @@ Quizopsætningen er delt i trin.
 ### Step 1 – Game mode
 - Singleplayer er forudvalgt. Brugeren kan skifte til multiplayer.
 - I singleplayer vises intet spillernavnsfelt. Registrerede brugeres visningsnavn anvendes automatisk. For gæster sender frontenden navnet "Gæst" for at opfylde API'ets navnekrav.
-- I multiplayer angiver gæster deres spillernavn. Registrerede brugeres visningsnavn anvendes automatisk, hvis det er gyldigt. Ellers angiver spilleren et navn til quizzen.
+- I multiplayer angiver gæster deres spillernavn. Registrerede brugeres visningsnavn anvendes automatisk. Reglerne om unikke spillernavne i rummet gælder for alle deltagere.
 
 ### Step 2 – Number of questions
 - 5, 10, 15 eller 20 spørgsmål.
@@ -125,6 +154,7 @@ Fem sværhedsgrader:
 - Værten angiver ikke spillerantallet på forhånd.
 - Deltagere tilslutter sig via en rumkode.
 - Spillernavne skal være på 1–15 tegn efter fjernelse af indledende og afsluttende mellemrum. Danske bogstaver og mellemrum inde i navnet er tilladt. Navne skal være unikke i rummet uanset store og små bogstaver.
+- Ved sammenfald nummererer backenden automatisk den registrerede brugers navn i rummet, f.eks. Peter (2). Navnet inklusive nummer er højst 15 tegn. Kontoens visningsnavn bevares.
 - Deltagerlisten opdateres dynamisk.
 - Kun værten kan starte quizzen.
 - Nye deltagere kan ikke tilslutte sig efter spilstart.
@@ -188,10 +218,13 @@ Ingen deltagere må efterlades i en fastlåst spiltilstand.
 - Backenden har det primære ansvar for forretningslogik, spilregler, pointberegning, sikkerhed og datavalidering.
 - Frontenden har ansvar for præsentation, brugerinteraktion, navigation og den nødvendige lokale tilstand. Den bruger serverens resultater frem for at implementere de samme regler selv.
 - Placér kompleksitet i backend, når den naturligt hører til serverens ansvar. Mere avanceret backendkode kan bruges, når den har et konkret formål, forbedrer sikkerheden eller gør frontenden enklere. KISS, DRY og YAGNI gælder for begge projekter.
+- Brugersystemets forretningslogik og sikkerhedskritiske validering ligger i Java-backenden. Arbejdet bygger videre på den færdige quizmotor med de ændringer, brugersystemet kræver.
 
 ### Frontendens enkelhed og design
 
 Den kommende eksamen omhandler udelukkende frontend efter syv ugers undervisning i grundlæggende frontendudvikling. React- og JavaScript-koden skal derfor være kort, overskuelig og bygget på grundlæggende mønstre, samtidig med at den ønskede funktionalitet bevares. Kodeforståelighed har forrang frem for håndtering af meget usandsynlige fejlscenarier. Bevidste begrænsninger er acceptable, når de gør frontenden væsentligt enklere og bevarer grundlæggende sikkerhed og centrale spilregler.
+
+Brugersystemet skal give relevante kodeeksempler på JWT, autentificering, browserlagring, formularhåndtering og serverkommunikation til frontendeksamen. Pensum må ikke begrænse relevant funktionalitet som Google-login.
 
 - Mobile-first og responsivt design.
 - Sidekomponenter med tydeligt ansvar og React-komponenter, der kan genbruges på tværs af visninger.

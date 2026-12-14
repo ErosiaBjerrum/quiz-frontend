@@ -12,15 +12,29 @@ const vite = await createServer({
 });
 after(() => vite.close());
 
-const { default: App } = await vite.ssrLoadModule("/src/App.jsx");
+const { default: App, AppRoutes } = await vite.ssrLoadModule("/src/App.jsx");
 const { default: QuizConfiguration } = await vite.ssrLoadModule("/src/components/QuizConfiguration.jsx");
 const { default: JoinScreen } = await vite.ssrLoadModule("/src/components/JoinScreen.jsx");
 
 function renderRoute(path) {
   return renderToStaticMarkup(
-    createElement(MemoryRouter, { initialEntries: [path] }, createElement(App)),
+    createElement(MemoryRouter, { initialEntries: [path] }, createElement(AppRoutes)),
   );
 }
+
+test("the app waits for session restoration before showing account choices", () => {
+  const page = renderToStaticMarkup(createElement(App));
+  assert.match(page, /role="status">Indlæser/);
+  assert.doesNotMatch(page, /Spil som gæst|Log på/);
+});
+
+test("registration asks for the display name and password confirmation", () => {
+  const registration = renderRoute("/deltag/registrer");
+  assert.match(registration, /name="email"/);
+  assert.match(registration, /name="displayName"/);
+  assert.match(registration, /name="passwordConfirmation"/);
+  assert.doesNotMatch(renderRoute("/deltag/log-ind"), /name="displayName"|name="passwordConfirmation"/);
+});
 
 test("the home page links to both quiz flows", () => {
   const page = renderRoute("/");
@@ -63,7 +77,7 @@ test("the create route defaults to singleplayer without a player name and the jo
 test("registered players see their account name and can continue from the default singleplayer mode", () => {
   const page = renderToStaticMarkup(
     createElement(MemoryRouter, null, createElement(QuizConfiguration, {
-      user: { username: "Quizbruger" },
+      user: { displayName: "Quizbruger" },
     })),
   );
   assert.match(page, /Logget på som: Quizbruger/);
@@ -77,7 +91,7 @@ test("registered players see their account name and can continue from the defaul
 test("registered players can log out from the join route", () => {
   const page = renderToStaticMarkup(
     createElement(MemoryRouter, null, createElement(JoinScreen, {
-      user: { username: "Quizbruger" },
+      user: { displayName: "Quizbruger" },
     })),
   );
   assert.match(page, /Logget på som: Quizbruger/);

@@ -1,50 +1,60 @@
 import { useState } from "react";
 import { Link, Navigate } from "react-router";
-import { API_URL } from "../backendConfig";
+import { postAuth } from "../auth";
 import styles from "../pages/Navigation.module.css";
-import LoginScreen from "./LoginScreen";
-import RegisterScreen from "./RegisterScreen";
+import screen from "./Screen.module.css";
 
 function AccountScreen({ user, onLogin, register = false }) {
   const [error, setError] = useState(null);
-  const [registered, setRegistered] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  if (user) {
-    return <Navigate to="../spil" replace />;
-  }
-  if (registered) {
-    return <Navigate to="../log-ind" replace />;
-  }
+  if (user) return <Navigate to="../spil" replace />;
 
-  async function submitCredentials(credentials) {
+  async function submitCredentials(event) {
+    event.preventDefault();
+    if (submitting) return;
+    const credentials = Object.fromEntries(new FormData(event.currentTarget));
     setError(null);
-    const endpoint = register ? "register" : "login";
+    setSubmitting(true);
 
-    try {
-      const response = await fetch(`${API_URL}/auth/${endpoint}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(credentials),
-      });
-
-      if (!response.ok) {
-        setError(register ? (await response.json()).msg : await response.text());
-      } else if (register) {
-        setRegistered(true);
-      } else {
-        const { id, username, token } = await response.json();
-        onLogin({ id, username, token });
-      }
-    } catch {
-      setError("Kunne ikke kommunikere med serveren.");
+    const { status, data } = await postAuth(register ? "register" : "login", credentials);
+    if (status === 200 || status === 201) {
+      onLogin(data);
+    } else if (status >= 500) {
+      setError(register ? "Kontoen kunne ikke oprettes lige nu. Prøv igen senere."
+        : "Login er midlertidigt utilgængeligt. Prøv igen senere.");
+    } else {
+      setError(data?.title ?? data?.msg ?? "Kunne ikke gennemføre handlingen. Prøv igen.");
     }
+    setSubmitting(false);
   }
 
   return (
     <main>
-      {register
-        ? <RegisterScreen onRegister={submitCredentials} error={error} />
-        : <LoginScreen onLogin={submitCredentials} error={error} />}
+      <form className={screen.form} onSubmit={submitCredentials}>
+        <h2>{register ? "Opret bruger" : "Log ind"}</h2>
+
+        <label htmlFor="email">E-mailadresse</label>
+        <input id="email" name="email" type="email" autoComplete="email" required />
+
+        {register && <>
+          <label htmlFor="display-name">Visningsnavn</label>
+          <input id="display-name" name="displayName" autoComplete="nickname" required />
+        </>}
+
+        <label htmlFor="password">Adgangskode</label>
+        <input id="password" name="password" type="password"
+          autoComplete={register ? "new-password" : "current-password"} required />
+
+        {register && <>
+          <label htmlFor="password-confirmation">Gentag adgangskode</label>
+          <input id="password-confirmation" name="passwordConfirmation" type="password"
+            autoComplete="new-password" required />
+        </>}
+
+        {error && <p className={screen.error} role="alert">{error}</p>}
+        <button type="submit" disabled={submitting}>{register ? "Opret bruger" : "Log ind"}</button>
+      </form>
       <Link className={styles.back} to="..">Tilbage</Link>
     </main>
   );

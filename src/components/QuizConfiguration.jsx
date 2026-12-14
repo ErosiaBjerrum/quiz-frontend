@@ -61,8 +61,8 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
   const categoryOptions = Array.isArray(categories) ? categories : [];
   const title = steps[step];
   const multiplayer = settings.mode === "multiplayer";
-  const needsGuestName = multiplayer && !isMultiplayerNameValid(user?.username ?? "");
-  const username = (needsGuestName ? settings.guestName : user?.username ?? "Gæst").trim();
+  const needsGuestName = multiplayer && !user;
+  const username = needsGuestName ? settings.guestName.trim() : "Gæst";
   const nameInvalid = needsGuestName && !isMultiplayerNameValid(username);
   const allCategoriesSelected = settings.categoryIds.length === categoryOptions.length;
   const finalStep = step === steps.length - 1;
@@ -112,7 +112,7 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
     }
 
     onStart({
-      username,
+      username: user ? undefined : username,
       numberOfQuestions: settings.numberOfQuestions,
       difficulties: settings.difficultyLevels,
       categoryIds: settings.categoryIds,
@@ -141,7 +141,7 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
               onChange={(value) => changeSetting("mode", value)} />
             {user && (
               <>
-                <p className={screen.signedIn}>Logget på som: {user.username}</p>
+                <p className={screen.signedIn}>Logget på som: {user.displayName}</p>
                 <button className={`${screen.secondary} ${styles.logout}`} type="button" onClick={onLogout}>Log af</button>
               </>
             )}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
+import { expiresSoon } from "../auth";
 import JoinScreen from "./JoinScreen";
 import QuizConfiguration from "./QuizConfiguration";
 import QuestionScreen from "./QuestionScreen";
@@ -19,7 +20,7 @@ const setupErrors = {
   ROOM_FULL: "Der er ikke plads til flere spillere i rummet.",
 };
 
-function QuizFlow({ action, user, onLogout }) {
+function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [game, setGame] = useState(null);
@@ -48,11 +49,20 @@ function QuizFlow({ action, user, onLogout }) {
     setSubmitting(true);
     setError(null);
 
-    const response = await postQuiz(path, settings);
+    const needsRenewal = accessToken && expiresSoon(accessToken);
+    let token = needsRenewal ? await renewSession() : accessToken;
+    let response = needsRenewal && !token
+      ? { status: 401 }
+      : await postQuiz(path, settings, undefined, token);
+    if (response?.status === 401 && accessToken && !needsRenewal) {
+      token = await renewSession();
+      if (token) response = await postQuiz(path, settings, undefined, token);
+    }
     requestPending.current = false;
     setSubmitting(false);
 
     if (!response) return setError("Kunne ikke kommunikere med serveren.");
+    if (response.status === 401) return setError("Din loginsession kunne ikke fornyes. Gå tilbage for at logge ind igen.");
     if (!response.ok) {
       const fallback = path === "/rooms/join" ? "Du kunne ikke deltage i quizzen." : "Quizzen kunne ikke oprettes.";
       return setError(setupErrors[response.data?.code] ?? fallback);
@@ -139,9 +149,9 @@ function QuizFlow({ action, user, onLogout }) {
     error,
     submitting,
     user,
-    onLogout() {
+    async onLogout() {
       setError(null);
-      onLogout();
+      if (!await onLogout()) setError("Kunne ikke logge ud. Prøv igen.");
     },
   };
 

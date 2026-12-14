@@ -7,15 +7,14 @@ import { isMultiplayerNameValid, multiplayerNameError } from "./quizSettings";
 function JoinScreen({ onJoinRoom, onLogout, user, error, submitting }) {
   const [guestName, setGuestName] = useState("");
   const [roomCode, setRoomCode] = useState("");
-  const useAccountName = user && isMultiplayerNameValid(user.username);
-  const username = (useAccountName ? user.username : guestName).trim();
-  const nameInvalid = !isMultiplayerNameValid(username);
+  const username = guestName.trim();
+  const nameInvalid = !user && !isMultiplayerNameValid(username);
   const normalizedRoomCode = roomCode.trim();
   const canSubmit = !submitting && !nameInvalid && normalizedRoomCode.length > 0;
 
   function handleSubmit(event) {
     event.preventDefault();
-    if (canSubmit) onJoinRoom({ username, roomCode: normalizedRoomCode });
+    if (canSubmit) onJoinRoom({ username: user ? undefined : username, roomCode: normalizedRoomCode });
   }
 
   return (
@@ -23,9 +22,9 @@ function JoinScreen({ onJoinRoom, onLogout, user, error, submitting }) {
       <h2>Deltag i quiz</h2>
 
       {user && (
-        <p className={screen.signedIn}>Logget på som: {user.username}</p>
+        <p className={screen.signedIn}>Logget på som: {user.displayName}</p>
       )}
-      {!useAccountName && (
+      {!user && (
         <>
           <label htmlFor="username">Dit navn</label>
           <input

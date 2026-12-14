@@ -12,6 +12,7 @@ const vite = await createServer({
 after(() => vite.close());
 
 const { postQuiz, requestQuiz, isFeedback } = await vite.ssrLoadModule("/src/components/quizData.js");
+const { expiresSoon } = await vite.ssrLoadModule("/src/auth.js");
 const { isRound } = await vite.ssrLoadModule("/src/components/questionData.js");
 const { default: QuizInterrupted } = await vite.ssrLoadModule("/src/components/QuizInterrupted.jsx");
 const { default: QuestionScreen } = await vite.ssrLoadModule("/src/components/QuestionScreen.jsx");
@@ -55,7 +56,7 @@ test("a question can render without a recognised difficulty", () => {
 test("an accepted answer includes feedback, score and completion data", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(feedback));
   const result = await postQuiz("/7/answer", { answerId: 1 }, "test-participant");
-  assert.deepEqual(result, { ok: true, data: feedback });
+  assert.deepEqual(result, { ok: true, status: 200, data: feedback });
   assert.equal(isFeedback(result.data), true);
   assert.equal(isFeedback({ ...feedback, finished: true, maxScore: 15, nextRound: null }), true);
   for (const invalid of [
@@ -77,7 +78,7 @@ test("quiz setup sends JSON and reads stable error codes for creation and joinin
     ["", { username: "Gæst" }], ["/rooms", { username: "Vært" }],
     ["/rooms/join", { username: "Gæst", roomCode: "1234" }],
   ]) {
-    assert.deepEqual(await postQuiz(path, body), { ok: false, data: error });
+    assert.deepEqual(await postQuiz(path, body), { ok: false, status: 400, data: error });
     const [url, options] = fetch.mock.calls.at(-1).arguments;
     assert.ok(url.endsWith(`/quizzes${path}`));
     assert.equal(options.method, "POST");
@@ -86,11 +87,28 @@ test("quiz setup sends JSON and reads stable error codes for creation and joinin
   }
 });
 
+test("account authentication uses a separate header from the participant token", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 401 }));
+  const response = await postQuiz("/rooms/join", { roomCode: "1234" }, undefined, "account-token");
+  assert.equal(response.status, 401);
+  const [, options] = fetch.mock.calls[0].arguments;
+  assert.equal(options.headers.Authorization, "Bearer account-token");
+  assert.equal(options.headers["X-Quiz-Token"], undefined);
+});
+
+test("the browser schedules renewal before a quiz setup would use an expired token", (t) => {
+  t.mock.method(Date, "now", () => 1_000_000);
+  const token = (exp) => `header.${btoa(JSON.stringify({ exp }))}.signature`;
+  assert.equal(expiresSoon(token(1005)), true);
+  assert.equal(expiresSoon(token(1006)), false);
+  assert.equal(expiresSoon("broken"), true);
+});
+
 test("unreadable successful responses never throw or retry the answer", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch");
   for (const body of ["{", "", "null"]) {
     fetch.mock.mockImplementation(async () => new Response(body));
-    assert.deepEqual(await requestQuiz("/7/answer", answerOptions), { ok: true, data: null });
+    assert.deepEqual(await requestQuiz("/7/answer", answerOptions), { ok: true, status: 200, data: null });
   }
   assert.equal(fetch.mock.callCount(), 3);
 });
@@ -101,7 +119,7 @@ test("the quiz request handles network loss and HTTP failures without retrying",
 
   for (const status of [403, 408, 500, 504]) {
     fetch.mock.mockImplementation(async () => new Response("Unavailable", { status }));
-    assert.deepEqual(await requestQuiz("/7/answer", answerOptions), { ok: false, data: null });
+    assert.deepEqual(await requestQuiz("/7/answer", answerOptions), { ok: false, status, data: null });
   }
   assert.equal(fetch.mock.callCount(), 5);
 });
@@ -117,7 +135,7 @@ test("the same timeout covers stalled requests and unreadable bodies without ret
       signal.addEventListener("abort", () => controller.error(signal.reason), { once: true });
     },
   })));
-  assert.deepEqual(await requestQuiz("/7/answer", answerOptions, 20), { ok: true, data: null });
+  assert.deepEqual(await requestQuiz("/7/answer", answerOptions, 20), { ok: true, status: 200, data: null });
   assert.equal(fetch.mock.callCount(), 2);
   assert.ok(fetch.mock.calls.every(({ arguments: args }) => args[1].signal.aborted));
 });

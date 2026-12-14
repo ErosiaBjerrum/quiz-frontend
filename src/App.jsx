@@ -80,7 +80,7 @@ export function AppRoutes({ session, onLogin, renewSession, onLogout, onChangePr
         <Route key={action} path={action}>
           <Route
             index
-            element={user ? <Navigate to="spil" replace /> : <UserChoicePage action={action} />}
+            element={user ? <Navigate to="spil" replace /> : <UserChoicePage action={action} onLogin={onLogin} />}
           />
           <Route
             path="log-ind"

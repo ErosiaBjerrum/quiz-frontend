@@ -6,6 +6,8 @@ Brug `http://localhost:5173` til lokale loginprøver. Login og registrering fort
 
 Indloggede brugere åbner **Min profil** fra forsiden. Her kan de se kontooplysninger, ændre visningsnavn, logge ud eller slette kontoen efter en særskilt bekræftelse. Profilen bruger den fælles loginstatus og samme automatiske sessionsfornyelse som quizopsætningen. Se [lokal afprøvning af 6B](USER-ACCOUNTS-QA.md#arbejdspakke-6b--min-profil-og-kontosletning).
 
+Google-knappen vises i brugervalget, når `VITE_GOOGLE_CLIENT_ID` er sat. Udviklingsværdien er angivet i `.env.development`. Sæt samme offentlige klient-id som `GOOGLE_CLIENT_ID` i backendens lokale miljø, og åbn `http://localhost:5173`. Se [lokal afprøvning af 6C](USER-ACCOUNTS-QA.md#arbejdspakke-6c--google-login).
+
 React er BornQuiz' brugerflade. Quizopsætningen sender kategorier og sværhedsgrader som lister, og backenden vælger spørgsmålene.
 
 Quizoprettelse og deltagelse bruger samme JSON-kald med 10 sekunders timeout. React vælger danske fejlbeskeder ud fra serverens fejlkoder. Spørgsmålsskærmen viser serverens `basePoints` i singleplayer og bruger `correctAnswerId` til at markere svaret, når feedback kommer. Se [backendens API-kontrakt](../Quiz/README.md#example-start-a-quiz).

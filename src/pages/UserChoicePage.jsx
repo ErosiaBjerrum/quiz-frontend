@@ -1,9 +1,12 @@
 import { Link } from "react-router";
+import GoogleSignIn from "../components/GoogleSignIn";
 import styles from "./Navigation.module.css";
 import layout from "./EntryLayout.module.css";
 import screen from "../components/Screen.module.css";
 
-function UserChoicePage({ action }) {
+const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+
+function UserChoicePage({ action, onLogin }) {
   return (
     <main className={layout.entry}>
       <h1>{action === "opret" ? "Hvordan vil du spille?" : "Deltag i quiz"}</h1>
@@ -11,6 +14,7 @@ function UserChoicePage({ action }) {
         <Link className="button" to="spil">Spil som gæst</Link>
         <Link className={`button ${screen.secondary}`} to="log-ind">Log på</Link>
         <Link className={`button ${screen.secondary}`} to="registrer">Opret bruger</Link>
+        {googleClientId && <GoogleSignIn clientId={googleClientId} onLogin={onLogin} />}
         <Link className={styles.back} to="/">Tilbage</Link>
       </div>
     </main>

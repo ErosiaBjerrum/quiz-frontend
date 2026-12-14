@@ -80,3 +80,30 @@ I 6B bevares quizdata, herunder de navne spillere tidligere har brugt i quizzen.
 | Chrome: kontosletning | Annullering, permanent sletning med kvittering på forsiden, afvist adgang og login efter sletning samt bevaret resultat for den afsluttede singleplayerquiz. |
 
 Chrome-prøverne brugte en isoleret lokal Vite-instans med proxy til en midlertidig Javalin-instans. Backendens CORS-preflight for `PATCH` og `DELETE` blev verificeret særskilt mod den tilladte udviklingsoprindelse.
+
+## Arbejdspakke 6C – Google-login
+
+Start backend mod din isolerede lokale database med `GOOGLE_CLIENT_ID` fra backendens `.env.example`. Start Vite, og åbn `http://localhost:5173`. Frontendens offentlige klient-id kommer fra `.env.development`. Brug din Google-testkonto til den manuelle popup-prøve.
+
+| Prøve | Forventet resultat |
+|---|---|
+| Vælg Google fra **Opret quiz** første gang | Googles popup åbner, og BornQuiz beder efterfølgende om et visningsnavn. Et navn på 16 tegn afvises. Med et gyldigt navn fortsætter du til oprettelsen. |
+| Genstart browseren efter login, åbn **Min profil**, og skift visningsnavn | BornQuiz gendanner login og viser Google som loginmetode. Det nye navn bruges ved kommende quizdeltagelse. |
+| Log ud, og vælg derefter Google fra **Deltag i quiz** | BornQuiz beder ikke om et nyt visningsnavn og fortsætter til indtastning af rumkode. Google-kontoen kan fortsat bruges. |
+| Forsøg Google-login med samme e-mail som en almindelig BornQuiz-konto | BornQuiz viser en dansk konfliktbesked og bevarer den eksisterende konto. Brug en separat lokal database eller konto efter behov. |
+| Slet den lokale BornQuiz-konto fra **Min profil** | BornQuiz viser kvitteringen, og browseren er logget ud af BornQuiz. Google-kontoen påvirkes ikke. |
+| Blokér GIS-scriptet i browserens udviklerværktøjer | Gæsteadgang, e-maillogin og almindelig registrering kan stadig bruges. |
+
+### Inden offentlig deployment
+
+- Sæt samme offentlige Web-klient-id som `VITE_GOOGLE_CLIENT_ID` ved frontend-build og `GOOGLE_CLIENT_ID` i backendens runtime. Verificér popup-flowet på den autoriserede HTTPS-oprindelse. Popup med JavaScript-callback kræver ingen redirect-URI.
+- Gennemgå Google Auth Platforms branding, supportkontakt, domæner og offentlig privatlivspolitik. Skift den offentlige konfiguration fra Testing til In production, og gennemfør den eventuelle brand- og domæneverifikation, Google viser. Google anbefaler separate projekter til test og produktion. [Google om Sign in with Google i produktion](https://developers.google.com/identity/siwg/best-practices)
+- Kontrollér ved behov frontendens CSP og COOP mod Googles popup-krav. [Google Identity Services-opsætning](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
+
+### Lokalt verificeret
+
+- Chrome med en lokal GIS-erstatning gennemførte første login, navnevalidering, gendannelse af BornQuiz-sessionen, profil, logout, efterfølgende login og kontosletning. Oprettelse og deltagelse fortsatte i hver sin oprindelige rute.
+- Med Google-scriptet blokeret virkede gæsteflow, e-mailregistrering og e-maillogin.
+- Verifier-tests brugte lokalt signerede ID-tokens og et simuleret certifikatendpoint. Det rigtige Google-popupforløb med testkontoen indgår i projektejerens manuelle godkendelse.
+- Alle 54 frontendtests og ESLint bestod. Vite-buildet bestod med både standardkonfigurationen og et konfigureret Google-klient-id.
+- Alle 72 backendtests og JAR-buildet bestod med en isoleret PostgreSQL-database. `git diff --check` bestod i begge repositories.

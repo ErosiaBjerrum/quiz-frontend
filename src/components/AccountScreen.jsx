@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate } from "react-router";
 import { postAuth } from "../auth";
+import DisplayNameField from "./DisplayNameField";
 import styles from "../pages/Navigation.module.css";
 import screen from "./Screen.module.css";
 
@@ -37,10 +38,7 @@ function AccountScreen({ user, onLogin, register = false }) {
         <label htmlFor="email">E-mailadresse</label>
         <input id="email" name="email" type="email" autoComplete="email" required />
 
-        {register && <>
-          <label htmlFor="display-name">Visningsnavn</label>
-          <input id="display-name" name="displayName" autoComplete="nickname" required />
-        </>}
+        {register && <DisplayNameField />}
 
         <label htmlFor="password">Adgangskode</label>
         <input id="password" name="password" type="password"

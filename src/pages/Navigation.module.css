@@ -1,5 +1,6 @@
 .choiceActions {
   gap: .65rem;
+  width: min(100%, 13.5rem);
 }
 
 .choiceActions > .back {

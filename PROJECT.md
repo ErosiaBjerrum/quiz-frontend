@@ -36,15 +36,25 @@ Frontend og backend ligger i separate Git-repositories, men er tilgængelige i s
 
 ## 3. Development phases
 
-Udviklingen følger fem overordnede faser:
+Den resterende projektplan er:
 
-1. Funktionalitet
-2. Stabilitet og kvalitetssikring
-3. Grafisk design og visuel implementering
-4. Generering, faktakontrol og import af danske quizspørgsmål
-5. Afsluttende kvalitetssikring og finpudsning
+1. Fundament og refaktorering (afsluttet og godkendt).
+2. Brugersystemet, den sidste større funktionelle udvidelse i version 1.0.
+3. Samlet kvalitetssikring.
+4. Æstetik, layout, animationer og visuelle detaljer.
+5. Spørgsmålsindhold, mobiloplevelse og deployment. Arbejdet med spørgsmål omfatter generering, faktakontrol og import af danske quizspørgsmål.
+6. Eksamensforberedelse efter jul.
 
 Udviklingen er iterativ. Designbeslutninger kan revideres på baggrund af praktisk afprøvning og brugeroplevelse.
+
+Brugersystemet gennemføres i denne rækkefølge:
+
+- **6A** – Fælles brugermodel, e-mailregistrering, login, logout og vedvarende login.
+- **6B** – Min profil, ændring af visningsnavn og kontosletning.
+- **6C** – Google-login.
+- **6D** – Personlig spørgsmålshistorik og intelligent spørgsmålsudvælgelse.
+
+Hver arbejdspakke skal godkendes og testes særskilt.
 
 ## 4. User accounts
 
@@ -84,6 +94,22 @@ Udviklingen er iterativ. Designbeslutninger kan revideres på baggrund af prakti
 - BornQuiz udsteder et JWT med en levetid på 15 minutter. Frontenden opbevarer det i Reacts hukommelse. Et refresh-token i en sikker HttpOnly-cookie fornyer sessionen ved behov.
 - Refresh-sessioner udløber efter 30 dages inaktivitet. Gyldig fornyelse forlænger inaktivitetsgrænsen. Den absolutte grænse er 90 dage, hvis den kan håndhæves enkelt.
 - Log ud tilbagekalder den aktuelle session, inklusive dens allerede udstedte JWT'er. Kontosletning tilbagekalder alle kontoens sessioner.
+
+### Min profil
+
+Registrerede brugere kan åbne **Min profil** fra forsiden. Siden er ens for begge loginmetoder og viser visningsnavn, e-mailadresse, datoen for medlemskab og den anvendte loginmetode. Her kan brugeren ændre sit visningsnavn, slette sin konto og logge ud.
+
+### Kontosletning
+
+- Brugeren skal tydeligt bekræfte sletningen.
+- Backenden identificerer brugeren sikkert, sletter person- og autentificeringsoplysninger samt personlig spørgsmålshistorik, anonymiserer tidligere multiplayerresultater og tilbagekalder aktive loginsessioner. Databaseændringerne gennemføres konsistent.
+- Frontenden håndterer bekræftelsen, serverkaldet, feedback og den efterfølgende navigation.
+
+### Kontosammenkobling
+
+- Version 1.0 understøtter hverken automatisk eller manuel kontosammenkobling. En e-mailadresse kan kun bruges på én konto.
+- Ved konflikt mellem loginmetoder får brugeren en forståelig fejlbesked.
+- En ubekræftet e-mailadresse må aldrig bruges som grundlag for automatisk autentificering eller sammenkobling.
 
 ## 5. Quiz configuration
 
@@ -129,6 +155,12 @@ Fem sværhedsgrader:
 - Spørgsmålenes endelige rækkefølge blandes tilfældigt.
 - Samme spørgsmål må ikke forekomme flere gange i samme quiz.
 - Spørgsmålsudvælgelsen håndteres af backenden.
+
+For registrerede brugere skal personlig spørgsmålshistorik bruges til at minimere gentagelsen af tidligere sete spørgsmål. Den eksisterende balancering af kategorier og sværhedsgrader skal stadig respekteres.
+
+Udvælgelsen skal kunne anvendes i både singleplayer og multiplayer. Den skal kunne tage højde for, hvilke spillere der har set et spørgsmål før, hvor mange deltagere der har set det, hvor længe siden det blev vist, og hvor mange nye spørgsmål der er til rådighed inden for de valgte filtre.
+
+Den præcise algoritme, vægtningen, historikmodellen og håndteringen af grupper med både gæster og registrerede brugere fastlægges særskilt i 6D.
 
 ## 7. General game mechanics
 
@@ -244,14 +276,25 @@ Følgende beslutninger er endnu ikke endeligt fastlagt:
 
 ## 14. Future extensions
 
-Følgende funktioner er ikke omfattet af den nuværende implementering:
+Følgende funktioner er fravalgt eller udskudt i version 1.0:
 
-- Personlig spilhistorik.
+- E-mailbekræftelse.
+- Glemt adgangskode og skift af adgangskode.
+- Skift af e-mailadresse.
+- Kontosammenkobling.
+- Avatarer.
 - Personlig statistik.
+- Brugerorienteret spilhistorik.
+- Achievements.
+- Vennelister.
+- Favoritkategorier.
 - Personlige rekorder.
+- Andre eksterne loginudbydere end Google.
 - Automatisk genforbindelse.
 - Automatisk overdragelse af værtsrollen.
 - Genbrug af multiplayerlobbyer.
+
+Arkitekturen skal kunne udvides senere. Funktionalitet og abstraktioner indføres, når der er et konkret behov.
 
 ## 15. PWA
 

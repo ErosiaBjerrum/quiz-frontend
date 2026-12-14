@@ -1,0 +1,26 @@
+.profile {
+  --screen-width: 29rem;
+}
+
+.details {
+  display: grid;
+  gap: .75rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.details dt {
+  font-weight: 650;
+}
+
+.details dd {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}

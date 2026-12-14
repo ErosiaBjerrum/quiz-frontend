@@ -4,6 +4,8 @@ Start Java-backendens delte `Main`-konfiguration i IntelliJ med lokal PostgreSQL
 
 Brug `http://localhost:5173` til lokale loginprøver. Login og registrering fortsætter i det valgte oprettelses- eller deltagelsesflow. React gendanner login ved opstart. Access-tokenet ligger i hukommelsen, og browseren sender refresh-cookien til backendens autentificeringsendpoints. Appen fornyer et udløbet access-token før næste quizopsætningskald. Hvis serveren afviser et token, som browseren stadig anser for gyldigt, forsøger appen at forny sessionen én gang.
 
+Indloggede brugere åbner **Min profil** fra forsiden. Her kan de se kontooplysninger, ændre visningsnavn, logge ud eller slette kontoen efter en særskilt bekræftelse. Profilen bruger den fælles loginstatus og samme automatiske sessionsfornyelse som quizopsætningen. Se [lokal afprøvning af 6B](USER-ACCOUNTS-QA.md#arbejdspakke-6b--min-profil-og-kontosletning).
+
 React er BornQuiz' brugerflade. Quizopsætningen sender kategorier og sværhedsgrader som lister, og backenden vælger spørgsmålene.
 
 Quizoprettelse og deltagelse bruger samme JSON-kald med 10 sekunders timeout. React vælger danske fejlbeskeder ud fra serverens fejlkoder. Spørgsmålsskærmen viser serverens `basePoints` i singleplayer og bruger `correctAnswerId` til at markere svaret, når feedback kommer. Se [backendens API-kontrakt](../Quiz/README.md#example-start-a-quiz).

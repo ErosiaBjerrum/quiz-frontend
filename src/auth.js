@@ -11,12 +11,21 @@ export function expiresSoon(token) {
 }
 
 export function postAuth(endpoint, body) {
+  return requestAuth(endpoint, "POST", body);
+}
+
+export function requestAuth(endpoint, method, body, token) {
   async function send() {
     try {
       const response = await fetch(`${API_URL}/auth/${endpoint}`, {
-        method: "POST",
+        method,
         credentials: "include",
-        headers: { "Accept": "application/json", "Content-Type": "application/json", "X-BornQuiz-Auth": "1" },
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          "X-BornQuiz-Auth": "1",
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(10_000),
       });
@@ -26,5 +35,5 @@ export function postAuth(endpoint, body) {
     }
   }
 
-  return navigator.locks ? navigator.locks.request("bornquiz-auth", send) : send();
+  return method !== "PATCH" && navigator.locks ? navigator.locks.request("bornquiz-auth", send) : send();
 }

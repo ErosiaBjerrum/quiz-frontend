@@ -16,9 +16,9 @@ const { default: App, AppRoutes } = await vite.ssrLoadModule("/src/App.jsx");
 const { default: QuizConfiguration } = await vite.ssrLoadModule("/src/components/QuizConfiguration.jsx");
 const { default: JoinScreen } = await vite.ssrLoadModule("/src/components/JoinScreen.jsx");
 
-function renderRoute(path) {
+function renderRoute(path, session) {
   return renderToStaticMarkup(
-    createElement(MemoryRouter, { initialEntries: [path] }, createElement(AppRoutes)),
+    createElement(MemoryRouter, { initialEntries: [path] }, createElement(AppRoutes, { session })),
   );
 }
 
@@ -41,6 +41,31 @@ test("the home page links to both quiz flows", () => {
   assert.match(page, /<h1>BornQuiz<\/h1>/);
   assert.match(page, /href="\/opret"[^>]*>Opret quiz<\/a>/);
   assert.match(page, /href="\/deltag"[^>]*>Deltag i quiz<\/a>/);
+});
+
+test("the profile is linked and rendered only for a signed-in user", () => {
+  const session = {
+    user: { displayName: "Æble Ø", email: "spiller@example.test", createdAt: "2026-01-01T10:00:00Z", loginMethod: "email" },
+  };
+  assert.doesNotMatch(renderRoute("/"), /Min profil/);
+  assert.doesNotMatch(renderRoute("/min-profil"), /Visningsnavn|Slet konto/);
+  assert.match(renderRoute("/", session), /href="\/min-profil"[^>]*>Min profil/);
+  const profile = renderRoute("/min-profil", session);
+  assert.match(profile, /value="Æble Ø"/);
+  assert.match(profile, /spiller@example\.test/);
+  assert.match(profile, /1\. januar 2026/);
+  assert.match(profile, /E-mail og adgangskode/);
+  assert.match(profile, /Log ud/);
+  assert.match(profile, /Slet konto permanent/);
+  assert.match(profile, /Til forsiden/);
+  session.user.loginMethod = "google";
+  assert.match(renderRoute("/min-profil", session), />Google<\/dd>/);
+});
+
+test("the home page acknowledges a deleted account", () => {
+  const page = renderRoute({ pathname: "/", state: { accountDeleted: true } });
+  assert.match(page, /role="status">Din konto er slettet\.<\/p>/);
+  assert.doesNotMatch(page, /Min profil/);
 });
 
 for (const action of ["opret", "deltag"]) {

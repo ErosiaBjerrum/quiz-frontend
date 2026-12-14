@@ -49,3 +49,34 @@ Edge-testdriveren holdt op med at svare efter start af multiplayerquizzen, også
 `LoginScreen.jsx` og `RegisterScreen.jsx` er erstattet af den fælles formular i `AccountScreen.jsx`.
 
 Arbejdspakkens nettokodeændring, eksklusive tests og dokumentation, er +31 linjer JavaScript, −41 linjer JSX, 0 linjer CSS og +352 linjer Java. Java-differencen mod Git er +351, fordi arbejdsområdet havde én fjernet import ved opgavestart.
+
+## Arbejdspakke 6B – Min profil og kontosletning
+
+Brug samme lokale testopsætning som i 6A. Åbn en ekstra browserprofil for at kontrollere to sessioner på samme konto eller flere spillere i multiplayer.
+
+| Prøve | Forventet resultat |
+|---|---|
+| Åbn forsiden og `/#/min-profil` som gæst | Forsiden skjuler profillinket, og den direkte adresse sender gæsten tilbage til forsiden. |
+| Åbn **Min profil** som indlogget på både computer og mobil | Visningsnavn, e-mailadresse, medlemsdato og loginmetode vises. **Til forsiden** fører tilbage til startsiden. |
+| Gem et navn med danske bogstaver og indledende eller afsluttende mellemrum | Backenden trimmer navnet. Profilen, quizopsætningen og fremtidig quizdeltagelse bruger det nye navn med samme login. |
+| Gem et navn på 16 tegn, eller send et navn bestående af mellemrum til API'et | Backenden afviser navnet, og det gemte navn bevares. |
+| Genstart browseren efter navneændring, og prøv derefter **Log ud** | Profil og navn gendannes fra refresh-sessionen. Efter logout er profilen utilgængelig efter genindlæsning. |
+| Åbn slettebekræftelsen, og vælg først **Annuller**, derefter **Slet konto permanent** | Annullering bevarer kontoen. Efter bekræftet sletning viser forsiden en kvittering, og kontoen kan ikke åbnes eller bruges til login. |
+| Slet kontoen med en anden aktiv session til samme konto, mens en separat konto også er logget ind | Begge sessioner for den slettede konto bliver afvist ved næste beskyttede kald. Den separate konto kan fortsat spille og forny sin session. |
+
+Sletning bruger et gyldigt access-JWT knyttet til en aktiv session og kræver en separat bekræftelse i brugerfladen. En person med adgang til en allerede godkendt session kan bekræfte sletning. Nyt login ville kræve en ekstra bekræftelsesmekanisme for hver loginmetode og indgår ikke i 6B.
+
+I 6B bevares quizdata, herunder de navne spillere tidligere har brugt i quizzen. Når 6D tilføjer relationer fra konto til spørgsmålshistorik og deltagelse, skal kontosletningens transaktion også slette den personlige spørgsmålshistorik og anonymisere de relevante tidligere spilresultater ud fra den gemte kontorelation. Visningsnavnet er ikke en kontoidentifikator.
+
+### Verificerede kontroller
+
+| Kontrol | Resultat |
+|---|---|
+| Maven-suiten med isoleret PostgreSQL via Testcontainers | 65 bestod. De 11 sessionstests dækker blandt andet profiladgang, navnevalidering, fortsat login, sletning, tilbagekaldelse og bevarelse af andre konti og quizdata. |
+| Maven-pakning, frontendtests, ESLint og Vite-build | JAR og frontend-build bestod. Alle 52 frontendtests og ESLint bestod. |
+| `git diff --check` | Bestod i begge repositories. |
+| Chrome: profil og login | Gæsteadgang, profilfelter, mobilbredde på 375 px, ugyldigt og gyldigt navn, automatisk fornyelse før navneskift, genstart med bevaret login og logout efterfulgt af genindlæsning. |
+| Chrome: quiz | Fem singleplayerspørgsmål og to multiplayerquizzer med to spillere og fem spørgsmål hver. Begge pointmodeller nåede slutstillingen i begge faner. |
+| Chrome: kontosletning | Annullering, permanent sletning med kvittering på forsiden, afvist adgang og login efter sletning samt bevaret resultat for den afsluttede singleplayerquiz. |
+
+Chrome-prøverne brugte en isoleret lokal Vite-instans med proxy til en midlertidig Javalin-instans. Backendens CORS-preflight for `PATCH` og `DELETE` blev verificeret særskilt mod den tilladte udviklingsoprindelse.

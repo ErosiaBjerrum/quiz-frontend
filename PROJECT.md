@@ -36,11 +36,13 @@ Frontend og backend ligger i separate Git-repositories, men er tilgængelige i s
 
 ## 3. Development phases
 
-Den resterende projektplan er:
+**Funktionelt stop for BornQuiz 1.0.** Fase 3A–3G er godkendt og afsluttet. Regressionen og Anders manuelle Google-prøve er dokumenteret i [QUALITY-REVIEW.md](QUALITY-REVIEW.md#fase-3g--afsluttende-regressionstest). Fase 4 afventer Anders og ChatGPTs drøftelse af den visuelle vision og arbejdsplanen. Driftsopgaverne ligger fortsat i fase 5.
+
+Projektets faseplan er:
 
 1. Fundament og refaktorering (afsluttet og godkendt).
 2. Brugersystemet, den sidste større funktionelle udvidelse i version 1.0.
-3. Samlet kvalitetssikring.
+3. Samlet kvalitetssikring (afsluttet og godkendt). Underpunkterne beskriver fasens undersøgelsesområder.
    - Supplerende performancetest af spørgsmålsudvælgelsen med 10.000 spørgsmål og 10 registrerede deltagere i hvert scenarie.
      - Alle spørgsmål er usete.
      - Halvdelen af spørgsmålene er tidligere set.

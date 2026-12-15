@@ -257,3 +257,51 @@ Nettoændringen er **+12 frontendlinjer** og **+25 backendlinjer** i produktion.
 | Forskudte versioner i Chrome | Den tidligere frontend fra Git HEAD læste den nye backends faktiske payload med tilføjet kode. Den nye frontend læste en kopi af en faktisk fejlbesked, hvor testdriveren havde fjernet koden for at repræsentere den gamle backend. |
 
 De indledende browserforsøg afdækkede fejl i den midlertidige testdriver og dens konfiguration. Efter rettelser bestod hele den målrettede browsersekvens. Der er ikke udført en produktionsudrulning eller en fuld backendregression i fase 3F.
+
+## Fase 3G – Afsluttende regressionstest
+
+**Fase 3G er godkendt og afsluttet.** Testet den 15. december 2026 på frontend `0256f4644269f9ccc3876a71865a20d515fa2407` og backend `e898583a23e4f8dbf811bd7b46b7c73782255e39`. Appens kildekode, sporede tests og konfiguration er uændret.
+
+### Automatiseret verifikation
+
+| Kontrol | Bestået | Fejlet | Sprunget over | Resultat |
+| --- | ---: | ---: | ---: | --- |
+| Maven, fuld backend-suite | 119 | 0 | 0 | JDK 25.0.2 og isoleret PostgreSQL via Testcontainers. 15 testklasser, heraf 33 WebSocket-tests. |
+| Frontend, fuld `npm test` | 60 | 0 | 0 | Node 26.13.0. |
+| ESLint og Vite-produktionsbuild | – | – | – | Bestod. Vite 8.4.1 byggede 138 moduler. |
+| Backendens produktionspakning | – | – | – | `mvn -o -B package` byggede `target/app.jar`. Arkivet indeholder `bybjerrum/Main.class`, og manifestet peger på `bybjerrum.Main`. |
+| `git diff --check` | – | – | – | Bestod i begge repositories. |
+
+Mavens pakkekørsel sluttede med `BUILD SUCCESS`. Shade meldte overlappende ressourcer, blandt andet licensfiler og en Jetty-servicedeskriptor. Det er en buildobservation med lav alvorlighed. Produktionsarkivet blev inspiceret statisk. Browserprøverne kørte Javalin fra de kompilerede klasser. Det pakkede image og serverstart via den dokumenterede driftspipeline hører til deploymentprøven i fase 5.
+
+### Funktionel browserregression
+
+**Otte af otte scenarier bestod på de samme revisioner**, seks i en bred kørsel og to i en målrettet gentest. Chrome kørte den faktiske React-frontend, Javalin og isoleret PostgreSQL 15.3 med syntetiske spørgsmål og testkonti. En lokal Vite-proxy og separate Chrome-kontekster holdt requests og cookies i testmiljøet. Testdriveren læste historiktællere direkte fra den isolerede database.
+
+| Scenarie | Konkret resultat |
+| --- | --- |
+| Navigation, gæsteadgang og singleplayer | Ukendt rute førte til forsiden. Gæstevejen virkede, en quiz sluttede med fem rigtige af fem, og genindlæsning under næste aktive quiz viste afbrydelsesskærmen. Gæstens quiz tilføjede ingen kontohistorik. |
+| E-mailkonto, profil, session og personlig historik | Registrering returnerede 201, profilens nye navn bestod en genindlæsning med refresh 200, logout gav 204, og login virkede igen. To fulde singleplayerquizzer med samme filtre gav ti forskellige spørgsmål og præcis ti visninger. Første visning var læsbar i databasen før svar. |
+| Google-integration med simuleret SDK | En simuleret Google-knap brugte en nonce fra den faktiske challenge med HTTP 200. Chrome modtog HttpOnly- og SameSite=Strict-cookie. Den faktiske backend afviste den ugyldige prøvecredential med HTTP 401, og frontend viste den danske fejl. |
+| Klassisk multiplayer for gæster | Lobbyen opdaterede deltagerlisten, gæstens startkommando blev afvist, og begge spillere fik nedtællingen 5–1, timer og samme spørgsmål. Værten styrede fremdriften. Mellemstillingen var 10–10 efter fem spørgsmål, og den fælles slutstilling var 20–20 med delt førsteplads efter ti. |
+| Blandet multiplayer og Hastighedsbonus | Registreret vært spillede med en gæst. Efter sletning fra en anden fane fortsatte værten med den eksisterende deltagelse. De gennemførte alle fem runder. Sluttavlen bevarede begge scores og gæstens navn og viste et anonymt værtsnavn. Den slettede konto og dens historik var væk fra konto- og historikaflæsningen. |
+| Registreret multiplayer, frist, spillerafgang og forbindelsesafbrydelse | To e-mailkonti og en gæst spillede. Backend sendte `INVALID_ANSWER_ID`, `ALREADY_ANSWERED` og `QUESTION_NOT_ACTIVE`. Browseren viste den danske fejl og holdt svarene låst efter afvisning. Gæsten forlod quizzen via dialogen. De to øvrige nåede timeoutfeedback, hvorefter den tilbageværende spiller fik værtsafbruddet ved lukning af værtsfanen. Hver registreret konto fik én visning. |
+| Midlertidig kategorifejl | Testdriveren svarede med simuleret 503. Appen viste fejl og tilbød genforsøg. Den efterfølgende faktiske kategorihentning gav 200 og viste valgmuligheder. |
+| Bekræftet værtsafgang | Værten afsluttede lobbyen fra afgangsdialogen og kom til forsiden. Medspilleren fik besked om afbrudt quiz. |
+
+Browserens WebSocket-forløb brugte den rigtige server. Testdriveren ændrede enkelte udgående kommandoer for at fremprovokere afvisninger, som brugerfladen normalt forebygger. Den simulerede kun Google-SDK'et og det midlertidige 503-svar. Indledende browserforsøg havde fixture- og driverfejl ved kompilering, cookie-stier, navigation og CDP-observation af genindlæsning. De blev rettet i de midlertidige værktøjer. De konkrete scenarier ovenfor blev gennemført ved gentest på uændrede produktrevisioner.
+
+### Sikkerhed og dataintegritet
+
+Den fulde backend-suite verificerede sessionsbinding og rotation, afvisning af uventet origin eller manglende auth-header, adgangskontrol for import, ruter og rum, og at manglende, ugyldige og fremmede deltagertokens afvises uden spilændringer. Kontosletning blev afprøvet sammen med ventende visninger, samtidige skrivninger og adgangsbilletter. Migrationstestene kontrollerede frisk skema, opgradering fra 6C og den tidlige 6D-markør, databevarelse og kaskadesletning.
+
+Fejl injiceret i isoleret PostgreSQL verificerede rollback ved pointgemning og rundeskift, og samtidige handlinger blev afprøvet over rigtige WebSocket-forbindelser. Backendtesten dækkede alle fire fejlkoder, inklusive `QUESTION_DEADLINE_PASSED` med tilbageholdt timeoutopgave, så fristafvisningen kunne udløses deterministisk. Den automatiserede Google-verifikation omfattede signerede testtokens, simuleret nøglekilde og kontroller af signatur, audience, issuer, nonce, udløb og tidstolerance. [Backendens testkilder](../Quiz/src/test/java/bybjerrum/)
+
+### Afgrænsninger og næste beslutning
+
+- **Manuel Google-prøve.** Anders bekræftede, at det rigtige Google-login fungerede med hans egen profil. Prøven supplerer den automatiserede Google-verifikation.
+- **Kendte, accepterede begrænsninger.** Multiplayer bruger én backendinstans pr. database og én fælles schedulertråd. En langsom databaseoperation eller optaget rumlås kan påvirke andre rum. Visninger skrives asynkront, så en meget hurtig quizovergang kan se forsinket historik ved en langsom baggrundsskriver. Der er fortsat ingen automatisk genforbindelse, værtsrotation eller genoptagelse af afbrudt quiz. Den eksisterende tilbagefaldsgren for ældre lobbyer er bevaret.
+- **Tidligere evidens.** 6D's browserprøver dokumenterer ti historikquizzer med 70 visninger og sammenligning med optimale sæt. Fase 3's første gennemgang dokumenterer gentagne multiplayerpuljer, hurtig overgang under databaselås, fallback for ældre lobbyer og fire skaleringstilfælde med 10.000 spørgsmål. Disse resultater beskriver deres tidligere revisioner og bruges som supplement. [Historikprøver](HISTORY-E2E-RESULTS.md) · [Oprindelige målinger](#performance)
+- **Fase 5.** Afprøv backup, migrationer og rollback på en isoleret kopi, og luk aktive rum før skift. Verificér Caddy, forwardede klientadresser, CORS og cookie-attributter på den tilsigtede HTTPS-oprindelse samt Google-konfiguration og adminimport. Afklar retention for deltagertokens, udløbne refresh-sessioner og historikkvitteringer samt særskilt rydning af eksisterende spillerposter. Opdatér de fire tidligere identificerede GitHub Actions, og verificér workflows ved en godkendt driftsprøve. [Driftsvejledningen](../Quiz/README.md#deployment) · [Fase 3E](#fase-3e--cicd-og-begrænset-kodeoprydning)
+
+**Funktionelt stop.** BornQuiz 1.0 er godkendt til funktionelt stop efter regressionen og Anders manuelle Google-prøve. Driftsopgaverne behandles i fase 5. Fase 4 afventer drøftelsen af den visuelle vision og arbejdsplanen.

@@ -15,12 +15,24 @@ export function postQuiz(path, body, participantToken, accessToken) {
   });
 }
 
-export async function requestQuiz(path, options, timeoutMs = REQUEST_TIMEOUT_MS) {
+export function requestQuiz(path, options, timeoutMs) {
+  return requestJson(`${API_URL}/quizzes${path}`, options, timeoutMs);
+}
+
+export async function requestCategories(signal, timeoutMs) {
+  const response = await requestJson(`${API_URL}/categories`, { signal }, timeoutMs);
+  return response?.ok && Array.isArray(response.data)
+    && response.data.every(category => isId(category?.id) && typeof category.name === "string")
+    ? response.data : null;
+}
+
+async function requestJson(url, options, timeoutMs = REQUEST_TIMEOUT_MS) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const signal = options?.signal ? AbortSignal.any([options.signal, controller.signal]) : controller.signal;
 
   try {
-    const response = await fetch(`${API_URL}/quizzes${path}`, { ...options, signal: controller.signal });
+    const response = await fetch(url, { ...options, signal });
     const data = await response.json().catch(() => null);
     return { ok: response.ok, status: response.status, data };
   } catch {
@@ -35,4 +47,30 @@ export function isFeedback(feedback) {
     && Number.isFinite(feedback.pointsEarned) && Number.isFinite(feedback.totalScore)
     && typeof feedback.finished === "boolean"
     && (feedback.finished ? isId(feedback.maxScore) : isRound(feedback.nextRound));
+}
+
+const answerErrors = new Map([
+  ["Invalid answer ID", "Dit svar kunne ikke registreres."],
+  ["Question deadline has passed", "Dit svar blev ikke registreret, fordi svartiden er udløbet."],
+  ["Question is not active", "Spørgsmålet er lukket for svar."],
+  ["Already answered", "Du har allerede svaret på spørgsmålet."],
+]);
+
+const roomErrors = new Map([
+  ["Only the host can continue", "Kun værten kan fortsætte quizzen."],
+  ["Quiz is not showing results", "Runden er endnu ikke afsluttet."],
+  ["Use the current quiz screen to continue", "Brug knappen på den aktuelle skærm for at fortsætte."],
+  ["Quiz countdown is active", "Vent, til nedtællingen er færdig."],
+  ["Multiplayer room not found", "Quizrummet findes ikke."],
+  ["Invalid participant token", "Din deltagelse kunne ikke bekræftes."],
+  ["Unknown command", "Handlingen kunne ikke gennemføres."],
+]);
+
+export function applyMultiplayerError(game, reason) {
+  const answerError = answerErrors.get(reason);
+  const rejected = answerError && game.type === "QUESTION"
+    && isId(game.selectedAnswerId) && !game.answerRegistered;
+  // Null clears the rejected choice while keeping the first-click lock.
+  return { ...game, error: answerError ?? roomErrors.get(reason) ?? reason,
+    ...(rejected && { selectedAnswerId: null }) };
 }

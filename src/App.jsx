@@ -1,34 +1,35 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate, Route, Routes } from "react-router";
-import { expiresSoon, postAuth, requestAuth } from "./auth";
+import { expiresSoon, postAuth, requestAuth, refreshAuthSession, restoreSession } from "./auth";
 import AccountScreen from "./components/AccountScreen";
 import QuizFlow from "./components/QuizFlow";
 import HomePage from "./pages/HomePage";
 import ProfilePage from "./pages/ProfilePage";
 import UserChoicePage from "./pages/UserChoicePage";
+import screen from "./components/Screen.module.css";
 
 function App() {
   const [session, setSession] = useState(undefined);
   const restoration = useRef(null);
+  const restoring = session === undefined;
 
   useEffect(() => {
-    restoration.current ??= postAuth("refresh");
+    if (!restoring) return;
+    restoration.current ??= restoreSession();
     let active = true;
     restoration.current.then(({ status, data }) => {
-      if (active) setSession(status === 200 ? data : null);
+      if (active) setSession(status === 200 ? data : status === 401 ? null : "error");
     });
     return () => { active = false; };
-  }, []);
+  }, [restoring]);
 
-  async function refreshSession() {
-    const { status, data } = await postAuth("refresh");
-    if (status === 200) setSession(data);
-    if (status === 401) setSession(null);
-    return status === 200 ? data : null;
-  }
-
-  async function renewSession() {
-    return (await refreshSession())?.token ?? null;
+  async function renewSession(userId) {
+    const response = await refreshAuthSession(userId);
+    if (response.status === 200 || response.status === 401) {
+      const renewed = response.status === 200 ? response.data : null;
+      setSession(current => current?.user?.id === userId ? renewed : current);
+    }
+    return response;
   }
 
   async function changeProfile(method, body) {
@@ -36,22 +37,19 @@ function App() {
     const needsRenewal = expiresSoon(session.token);
     let response = needsRenewal ? { status: 401 } : await requestAuth("me", method, body, session.token);
     if (response.status === 401) {
-      const renewed = await refreshSession();
-      if (!renewed) return response;
-      if (renewed.user.id !== userId) {
-        return { status: 409, data: { title: "En anden konto er nu logget ind. Prøv igen fra din profil." } };
-      }
-      response = await requestAuth("me", method, body, renewed.token);
+      const renewed = await renewSession(userId);
+      if (renewed.status !== 200) return renewed;
+      response = await requestAuth("me", method, body, renewed.data.token);
     }
 
     if (response.status === 200) {
-      setSession(current => current?.user.id === userId ? { ...current, user: response.data } : current);
+      setSession(current => current?.user?.id === userId ? { ...current, user: response.data } : current);
     }
     if (response.status === 204) {
-      setSession(current => current?.user.id === userId ? { accountDeleted: true } : current);
+      setSession(current => current?.user?.id === userId ? { accountDeleted: true } : current);
     }
     if (response.status === 401) {
-      setSession(current => current?.user.id === userId ? null : current);
+      setSession(current => current?.user?.id === userId ? null : current);
     }
     return response;
   }
@@ -62,7 +60,16 @@ function App() {
     return status === 204;
   }
 
-  if (session === undefined) return <p role="status">Indlæser BornQuiz …</p>;
+  if (restoring) return <p role="status">Indlæser BornQuiz …</p>;
+  if (session === "error") return (
+    <main>
+      <p className={screen.error} role="alert">Dit login kunne ikke gendannes lige nu.</p>
+      <button onClick={() => {
+        restoration.current = null;
+        setSession(undefined);
+      }}>Prøv igen</button>
+    </main>
+  );
   return <AppRoutes session={session} onLogin={setSession} renewSession={renewSession}
     onLogout={logout} onChangeProfile={changeProfile} />;
 }

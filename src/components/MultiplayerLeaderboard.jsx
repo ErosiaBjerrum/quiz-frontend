@@ -1,10 +1,11 @@
 import result from "./ResultScreen.module.css";
+import screen from "./Screen.module.css";
 import styles from "./MultiplayerLeaderboard.module.css";
 
 const medals = ["guld", "sølv", "bronze"];
 const pointFormat = new Intl.NumberFormat("da-DK");
 
-function MultiplayerLeaderboard({ players, progress, onContinue, onHome }) {
+function MultiplayerLeaderboard({ players, progress, error, onContinue, onHome }) {
   const isFinal = progress === undefined;
 
   return (
@@ -48,6 +49,7 @@ function MultiplayerLeaderboard({ players, progress, onContinue, onHome }) {
           </tbody>
         </table>
       )}
+      {error && <p className={screen.error} role="alert">{error}</p>}
 
       {isFinal ? (
         <button className={styles.home} onClick={onHome}>Til forsiden</button>

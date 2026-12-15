@@ -57,17 +57,23 @@ function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
     setSubmitting(true);
     setError(null);
 
-    const needsRenewal = accessToken && expiresSoon(accessToken);
-    let token = needsRenewal ? await renewSession() : accessToken;
-    let response = needsRenewal && !token
-      ? { status: 401 }
-      : await postQuiz(path, settings, undefined, token);
-    if (response?.status === 401 && accessToken && !needsRenewal) {
-      token = await renewSession();
-      if (token) response = await postQuiz(path, settings, undefined, token);
+    let response;
+    try {
+      const needsRenewal = accessToken && expiresSoon(accessToken);
+      if (!needsRenewal) response = await postQuiz(path, settings, undefined, accessToken);
+      if (needsRenewal || (accessToken && response?.status === 401)) {
+        const renewed = await renewSession(user.id);
+        if (renewed.status === 401) {
+          return setError("Din loginsession kunne ikke fornyes. Gå tilbage for at logge ind igen.");
+        }
+        if (renewed.status === 409) return setError(renewed.data.title);
+        if (renewed.status !== 200) return setError("Din loginsession kunne ikke fornyes lige nu. Prøv igen.");
+        response = await postQuiz(path, settings, undefined, renewed.data.token);
+      }
+    } finally {
+      requestPending.current = false;
+      setSubmitting(false);
     }
-    requestPending.current = false;
-    setSubmitting(false);
 
     if (!response) return setError("Kunne ikke kommunikere med serveren.");
     if (response.status === 401) return setError("Din loginsession kunne ikke fornyes. Gå tilbage for at logge ind igen.");

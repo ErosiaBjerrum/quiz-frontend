@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { API_URL } from "../backendConfig";
 import DifficultyIcon from "./DifficultyIcon";
 import QuestionProgress from "./QuestionProgress";
 import screen from "./Screen.module.css";
 import styles from "./QuizConfiguration.module.css";
 import { difficulties, isMultiplayerNameValid, multiplayerNameError } from "./quizSettings";
+import { requestCategories } from "./quizData";
 
 const steps = ["Spiltype", "Antal spørgsmål", "Vælg én eller flere sværhedsgrader", "Kategorier"];
 const modes = [
@@ -77,15 +77,11 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
   useEffect(() => {
     if (!categoriesLoading) return;
     const controller = new AbortController();
-    fetch(`${API_URL}/categories`, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("Could not load categories");
-        return response.json();
-      })
-      .then((data) => setCategories(data.map(({ id, name }) => ({ value: id, label: name }))))
-      .catch(() => {
-        if (!controller.signal.aborted) setCategories("error");
-      });
+    requestCategories(controller.signal).then(data => {
+      if (!controller.signal.aborted) {
+        setCategories(data ? data.map(({ id, name }) => ({ value: id, label: name })) : "error");
+      }
+    });
 
     return () => controller.abort();
   }, [categoriesLoading]);

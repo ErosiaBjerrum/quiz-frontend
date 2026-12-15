@@ -11,8 +11,9 @@ const vite = await createServer({
 });
 after(() => vite.close());
 
-const { postQuiz, requestQuiz, isFeedback } = await vite.ssrLoadModule("/src/components/quizData.js");
-const { expiresSoon } = await vite.ssrLoadModule("/src/auth.js");
+const { postQuiz, requestQuiz, requestCategories, isFeedback, applyMultiplayerError } =
+  await vite.ssrLoadModule("/src/components/quizData.js");
+const { expiresSoon, refreshAuthSession, restoreSession } = await vite.ssrLoadModule("/src/auth.js");
 const { isRound } = await vite.ssrLoadModule("/src/components/questionData.js");
 const { default: QuizInterrupted } = await vite.ssrLoadModule("/src/components/QuizInterrupted.jsx");
 const { default: QuestionScreen } = await vite.ssrLoadModule("/src/components/QuestionScreen.jsx");
@@ -138,6 +139,73 @@ test("the same timeout covers stalled requests and unreadable bodies without ret
   assert.deepEqual(await requestQuiz("/7/answer", answerOptions, 20), { ok: true, status: 200, data: null });
   assert.equal(fetch.mock.callCount(), 2);
   assert.ok(fetch.mock.calls.every(({ arguments: args }) => args[1].signal.aborted));
+});
+
+test("login restoration retries a network or server failure once and stops on an invalid session", async (t) => {
+  const session = { token: "test-token", user: { id: 1 } };
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(session));
+  fetch.mock.mockImplementationOnce(async () => { throw new TypeError("Network unavailable"); });
+  assert.deepEqual(await restoreSession(), { status: 200, data: session });
+  assert.equal(fetch.mock.callCount(), 2);
+
+  fetch.mock.mockImplementation(async () => new Response(null, { status: 503 }));
+  assert.equal((await restoreSession()).status, 503);
+  assert.equal(fetch.mock.callCount(), 4);
+
+  fetch.mock.mockImplementation(async () => new Response(null, { status: 401 }));
+  assert.equal((await restoreSession()).status, 401);
+  assert.equal(fetch.mock.callCount(), 5);
+});
+
+test("renewal does not return the other tab's account token", async (t) => {
+  const otherSession = { token: "other-account-token", user: { id: 2 } };
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(otherSession));
+  const result = await refreshAuthSession(1);
+  assert.equal(result.status, 409);
+  assert.match(result.data.title, /En anden konto/);
+  assert.equal(result.data.token, undefined);
+  assert.deepEqual(await refreshAuthSession(2), { status: 200, data: otherSession });
+
+  fetch.mock.mockImplementation(async () => new Response(null, { status: 503 }));
+  assert.equal((await refreshAuthSession(2)).status, 503);
+  assert.equal(fetch.mock.callCount(), 3);
+});
+
+test("category timeout covers a stalled response body and allows a fresh request", { timeout: 2000 }, async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async (_url, { signal }) => new Response(new ReadableStream({
+    start(controller) {
+      signal.addEventListener("abort", () => controller.error(signal.reason), { once: true });
+    },
+  })));
+  const controller = new AbortController();
+  assert.equal(await requestCategories(controller.signal, 20), null);
+  assert.match(fetch.mock.calls[0].arguments[0], /\/categories$/);
+  assert.ok(fetch.mock.calls[0].arguments[1].signal.aborted);
+  assert.equal(controller.signal.aborted, false);
+
+  const categories = [{ id: 1, name: "Geografi" }];
+  fetch.mock.mockImplementation(async () => Response.json(categories));
+  assert.deepEqual(await requestCategories(controller.signal, 100), categories);
+  assert.equal(fetch.mock.callCount(), 2);
+});
+
+test("a rejected multiplayer answer loses its highlight and remains locked and unconfirmed", () => {
+  const pending = { type: "QUESTION", selectedAnswerId: 1 };
+  const rejected = applyMultiplayerError(pending, "Question deadline has passed");
+  assert.equal(rejected.selectedAnswerId, null);
+  const page = renderToStaticMarkup(createElement(QuestionScreen, {
+    ...round, timing: { duration: 30_000, endTime: performance.now() + 10_000 }, ...rejected,
+  }));
+  assert.match(page, /role="alert">Dit svar blev ikke registreret, fordi svartiden er udløbet/);
+  assert.match(page, /aria-hidden="true"><strong>Dit svar er registreret/);
+  assert.match(page, /<button[^>]* disabled="">Rom<\/button>/);
+  assert.doesNotMatch(page, /Rom, dit valg/);
+
+  const accepted = { ...pending, answerRegistered: true };
+  assert.equal(applyMultiplayerError(accepted, "Already answered").selectedAnswerId, 1);
+  assert.equal(applyMultiplayerError(pending, "Ugyldig runde.").selectedAnswerId, 1);
+  assert.equal(applyMultiplayerError({ type: "LEADERBOARD" }, "Only the host can continue").error,
+    "Kun værten kan fortsætte quizzen.");
 });
 
 test("the interruption screen announces its error and offers only a route home", () => {

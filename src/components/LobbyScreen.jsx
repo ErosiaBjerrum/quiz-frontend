@@ -4,6 +4,7 @@ import MultiplayerLeaderboard from "./MultiplayerLeaderboard";
 import LeaveQuizButton from "./LeaveQuizButton";
 import QuizInterrupted from "./QuizInterrupted";
 import { isId, isRound } from "./questionData";
+import { applyMultiplayerError } from "./quizData";
 import { accountAlreadyInRoomError } from "./quizSettings";
 import { WS_URL } from "../backendConfig";
 import screen from "./Screen.module.css";
@@ -65,8 +66,8 @@ function LobbyScreen({ room, onLeave }) {
           }
           break;
         case "ERROR":
-          if (isHost && typeof data?.message === "string") {
-            setGame((previous) => previous.type === "LOBBY" ? { ...previous, error: data.message } : previous);
+          if (typeof data?.message === "string") {
+            setGame((previous) => applyMultiplayerError(previous, data.message));
           }
           break;
         case "CLOCK":
@@ -88,7 +89,8 @@ function LobbyScreen({ room, onLeave }) {
           break;
         }
         case "ANSWER_RECEIVED":
-          setGame((previous) => ({ ...previous, answerRegistered: true }));
+          setGame((previous) => previous.type === "QUESTION"
+            ? { ...previous, answerRegistered: true, error: null } : previous);
           break;
         case "FEEDBACK": {
           const { correctAnswerId, correct, nextAction } = data ?? {};
@@ -120,9 +122,10 @@ function LobbyScreen({ room, onLeave }) {
           break;
       }
     };
-    socket.onclose = ({ reason }) => {
-      const message = reason === "ACCOUNT_ALREADY_IN_ROOM"
-        ? accountAlreadyInRoomError : "Forbindelsen til quizzen er afbrudt.";
+    socket.onclose = ({ code, reason }) => {
+      let message = "Forbindelsen til quizzen er afbrudt.";
+      if (reason === "ACCOUNT_ALREADY_IN_ROOM") message = accountAlreadyInRoomError;
+      if (code === 1011) message = "Quizzen blev afbrudt på grund af en serverfejl.";
       setGame((previous) => {
         if (previous.type === "QUIZ_FINISHED" || previous.type === "INTERRUPTED") return previous;
         return { type: "INTERRUPTED", message };
@@ -168,6 +171,7 @@ function LobbyScreen({ room, onLeave }) {
       <MultiplayerLeaderboard
         players={game.rows}
         progress={game.progress}
+        error={game.error}
         onContinue={isHost && game.type === "LEADERBOARD" ? () => sendCommand("CONTINUE") : undefined}
         onHome={onLeave}
       />
@@ -193,6 +197,7 @@ function LobbyScreen({ room, onLeave }) {
         timing={game.timing}
         selectedAnswerId={game.selectedAnswerId}
         answerRegistered={game.answerRegistered}
+        error={game.error}
         feedback={game.feedback}
         nextLabel={game.nextLabel}
         onNext={isHost ? () => sendCommand("NEXT") : undefined}
@@ -234,7 +239,6 @@ function LobbyScreen({ room, onLeave }) {
         {isHost ? (
           <>
             <button onClick={startQuiz} disabled={!canStart}>Start quiz</button>
-            {game.error && <p className={screen.error} role="alert">{game.error}</p>}
             {!canStart && (
               <p className={screen.lobbyWaiting}>Der skal være mindst 2 spillere for at starte</p>
             )}
@@ -242,6 +246,7 @@ function LobbyScreen({ room, onLeave }) {
         ) : (
           <p className={screen.lobbyWaiting}>Venter på, at værten starter quizzen…</p>
         )}
+        {game.error && <p className={screen.error} role="alert">{game.error}</p>}
       </div>
     </main>
   );

@@ -6,7 +6,7 @@ import LeaveQuizButton from "./LeaveQuizButton";
 import { difficulties } from "./quizSettings";
 
 function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, leaveRole, timing, selectedAnswerId,
-  answerRegistered, feedback, onNext, nextLabel }) {
+  answerRegistered, error, feedback, onNext, nextLabel }) {
   const difficultyIndex = difficulties.findIndex(({ value }) => value === question.difficulty);
   const answersLocked = selectedAnswerId !== undefined || Boolean(feedback);
 
@@ -50,6 +50,7 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
           })}
         </div>
         <div className={screen.questionFooter}>
+          {error && <p className={screen.error} role="alert">{error}</p>}
           {timing && (
             <p className={screen.answerStatus} role="status" aria-hidden={answerRegistered && !feedback ? undefined : true}>
               <strong>Dit svar er registreret.</strong>

@@ -50,10 +50,17 @@ export function isFeedback(feedback) {
 }
 
 const answerErrors = new Map([
-  ["Invalid answer ID", "Dit svar kunne ikke registreres."],
-  ["Question deadline has passed", "Dit svar blev ikke registreret, fordi svartiden er udløbet."],
-  ["Question is not active", "Spørgsmålet er lukket for svar."],
-  ["Already answered", "Du har allerede svaret på spørgsmålet."],
+  ["INVALID_ANSWER_ID", "Dit svar kunne ikke registreres."],
+  ["QUESTION_DEADLINE_PASSED", "Dit svar blev ikke registreret, fordi svartiden er udløbet."],
+  ["QUESTION_NOT_ACTIVE", "Spørgsmålet er lukket for svar."],
+  ["ALREADY_ANSWERED", "Du har allerede svaret på spørgsmålet."],
+]);
+
+const legacyAnswerCodes = new Map([
+  ["Invalid answer ID", "INVALID_ANSWER_ID"],
+  ["Question deadline has passed", "QUESTION_DEADLINE_PASSED"],
+  ["Question is not active", "QUESTION_NOT_ACTIVE"],
+  ["Already answered", "ALREADY_ANSWERED"],
 ]);
 
 const roomErrors = new Map([
@@ -66,11 +73,11 @@ const roomErrors = new Map([
   ["Unknown command", "Handlingen kunne ikke gennemføres."],
 ]);
 
-export function applyMultiplayerError(game, reason) {
-  const answerError = answerErrors.get(reason);
+export function applyMultiplayerError(game, { code, message }) {
+  const answerError = answerErrors.get(code === undefined ? legacyAnswerCodes.get(message) : code);
   const rejected = answerError && game.type === "QUESTION"
     && isId(game.selectedAnswerId) && !game.answerRegistered;
   // Null clears the rejected choice while keeping the first-click lock.
-  return { ...game, error: answerError ?? roomErrors.get(reason) ?? reason,
+  return { ...game, error: answerError ?? roomErrors.get(message) ?? message,
     ...(rejected && { selectedAnswerId: null }) };
 }

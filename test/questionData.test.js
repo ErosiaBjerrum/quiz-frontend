@@ -191,7 +191,7 @@ test("category timeout covers a stalled response body and allows a fresh request
 
 test("a rejected multiplayer answer loses its highlight and remains locked and unconfirmed", () => {
   const pending = { type: "QUESTION", selectedAnswerId: 1 };
-  const rejected = applyMultiplayerError(pending, "Question deadline has passed");
+  const rejected = applyMultiplayerError(pending, { code: "QUESTION_DEADLINE_PASSED", message: "Updated server text" });
   assert.equal(rejected.selectedAnswerId, null);
   const page = renderToStaticMarkup(createElement(QuestionScreen, {
     ...round, timing: { duration: 30_000, endTime: performance.now() + 10_000 }, ...rejected,
@@ -200,11 +200,35 @@ test("a rejected multiplayer answer loses its highlight and remains locked and u
   assert.match(page, /aria-hidden="true"><strong>Dit svar er registreret/);
   assert.match(page, /<button[^>]* disabled="">Rom<\/button>/);
   assert.doesNotMatch(page, /Rom, dit valg/);
+});
 
+test("answer error codes and the legacy texts give the same Danish messages", () => {
+  const cases = [
+    ["INVALID_ANSWER_ID", "Invalid answer ID", "Dit svar kunne ikke registreres."],
+    ["QUESTION_DEADLINE_PASSED", "Question deadline has passed", "Dit svar blev ikke registreret, fordi svartiden er udløbet."],
+    ["QUESTION_NOT_ACTIVE", "Question is not active", "Spørgsmålet er lukket for svar."],
+    ["ALREADY_ANSWERED", "Already answered", "Du har allerede svaret på spørgsmålet."],
+  ];
+  const pending = { type: "QUESTION", selectedAnswerId: 1 };
   const accepted = { ...pending, answerRegistered: true };
-  assert.equal(applyMultiplayerError(accepted, "Already answered").selectedAnswerId, 1);
-  assert.equal(applyMultiplayerError(pending, "Ugyldig runde.").selectedAnswerId, 1);
-  assert.equal(applyMultiplayerError({ type: "LEADERBOARD" }, "Only the host can continue").error,
+  for (const [code, message, error] of cases) {
+    const coded = { code, message: "Question deadline has passed" };
+    assert.deepEqual(applyMultiplayerError(pending, coded), { ...pending, selectedAnswerId: null, error });
+    assert.deepEqual(applyMultiplayerError(pending, { message }), { ...pending, selectedAnswerId: null, error });
+    assert.deepEqual(applyMultiplayerError(accepted, coded), { ...accepted, error });
+    assert.deepEqual(applyMultiplayerError(accepted, { message }), { ...accepted, error });
+  }
+});
+
+test("other multiplayer errors do not clear a pending selection", () => {
+  const pending = { type: "QUESTION", selectedAnswerId: 1 };
+  assert.deepEqual(applyMultiplayerError(pending, { message: "Ugyldig runde." }), {
+    ...pending, error: "Ugyldig runde.",
+  });
+  assert.deepEqual(applyMultiplayerError(pending, { code: "NEW_CODE", message: "Already answered" }), {
+    ...pending, error: "Already answered",
+  });
+  assert.equal(applyMultiplayerError({ type: "LEADERBOARD" }, { message: "Only the host can continue" }).error,
     "Kun værten kan fortsætte quizzen.");
 });
 

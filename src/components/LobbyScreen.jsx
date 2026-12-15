@@ -67,7 +67,7 @@ function LobbyScreen({ room, onLeave }) {
           break;
         case "ERROR":
           if (typeof data?.message === "string") {
-            setGame((previous) => applyMultiplayerError(previous, data.message));
+            setGame((previous) => applyMultiplayerError(previous, data));
           }
           break;
         case "CLOCK":
@@ -205,16 +205,21 @@ function LobbyScreen({ room, onLeave }) {
     );
   }
 
-  const participants = game.participants ?? [];
-  const canStart = game.canStart === true;
+  return (
+    <LobbyWaitingRoom roomCode={room.roomCode} participants={game.participants ?? []}
+      isHost={isHost} canStart={game.canStart === true} connecting={game.type === "CONNECTING"}
+      error={game.error} onStart={startQuiz} onLeave={leaveRoom} />
+  );
+}
 
+function LobbyWaitingRoom({ roomCode, participants, isHost, canStart, connecting, error, onStart, onLeave }) {
   return (
     <main className={screen.lobby}>
-      <LeaveQuizButton onLeave={leaveRoom} role={leaveRole} disabled={game.type === "CONNECTING"} />
+      <LeaveQuizButton onLeave={onLeave} role={isHost ? "host" : "participant"} disabled={connecting} />
 
       <h2>Quizlobby</h2>
       <div className={screen.lobbyRoom}>
-        <p className={screen.roomCode}>Rumkode <strong>{room.roomCode}</strong></p>
+        <p className={screen.roomCode}>Rumkode <strong>{roomCode}</strong></p>
         <p>Del rumkoden med dine medspillere</p>
       </div>
 
@@ -238,7 +243,7 @@ function LobbyScreen({ room, onLeave }) {
       <div className={screen.lobbyStart}>
         {isHost ? (
           <>
-            <button onClick={startQuiz} disabled={!canStart}>Start quiz</button>
+            <button onClick={onStart} disabled={!canStart}>Start quiz</button>
             {!canStart && (
               <p className={screen.lobbyWaiting}>Der skal være mindst 2 spillere for at starte</p>
             )}
@@ -246,7 +251,7 @@ function LobbyScreen({ room, onLeave }) {
         ) : (
           <p className={screen.lobbyWaiting}>Venter på, at værten starter quizzen…</p>
         )}
-        {game.error && <p className={screen.error} role="alert">{game.error}</p>}
+        {error && <p className={screen.error} role="alert">{error}</p>}
       </div>
     </main>
   );

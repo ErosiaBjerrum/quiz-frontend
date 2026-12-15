@@ -226,3 +226,34 @@ Timeout genbruger den transaktion, der låser runden og gemmer point. Det fjerne
 - Den statiske eventkontrol bekræftede publiceringsbetingelserne. Actionlint fandt de samme fire forældede Node 16-actions før og efter ændringen. Med de fire kendte runtimefund filtreret fra bestod den statiske kontrol af begge workflows.
 - **Udestående til deployment i fase 5:** Opdatér `actions/checkout@v3`, `docker/login-action@v2`, `docker/setup-buildx-action@v2` og `docker/build-push-action@v4` i backendens workflow, og verificér de opdaterede versioner på GitHub Actions.
 - Nettoændringen var −32 produktionslinjer og +38 testlinjer i backend samt 0 ændrede produktions- og testlinjer i frontend. Hvert workflow voksede med tre linjer.
+
+## Fase 3F – Afsluttende arkitektoniske forbedringer
+
+**Fase 3F er godkendt.** A1 og B1 er implementeret og verificeret. B2, B3 og C1–C8 er fravalgt. Backend ejer fortsat spilleregler og svarafvisning, mens frontend ejer visningen og den lokale svarmarkering. [Thin Client-gennemgangen](THIN-CLIENT-REVIEW.md)
+
+- **A1 · Ventelobby.** `LobbyWaitingRoom` modtager visningsværdier og handlinger fra `LobbyScreen`. Begge komponenter ligger i [LobbyScreen.jsx](src/components/LobbyScreen.jsx). Socket, protokol og fasehåndtering ligger i den eksisterende komponent. Markup, CSS-klasser, fokuslogik og tilgængelighedsattributter følger den tidligere lobby.
+- **B1 · Svarafvisninger.** Serveren sender et valgfrit `code` sammen med den eksisterende `message` i `ERROR.data` ved de fire nedenstående svarafvisninger. React bruger koden, når den findes, og falder kun tilbage på de fire gamle engelske tekster, hvis feltet mangler. Andre fejl følger den tidligere visning. En ubekræftet markering fjernes ved afvisning, og svarmulighederne forbliver låst efter første klik. En bekræftet markering bevares.
+
+| Kode | Betydning | Bevaret engelsk besked i payload |
+| --- | --- | --- |
+| `INVALID_ANSWER_ID` | Svarets id kan ikke læses eller tilhører ikke den aktuelle runde. | Invalid answer ID |
+| `QUESTION_DEADLINE_PASSED` | Svaret kom uden for den aktive svarfrist. | Question deadline has passed |
+| `QUESTION_NOT_ACTIVE` | Spørgsmålet modtager ikke svar i den aktuelle spilfase. | Question is not active |
+| `ALREADY_ANSWERED` | Spilleren har allerede et registreret svar i runden. | Already answered |
+
+Den gamle frontend kan læse den uændrede `message` fra den nye backend. Den nye frontend kan læse samme felt fra den gamle backend. En ukendt kode får ingen af de fire gamle tekster til at fungere som svarafvisningssignal. Den danske brugerfeedback for de kendte afvisninger er bevaret. [quizData.js](src/components/quizData.js) · [QuizService.java](../Quiz/src/main/java/bybjerrum/service/QuizService.java) · [QuizWebSocketController.java](../Quiz/src/main/java/bybjerrum/controller/QuizWebSocketController.java)
+
+Nettoændringen er **+12 frontendlinjer** og **+25 backendlinjer** i produktion. Regressionstestene er ændret med henholdsvis **+24** og **+58** linjer. Antallet af hooks er uændret. Antallet af kald og beskeder er det samme, og feltet føjes kun til de relevante afvisninger.
+
+### Verifikation
+
+| Type | Kontrol og resultat |
+| --- | --- |
+| Statisk | Ventelobbyens markup og attributter matcher den tidligere version efter erstatning af de flyttede props. Hookkald er talt før og efter. `git diff --check` bestod i begge repositories. |
+| Automatiseret frontend | **60 af 60** tests bestod. Dækker alle fire afvisninger med kode og med gammel payload, kodeprioritet ved modstridende tekst, dansk feedback, lås efter afvisning, bekræftet svar og øvrige fejl. ESLint og Vite-build bestod. |
+| Automatiseret backend | **21 af 21** målrettede Maven-tests bestod i isoleret PostgreSQL via Testcontainers. Heraf 3 WebSocket-tests, 4 filtertests og 14 servicetests. Den nye WebSocket-test kontrollerer de fire koder med præcis den tidligere tekst, både fejllæst og ukendt svar-id, dublet efter kvittering, svarfrist og at en anden kommando stadig kun får `message`. |
+| Chrome med rigtig frontend, Javalin og isoleret PostgreSQL | Vært og gæst blev oprettet fra brugerfladen. Lobbyens knapper, deltagerliste, fokus ved åbning og lukning af afgangsdialogen, nedtælling og faktisk spilstart bestod. Beskeden `READY` blev kort tilbageholdt i testdriveren for at verificere forbindelsestilstanden. En afvisning af ugyldigt svar-id, en dublet efter bekræftelse og en ukendt kommando kom fra den kørende backend. |
+| Chrome med kontrollerede beskeder | Browseren viste korrekt dansk feedback og bevarede låsen ved indsprøjtede svarfejl for udløbet frist, inaktivt spørgsmål og ubekræftet dublet. Fejlteksten var bevidst modstridende, så prøven kontrollerede kodeprioriteten. |
+| Forskudte versioner i Chrome | Den tidligere frontend fra Git HEAD læste den nye backends faktiske payload med tilføjet kode. Den nye frontend læste en kopi af en faktisk fejlbesked, hvor testdriveren havde fjernet koden for at repræsentere den gamle backend. |
+
+De indledende browserforsøg afdækkede fejl i den midlertidige testdriver og dens konfiguration. Efter rettelser bestod hele den målrettede browsersekvens. Der er ikke udført en produktionsudrulning eller en fuld backendregression i fase 3F.

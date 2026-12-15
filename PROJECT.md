@@ -51,6 +51,7 @@ Den resterende projektplan er:
    - Vurdering af, om bagudkompatibilitet med ældre lobbyer er nødvendig.
 4. Æstetik, layout, animationer og visuelle detaljer.
 5. Spørgsmålsindhold, mobiloplevelse og deployment. Arbejdet med spørgsmål omfatter generering, faktakontrol og import af danske quizspørgsmål.
+   - Planlagte spørgsmålskategorier omfatter **Bornholm** og **Kodning og programmering**.
 6. Eksamensforberedelse efter jul.
 
 Udviklingen er iterativ. Designbeslutninger kan revideres på baggrund af praktisk afprøvning og brugeroplevelse.
@@ -285,6 +286,13 @@ Brugersystemet skal give relevante kodeeksempler på JWT, autentificering, brows
 - Dansk brugergrænseflade.
 - Minimal styling i den funktionelle implementeringsfase.
 - Visuel identitet, farver, typografi og animationer fastlægges i designfasen.
+
+### Visuel finpudsning og temaer
+
+- De nødvendige CSS-variabler indføres inden designarbejdet. Eksisterende variabler genbruges, hvor de dækker behovet.
+- Light mode færdiggøres først. Dark mode og en temaskifteknap implementeres til sidst.
+- Temavalget gemmes i `localStorage`.
+- Alle skærmbilleder testes i begge temaer.
 
 ## 13. Pending decisions
 

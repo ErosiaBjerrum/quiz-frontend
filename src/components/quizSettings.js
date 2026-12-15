@@ -1,4 +1,5 @@
 export const multiplayerNameError = "Spillernavnet skal være mellem 1 og 15 tegn.";
+export const accountAlreadyInRoomError = "Din konto deltager allerede i dette quizrum.";
 
 export function isMultiplayerNameValid(name) {
   const length = [...name.trim()].length;

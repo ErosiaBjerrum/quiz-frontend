@@ -66,7 +66,9 @@ Brug samme lokale testopsætning som i 6A. Åbn en ekstra browserprofil for at k
 
 Sletning bruger et gyldigt access-JWT knyttet til en aktiv session og kræver en separat bekræftelse i brugerfladen. En person med adgang til en allerede godkendt session kan bekræfte sletning. Nyt login ville kræve en ekstra bekræftelsesmekanisme for hver loginmetode og indgår ikke i 6B.
 
-I 6B bevares quizdata, herunder de navne spillere tidligere har brugt i quizzen. Når 6D tilføjer relationer fra konto til spørgsmålshistorik og deltagelse, skal kontosletningens transaktion også slette den personlige spørgsmålshistorik og anonymisere de relevante tidligere spilresultater ud fra den gemte kontorelation. Visningsnavnet er ikke en kontoidentifikator.
+I 6D fjerner kontosletningen den personlige spørgsmålshistorik, visningskvitteringerne og kontolinket fra quizdeltagelser i én transaktion. Deltagelser med kontolink får et entydigt anonymt navn inden for quizzen. Deltagelser fra før 6D har intet kontolink og beholder deres navne.
+
+Start en quiz som registreret bruger, og åbn **Min profil** i en anden fane i samme browserprofil. Slet kontoen fra profilfanen, og færdiggør quizzen i den oprindelige fane. Kontrollér, at resultatet og pointene bevares, at et multiplayerresultat viser det anonyme navn for alle deltagere, og at der hverken er spørgsmålshistorik eller visningskvitteringer for den slettede konto.
 
 ### Verificerede kontroller
 
@@ -107,3 +109,14 @@ Start backend mod din isolerede lokale database med `GOOGLE_CLIENT_ID` fra backe
 - Verifier-tests brugte lokalt signerede ID-tokens og et simuleret certifikatendpoint. Det rigtige Google-popupforløb med testkontoen indgår i projektejerens manuelle godkendelse.
 - Alle 54 frontendtests og ESLint bestod. Vite-buildet bestod med både standardkonfigurationen og et konfigureret Google-klient-id.
 - Alle 72 backendtests og JAR-buildet bestod med en isoleret PostgreSQL-database. `git diff --check` bestod i begge repositories.
+
+## Arbejdspakke 6D – Kontosletning
+
+| Kontrol | Resultat |
+|---|---|
+| Maven med isoleret PostgreSQL via Testcontainers | 106 tests bestod. Suiten dækker blandt andet kaskadesletning i et migreret skema, rollback ved fejl, sletning af flere konti i samme resultatliste, samtidig quizstart og ventende visningskvitteringer. |
+| Frontendtests, ESLint, Vite-build og `git diff --check` | 54 frontendtests bestod. Lint og build bestod. `git diff --check` bestod i begge repositories. |
+| Chrome med Vite, Javalin og PostgreSQL | En e-mailbruger gennemførte to singleplayerquizzer med hver fem forskellige spørgsmål. Første quiz gav præcis fem visninger. Sletning fra en anden fane under den anden quiz fjernede historik og kvitteringer, og spilleren gennemførte quizzen. |
+| Chrome med Vite, Javalin og PostgreSQL | To gæster gennemførte Klassisk med 10 point hver. Med Hastighedsbonus slettede værten sin e-mailkonto under første spørgsmål, fortsatte som vært og gennemførte quizzen sammen med gæsten. Begge så den samme anonymisering og begge spilleres point. En eksisterende gæst ved navn `Anonym 1` beholdt navnet, og værten fik `Anonym 2`. |
+
+De tre browserforløb brugte de faktiske quiz- og kontofunktioner mod den lokale database. Google-kontoens BornQuiz-forløb indgik i backendsuiten med en simuleret identitetsverifikator. Tokenverifikationen blev testet særskilt med lokalt signerede tokens. Googles eksterne popup indgik ikke i browserprøven.

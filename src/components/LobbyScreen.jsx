@@ -4,6 +4,7 @@ import MultiplayerLeaderboard from "./MultiplayerLeaderboard";
 import LeaveQuizButton from "./LeaveQuizButton";
 import QuizInterrupted from "./QuizInterrupted";
 import { isId, isRound } from "./questionData";
+import { accountAlreadyInRoomError } from "./quizSettings";
 import { WS_URL } from "../backendConfig";
 import screen from "./Screen.module.css";
 import countdownStyles from "./StartCountdown.module.css";
@@ -19,6 +20,12 @@ function LobbyScreen({ room, onLeave }) {
   const [game, setGame] = useState({ type: "CONNECTING" });
   const socketRef = useRef(null);
   const leaveRole = isHost ? "host" : "participant";
+  const presentedRound = game.type === "QUESTION" ? game.progress.current : null;
+
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (presentedRound && socket?.readyState === WebSocket.OPEN) socket.send("PRESENTED:" + presentedRound);
+  }, [presentedRound]);
 
   useEffect(() => {
     const socket = new WebSocket(WS_URL + "/ws/quiz/" + sessionId);
@@ -54,7 +61,12 @@ function LobbyScreen({ room, onLeave }) {
             socket.send("CLOCK");
             setGame({ type: "LOBBY", ...data });
           } else {
-            setGame((previous) => previous.type === "LOBBY" ? { type: "LOBBY", ...data } : previous);
+            setGame((previous) => previous.type === "LOBBY" ? { ...previous, ...data } : previous);
+          }
+          break;
+        case "ERROR":
+          if (isHost && typeof data?.message === "string") {
+            setGame((previous) => previous.type === "LOBBY" ? { ...previous, error: data.message } : previous);
           }
           break;
         case "CLOCK":
@@ -108,10 +120,12 @@ function LobbyScreen({ room, onLeave }) {
           break;
       }
     };
-    socket.onclose = () => {
+    socket.onclose = ({ reason }) => {
+      const message = reason === "ACCOUNT_ALREADY_IN_ROOM"
+        ? accountAlreadyInRoomError : "Forbindelsen til quizzen er afbrudt.";
       setGame((previous) => {
         if (previous.type === "QUIZ_FINISHED" || previous.type === "INTERRUPTED") return previous;
-        return { type: "INTERRUPTED", message: "Forbindelsen til quizzen er afbrudt." };
+        return { type: "INTERRUPTED", message };
       });
     };
 
@@ -121,7 +135,7 @@ function LobbyScreen({ room, onLeave }) {
       socket.onclose = null;
       socket.close();
     };
-  }, [sessionId, participantToken]);
+  }, [sessionId, participantToken, isHost]);
 
   function leaveRoom() {
     socketRef.current?.close();
@@ -133,6 +147,10 @@ function LobbyScreen({ room, onLeave }) {
     if (socket?.readyState !== WebSocket.OPEN) return false;
     socket.send(command);
     return true;
+  }
+
+  function startQuiz() {
+    if (sendCommand("START")) setGame((previous) => ({ ...previous, error: null }));
   }
 
   function submitAnswer(answerId) {
@@ -215,7 +233,8 @@ function LobbyScreen({ room, onLeave }) {
       <div className={screen.lobbyStart}>
         {isHost ? (
           <>
-            <button onClick={() => sendCommand("START")} disabled={!canStart}>Start quiz</button>
+            <button onClick={startQuiz} disabled={!canStart}>Start quiz</button>
+            {game.error && <p className={screen.error} role="alert">{game.error}</p>}
             {!canStart && (
               <p className={screen.lobbyWaiting}>Der skal være mindst 2 spillere for at starte</p>
             )}

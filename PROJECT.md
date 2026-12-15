@@ -41,6 +41,14 @@ Den resterende projektplan er:
 1. Fundament og refaktorering (afsluttet og godkendt).
 2. Brugersystemet, den sidste større funktionelle udvidelse i version 1.0.
 3. Samlet kvalitetssikring.
+   - Supplerende performancetest af spørgsmålsudvælgelsen med 10.000 spørgsmål og 10 registrerede deltagere i hvert scenarie.
+     - Alle spørgsmål er usete.
+     - Halvdelen af spørgsmålene er tidligere set.
+     - Samtlige spørgsmål er tidligere set.
+     - Omfattende og forskelligartet spillerhistorik.
+   - Gentagne multiplayerquizzer med samme registrerede deltagere og samme kandidatpulje.
+   - Meget hurtig overgang fra en afsluttet quiz til en ny quiz. Kontrollér, hvornår spørgsmålshistorikken fra den afsluttede quiz bliver tilgængelig for den nye udvælgelse.
+   - Vurdering af, om bagudkompatibilitet med ældre lobbyer er nødvendig.
 4. Æstetik, layout, animationer og visuelle detaljer.
 5. Spørgsmålsindhold, mobiloplevelse og deployment. Arbejdet med spørgsmål omfatter generering, faktakontrol og import af danske quizspørgsmål.
 6. Eksamensforberedelse efter jul.
@@ -52,7 +60,7 @@ Brugersystemet gennemføres i denne rækkefølge:
 - **6A** – Fælles brugermodel, e-mailregistrering, login, logout og vedvarende login.
 - **6B** – Min profil, ændring af visningsnavn og kontosletning.
 - **6C** – Google-login.
-- **6D** – Personlig spørgsmålshistorik og intelligent spørgsmålsudvælgelse.
+- **6D** – Personlig spørgsmålshistorik og intelligent spørgsmålsudvælgelse (afsluttet og godkendt).
 
 Hver arbejdspakke skal godkendes og testes særskilt.
 
@@ -103,6 +111,8 @@ Registrerede brugere kan åbne **Min profil** fra forsiden. Siden er ens for beg
 
 - Brugeren skal tydeligt bekræfte sletningen.
 - Backenden identificerer brugeren sikkert, sletter person- og autentificeringsoplysninger samt personlig spørgsmålshistorik, anonymiserer tidligere multiplayerresultater og tilbagekalder aktive loginsessioner. Databaseændringerne gennemføres konsistent.
+- Multiplayerresultater anonymiseres via det gemte kontolink. Det anonyme navn skal være entydigt inden for resultatlisten, og point og resultat bevares. Tidligere resultater uden kontolink tilskrives ikke en konto ud fra spillernavnet.
+- Ved kontosletning under en quiz anonymiseres den aktuelle multiplayerdeltagelse. Det eksisterende deltagertoken kan fortsat bruges til spillet. Efter sletning registreres der ingen nye historikposter for kontoen.
 - Frontenden håndterer bekræftelsen, serverkaldet, feedback og den efterfølgende navigation.
 
 ### Kontosammenkobling
@@ -151,16 +161,24 @@ Fem sværhedsgrader:
 
 - Spørgsmål fordeles så ligeligt som muligt mellem valgte kategorier.
 - Spørgsmål fordeles så ligeligt som muligt mellem valgte sværhedsgrader.
-- Overskydende spørgsmål fordeles tilfældigt.
 - Spørgsmålenes endelige rækkefølge blandes tilfældigt.
 - Samme spørgsmål må ikke forekomme flere gange i samme quiz.
 - Spørgsmålsudvælgelsen håndteres af backenden.
 
-For registrerede brugere skal personlig spørgsmålshistorik bruges til at minimere gentagelsen af tidligere sete spørgsmål. Den eksisterende balancering af kategorier og sværhedsgrader skal stadig respekteres.
+### Personlig spørgsmålshistorik
 
-Udvælgelsen skal kunne anvendes i både singleplayer og multiplayer. Den skal kunne tage højde for, hvilke spillere der har set et spørgsmål før, hvor mange deltagere der har set det, hvor længe siden det blev vist, og hvor mange nye spørgsmål der er til rådighed inden for de valgte filtre.
+- Der gemmes én post pr. kombination af konto og spørgsmål med konto-id, spørgsmåls-id, tidspunkt for seneste visning og samlet antal visninger.
+- En registreret brugers visning registreres, når klienten kvitterer for præsentationen, uanset om der afgives svar. Udvælgelse og forhåndslevering tæller først, når spørgsmålet præsenteres. En gentaget kvittering ændrer ikke historikken.
+- Manglende eller mislykket kvittering må ikke i sig selv blokere besvarelse eller fortsættelse. Et gyldigt svar fungerer som implicit kvittering for den samme runde.
+- Gæster indgår aldrig i historikken eller i den historikbaserede rangering. Registrerede deltagere vægter lige meget. Quizzer uden registrerede deltagere bruger den eksisterende tilfældige, balancerede udvælgelse.
 
-Den præcise algoritme, vægtningen, historikmodellen og håndteringen af grupper med både gæster og registrerede brugere fastlægges særskilt i 6D.
+### Rangering og balancering
+
+- For hver registreret deltager er den individuelle belastning `L = 100 × 0,5^(d / 30) × (1 + 0,75 × (n − 1))`, hvor `d` er forløbet tid siden seneste visning målt i døgn med decimaler, og `n` er antal tidligere visninger. For en deltager uden historik for spørgsmålet er `L = 0`.
+- Spørgsmålets samlede belastning er `S = 0,30 × max(L) + 0,20 × avg(L) + 0,50 × (max(L) − min(L))`. Alle registrerede deltagere indgår i beregningen, også deltagere med `L = 0`.
+- Den eksisterende kategori- og sværhedsbalancering har førsteprioritet. Blandt lige godt balancerede udvalg prioriteres flest spørgsmål, som ingen registreret deltager har set, og derefter laveste samlede `S`. Ved identisk belastning kan valget være tilfældigt. Det endelige udvalg blandes som hidtil.
+- Belastningen kan overstige 100. Gentagelser har ingen absolut grænse. Alle justerbare matematiske parametre samles som navngivne konstanter i backendens dedikerede service.
+- I 6D blev spørgsmålsudvælgelsen performancetestet med 10.000 spørgsmål og 10 registrerede deltagere. De supplerende scenarier afprøves i fase 3.
 
 ## 7. General game mechanics
 
@@ -189,9 +207,12 @@ Den præcise algoritme, vægtningen, historikmodellen og håndteringen af gruppe
 - Ved sammenfald nummererer backenden automatisk den registrerede brugers navn i rummet, f.eks. Peter (2). Navnet inklusive nummer er højst 15 tegn. Kontoens visningsnavn bevares.
 - Deltagerlisten opdateres dynamisk.
 - Kun værten kan starte quizzen.
-- Nye deltagere kan ikke tilslutte sig efter spilstart.
+- En brugerkonto må kun have én aktiv deltagelse ad gangen i samme rum. En spiller, der forlader lobbyen, må vende tilbage, så længe quizzen ikke er startet.
+- Når quizzen er startet, kan hverken nye eller tidligere deltagere tilslutte sig.
 
 ### Gameplay
+
+- Backenden gemmer lobbyens filtervalg og udvælger først spørgsmålene, når værten starter quizzen. Udvælgelsen tager udgangspunkt i de registrerede deltagere, der er optaget og tilsluttet ved start.
 - Når værten starter multiplayerquizzen, sender serveren nedtællingen 5 → 4 → 3 → 2 → 1 til alle deltagere. Hvert tal vises i ét sekund og skaleres ned på en mørk skærm. Serveren sender første spørgsmål og starter svartiden efter nedtællingen.
 - Hvert multiplayerspørgsmål har en serverstyret svarfrist på 30 sekunder. Klienterne synkroniserer nedtællingen med serveren. React-klienten viser resterende sekunder og en glidende tidsbjælke over spørgsmålet. Begge er grønne ved mindst 50 %, orange fra 20 % til under 50 % og røde ved under 20 %. Timeren skjules under feedback.
 - Alle deltagere modtager samme spørgsmål. Under feedback er ventemeddelelsen om registreret svar skjult.

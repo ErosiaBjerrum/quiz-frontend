@@ -9,7 +9,7 @@ import LobbyScreen from "./LobbyScreen";
 import QuizInterrupted from "./QuizInterrupted";
 import { isId, isRound } from "./questionData";
 import { isFeedback, postQuiz } from "./quizData";
-import { multiplayerNameError } from "./quizSettings";
+import { accountAlreadyInRoomError, multiplayerNameError } from "./quizSettings";
 
 const setupErrors = {
   NOT_ENOUGH_QUESTIONS: "Der er ikke nok spørgsmål til dine valg. Prøv færre spørgsmål eller et bredere filter.",
@@ -17,6 +17,7 @@ const setupErrors = {
   ROOM_NOT_FOUND: "Rumkoden blev ikke fundet. Tjek koden, og prøv igen.",
   ROOM_ALREADY_STARTED: "Quizzen er allerede startet.",
   PLAYER_NAME_TAKEN: "Spillernavnet er allerede i brug i rummet.",
+  ACCOUNT_ALREADY_IN_ROOM: accountAlreadyInRoomError,
   ROOM_FULL: "Der er ikke plads til flere spillere i rummet.",
 };
 
@@ -30,6 +31,13 @@ function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
   const requestPending = useRef(false);
   const hasActiveQuizMarker = searchParams.get("aktiv") === "1";
   const gameType = game?.type;
+  const presentedRound = gameType === "PLAYING" ? game.round.progress.current : null;
+  const sessionId = game?.sessionId;
+  const participantToken = game?.participantToken;
+
+  useEffect(() => {
+    if (presentedRound) void postQuiz(`/${sessionId}/presented/${presentedRound}`, {}, participantToken);
+  }, [sessionId, participantToken, presentedRound]);
 
   useEffect(() => {
     if (gameType === "PLAYING" && !hasActiveQuizMarker) {

@@ -33,7 +33,14 @@ jobs:
         run: npm run lint
 
       - name: Build frontend
-        run: npm run build
+        env:
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+        run: |
+          if [[ -z "$VITE_GOOGLE_CLIENT_ID" ]]; then
+            echo '::error::Set the VITE_GOOGLE_CLIENT_ID repository variable before deploying.'
+            exit 1
+          fi
+          npm run build
 
       - name: Configure SSH
         env:

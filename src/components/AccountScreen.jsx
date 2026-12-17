@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Link, Navigate } from "react-router";
+import { Navigate } from "react-router";
 import { postAuth } from "../auth";
+import BackButton from "./BackButton";
 import DisplayNameField from "./DisplayNameField";
-import styles from "../pages/Navigation.module.css";
 import screen from "./Screen.module.css";
 
 function AccountScreen({ user, onLogin, register = false }) {
@@ -31,7 +31,9 @@ function AccountScreen({ user, onLogin, register = false }) {
   }
 
   return (
-    <main>
+    <>
+      <BackButton to=".." />
+      <main>
       <form className={screen.form} onSubmit={submitCredentials}>
         <h2>{register ? "Opret bruger" : "Log ind"}</h2>
 
@@ -53,8 +55,8 @@ function AccountScreen({ user, onLogin, register = false }) {
         {error && <p className={screen.error} role="alert">{error}</p>}
         <button type="submit" disabled={submitting}>{register ? "Opret bruger" : "Log ind"}</button>
       </form>
-      <Link className={styles.back} to="..">Tilbage</Link>
-    </main>
+      </main>
+    </>
   );
 }
 

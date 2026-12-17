@@ -20,13 +20,26 @@ const dialogCopy = {
   },
 };
 
-function LeaveQuizButton({ onLeave, role = "singleplayer", disabled = false }) {
+const roomDialogCopy = {
+  host: {
+    title: "Forlade rummet?",
+    description: "Du er vært. Hvis du forlader rummet, lukkes det for alle deltagere.",
+    confirm: "Forlad rum",
+  },
+  participant: {
+    title: "Forlade rummet?",
+    description: "Du vender tilbage til forsiden.",
+    confirm: "Forlad rum",
+  },
+};
+
+function LeaveQuizButton({ onLeave, role = "singleplayer", disabled = false, inRoom = false }) {
   const leaveButton = useRef(null);
   const dialog = useRef(null);
   const stayButton = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
-  const copy = dialogCopy[role];
+  const copy = inRoom ? roomDialogCopy[role] : dialogCopy[role];
 
   function openDialog() {
     dialog.current.showModal();
@@ -46,11 +59,11 @@ function LeaveQuizButton({ onLeave, role = "singleplayer", disabled = false }) {
           <path d="M12 4h7a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-7" />
           <path d="M3 12h11m-4-4 4 4-4 4" />
         </svg>
-        Forlad quiz
+        {inRoom ? "Forlad rum" : "Forlad quiz"}
       </button>
       <dialog
         ref={dialog}
-        className={styles.dialog}
+        className={`${styles.dialog}${inRoom ? ` ${styles.roomDialog}` : ""}`}
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         onClose={() => leaveButton.current?.focus({ preventScroll: true })}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { expiresSoon, postAuth, requestAuth, refreshAuthSession, restoreSession } from "./auth";
 import AccountScreen from "./components/AccountScreen";
@@ -6,6 +6,7 @@ import QuizFlow from "./components/QuizFlow";
 import HomePage from "./pages/HomePage";
 import ProfilePage from "./pages/ProfilePage";
 import UserChoicePage from "./pages/UserChoicePage";
+import AdminPage from "./admin/AdminPage";
 import screen from "./components/Screen.module.css";
 
 function App() {
@@ -23,14 +24,14 @@ function App() {
     return () => { active = false; };
   }, [restoring]);
 
-  async function renewSession(userId) {
+  const renewSession = useCallback(async (userId) => {
     const response = await refreshAuthSession(userId);
     if (response.status === 200 || response.status === 401) {
       const renewed = response.status === 200 ? response.data : null;
       setSession(current => current?.user?.id === userId ? renewed : current);
     }
     return response;
-  }
+  }, []);
 
   async function changeProfile(method, body) {
     const userId = session.user.id;
@@ -80,6 +81,9 @@ export function AppRoutes({ session, onLogin, renewSession, onLogout, onChangePr
   return (
     <Routes>
       <Route path="/" element={<HomePage user={user} />} />
+      <Route path="/administration" element={user?.role === "ADMIN"
+        ? <AdminPage session={session} renewSession={renewSession} />
+        : <Navigate to="/" replace />} />
       <Route path="/min-profil" element={user
         ? <ProfilePage user={user} onChangeProfile={onChangeProfile} onLogout={onLogout} />
         : <Navigate to="/" replace state={session?.accountDeleted ? { accountDeleted: true } : null} />} />

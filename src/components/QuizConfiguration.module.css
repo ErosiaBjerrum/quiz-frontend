@@ -1,108 +1,244 @@
 :global(.screen-area):has(> .configuration) {
-  --progress-available-width: calc(100vw - 2 * var(--screen-inline-padding));
-  --progress-inline-offset: calc((100vw - 100%) / 2 - var(--screen-inline-padding));
+  --configuration-content-width: min(100%, 24rem);
+  --progress-width: var(--configuration-content-width);
+  grid-template-rows: auto 1fr;
+  row-gap: clamp(.9rem, 2.5svh, 1.25rem);
+}
+
+:global(.screen-area):has(> .configuration :is(.difficultyOptions, .categoryOptions)) {
+  --configuration-content-width: min(100%, 27.6rem);
+  --screen-inline-padding: clamp(.45rem, 2vw, 1.25rem);
 }
 
 .configuration {
-  --configuration-offset: 15svh;
+  --difficulty-face-size: clamp(2.6rem, 11vw, 3rem);
+  --category-icon-size: 2.25rem;
   align-self: start;
-  margin-block-start: var(--configuration-offset);
 }
 
-:global(.screen-area):has(> .configuration .difficultyStep) {
-  row-gap: calc(var(--progress-gap) * .5);
+.configuration h2 {
+  font-size: clamp(1.89rem, 5.25vw, 2.835rem);
 }
 
-.configuration:has(.difficultyStep) {
-  margin-block-start: calc(var(--configuration-offset) * .36);
+.guestName label,
+.help {
+  font-size: 1.035rem;
 }
 
-.configuration:has(.scoringModes) {
-  margin-block-start: 0;
+.guestName input,
+.retry,
+.configuration [role="alert"] {
+  font-size: 1.15rem;
 }
 
-.options.scoringModes {
-  grid-template-columns: minmax(0, 1fr);
+.configurationHeader {
+  display: grid;
+  align-items: center;
+  gap: 1.5rem;
+  width: 100%;
+  font-size: 1.1rem;
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: .5rem;
+  min-height: 5.2rem;
+}
+
+.profileMenu {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  max-width: 100%;
+  grid-column: 2;
+  justify-self: end;
+}
+
+.profileMenu summary {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 2.75rem;
+  padding: .3rem .55rem;
+  border-radius: .65rem;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1.035rem;
+  font-weight: 650;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.profileMenu summary::-webkit-details-marker {
+  display: none;
+}
+
+.profileMenu summary:is(:hover, :focus-visible),
+.profileMenu[open] summary {
+  background: var(--tint);
+}
+
+.profileMenu summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.profileMenu svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.profileDropdown {
+  position: absolute;
+  inset-block-start: calc(100% + .25rem);
+  inset-inline-end: 0;
+  min-width: 6rem;
+  padding: .2rem;
+  border: 1px solid var(--border);
+  border-radius: .65rem;
+  background: var(--surface);
+}
+
+.profileDropdown button {
+  display: block;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: .35rem .65rem;
+  border: 0;
+  border-radius: .45rem;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+  font-size: 1.035rem;
+  font-weight: 650;
+  text-align: start;
+}
+
+.profileDropdown button:not(:disabled):is(:hover, :focus-visible, :active) {
+  background: var(--tint);
+  box-shadow: none;
+  transform: none;
+}
+
+.profileDropdown button:disabled {
+  opacity: .55;
+}
+
+.modeChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-self: center;
+  gap: .75rem;
+  width: var(--configuration-content-width);
+  margin-block-start: calc(var(--screen-gap, 1.15rem) * .5);
+}
+
+.modeCard {
+  --button-fill: var(--surface);
+  --button-hover: var(--tint);
+  --button-border: var(--border);
+  --button-edge: var(--border);
+  --button-text: var(--ink);
+  flex-direction: column;
+  gap: .65rem;
+  min-height: clamp(7.5rem, 22vw, 10rem);
+  padding: .75rem .4rem;
+  font-size: 1.25rem;
+}
+
+.modeCard img {
+  width: min(100%, clamp(6.25rem, 30vw, 7.5rem));
+  height: auto;
 }
 
 .optionDescription {
   display: block;
   color: var(--muted);
-  font-size: .85rem;
+  font-size: 1.0625rem;
   font-weight: 400;
 }
 
 @media (min-width: 48rem) {
-  .configuration:has(.difficultyStep) {
-    padding-block-start: calc(var(--screen-panel-padding) * .5);
+  .configuration {
+    padding-block: clamp(1.25rem, 3vw, 2rem);
   }
 }
 
-.categoryStep {
-  --configuration-offset: 0rem;
+@media (min-width: 40rem) {
+  .toolbar {
+    min-height: 3.4rem;
+  }
 }
 
-:global(.screen-area):has(> .configuration.categoryStep) {
-  row-gap: .75rem;
+@media (width < 24rem) {
+  .configuration h2,
+  .instructions {
+    min-block-size: 2lh;
+  }
 }
 
 .options,
-.categoryChoices,
-.navigation {
+.selectionGroup {
   display: grid;
   gap: .75rem;
 }
 
 .options,
-.categoryChoices {
+.selectionGroup {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.options,
-.navigation {
+.options {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .configuration > .options,
-.categoryChoices,
-.navigation {
+.selectionGroup {
   justify-self: center;
+  width: var(--configuration-content-width);
 }
 
-.configuration > .options,
-.navigation {
-  width: min(100%, clamp(16rem, 80%, 24rem));
-}
-
-.categoryChoices {
-  width: min(100%, clamp(17.25rem, 90%, 24rem));
-}
-
-.difficultyStep {
-  display: grid;
-  justify-items: center;
-  gap: var(--screen-gap, 1.15rem);
-}
-
-.difficultyStep h2 {
-  font-size: clamp(1.44rem, 4vw, 2.16rem);
-}
-
-.difficultyStep .options {
-  grid-template-columns: minmax(0, 1fr);
+.questionCounts {
   grid-auto-rows: 1fr;
-  width: min(100%, clamp(11rem, 30vw, 16rem));
+  margin-block-start: calc(var(--screen-gap, 1.15rem) * .5);
 }
 
-.difficultyStep .option {
-  gap: .35rem;
-  padding-inline: .5rem;
+.questionCounts .option {
+  justify-content: center;
+  min-height: 5.5rem;
+  text-align: center;
+}
+
+.questionCounts .optionLabel {
+  font-size: clamp(2.25rem, 8.75vw, 3rem);
+  font-weight: 750;
+  line-height: 1.15;
+}
+
+.questionCounts .optionDescription {
+  margin-top: .2rem;
+}
+
+.options.scoringModes,
+.options.difficultyOptions {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.instructions {
+  margin-top: -.5rem;
+  color: var(--muted);
+  text-align: center;
+  font-size: 1.15rem;
 }
 
 .option {
+  position: relative;
   display: flex;
   align-items: center;
   gap: clamp(.3rem, 1.4vw, .55rem);
@@ -113,60 +249,232 @@
   background: #fffdf9;
   cursor: pointer;
   overflow-wrap: anywhere;
+  font-size: 1.125rem;
 }
 
-.categoryChoices .option {
-  font-size: clamp(.8rem, 3.7vw, .9rem);
+.difficultyOptions .option,
+.categoryOptions .option {
+  min-height: calc(var(--difficulty-face-size) + 1.3rem + 2px);
+}
+
+.categoryOptions .option {
+  font-size: clamp(1rem, 4.625vw, 1.125rem);
+  gap: .25rem;
+  padding-inline: .4rem;
+  /* Match the difficulty card height and leave room for the checkmark above the content. */
+  padding-block: calc((var(--difficulty-face-size) + 1.3rem - var(--category-icon-size)) / 2);
+  hyphens: auto;
+}
+
+.optionContent {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: inherit;
+}
+
+.categoryOptions .optionContent {
+  display: grid;
+  grid-template-columns: var(--category-icon-size) minmax(0, 1fr);
+}
+
+.categoryOptions .optionLabel {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.optionLabel {
+  flex: 1;
+  min-width: 0;
+}
+
+.scoringEmoji {
+  font-size: 1.75em;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.difficultyOptions .optionLabel {
+  font-size: clamp(1.4rem, 7.5vw, 1.6875rem);
 }
 
 .option:has(:checked) {
-  border-color: #6b9b84;
+  border-color: #4f8e6e;
   background: var(--tint);
   color: var(--secondary-ink);
+  box-shadow: inset 0 0 0 1px #4f8e6e;
+}
+
+.option:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
 }
 
 .optionIcon {
-  --difficulty-icon-size: 2.4rem;
-  margin-inline-start: auto;
+  --difficulty-icon-size: var(--difficulty-face-size);
 }
 
-.option input {
+.categoryIcon {
   flex: none;
-  width: 1rem;
-  height: 1rem;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  accent-color: var(--accent);
+  width: var(--category-icon-size);
+  height: auto;
+}
+
+.coins {
+  display: flex;
+  flex: none;
+  font-size: clamp(1.25rem, 5.9375vw, 1.640625rem);
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+  line-height: 1;
+}
+
+.coins > span + span {
+  margin-inline-start: -.4em;
+}
+
+.checkmark {
+  position: absolute;
+  inset-inline-end: -.3rem;
+  inset-block-start: -.3rem;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: #24633d;
+  color: #fff;
+  visibility: hidden;
+}
+
+.checkmark svg {
+  width: .9rem;
+  height: .9rem;
+}
+
+.categoryOptions .checkmark {
+  inset-inline-end: -.05rem;
+  inset-block-start: -.05rem;
+}
+
+.option:has(:checked) .checkmark {
+  visibility: visible;
+}
+
+@media (width < 23rem) {
+  .categoryOptions {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .help {
   color: var(--muted);
-  font-size: .9rem;
+}
+
+.selectionActions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 2lh;
+  gap: .5rem;
+  color: var(--muted);
+  font-size: 1.035rem;
+}
+
+@media (width < 22rem) {
+  .selectionActions {
+    min-height: 3lh;
+  }
 }
 
 .selectAll {
-  justify-self: start;
+  min-height: 2.75rem;
+  width: 8.75rem;
+  padding: .3rem .5rem;
+  border: 1px solid var(--secondary-ink);
+  border-radius: .65rem;
+  background: transparent;
+  color: var(--secondary-ink);
+  box-shadow: none;
+  font-size: 1.22rem;
 }
 
-.logout {
-  justify-self: end;
-  width: calc((100% - .65rem) / 2);
+.selectAll:not(:disabled):is(:hover, :active) {
+  background: var(--tint);
+  transform: none;
+  box-shadow: none;
 }
 
 .navigation {
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  justify-self: center;
+  width: var(--configuration-content-width);
   margin-top: .65rem;
+}
+
+.homeLink,
+.navigation > button {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  padding: .65rem .45rem;
+  gap: .35rem;
+  min-width: 0;
+}
+
+.homeLink {
+  font-size: clamp(1.25rem, 6.15vw, 1.5rem);
+  justify-self: start;
+  max-width: 100%;
+}
+
+.homeLink svg,
+.navigation svg {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.homeLink span,
+.navigation span {
+  min-width: 0;
 }
 
 .navigation > button:disabled {
   box-shadow: 0 4px 0 #dce1db;
 }
 
-.srOnly {
+.previous {
+  border-color: #9aa8b8;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+
+.previous:not(:disabled):is(:hover, :active) {
+  background: var(--tint);
+  box-shadow: none;
+  transform: none;
+}
+
+.previous:not(:disabled):active {
+  border-color: var(--muted);
+}
+
+.navigation > .previous:disabled {
+  box-shadow: none;
+  opacity: .6;
+}
+
+.srOnly,
+.option input {
   position: absolute;
   width: 1px;
   height: 1px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;

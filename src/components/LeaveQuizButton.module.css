@@ -12,9 +12,8 @@
   padding: .25rem .3rem;
   border-radius: .5rem;
   color: #982f36;
-  font-size: .9rem;
-  text-decoration: underline;
-  text-underline-offset: .15em;
+  font-size: 1.35rem;
+  text-decoration: none;
 }
 
 .leaveButton:hover,
@@ -24,11 +23,16 @@
   background: var(--tint);
 }
 
-.leaveButton svg,
 .closeButton svg {
   flex: none;
   width: 1.125rem;
   height: 1.125rem;
+}
+
+.leaveButton svg {
+  flex: none;
+  width: 1.6875rem;
+  height: 1.6875rem;
 }
 
 .dialog {
@@ -79,4 +83,12 @@
   min-height: 2.75rem;
   padding-inline: .5rem;
   border-radius: .75rem;
+}
+
+.roomDialog {
+  font-size: clamp(1.15rem, 5vw, 1.5rem);
+}
+
+.roomDialog h2 {
+  font-size: clamp(1.65rem, 6vw, 2.55rem);
 }

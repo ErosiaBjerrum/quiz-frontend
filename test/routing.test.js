@@ -13,13 +13,21 @@ const vite = await createServer({
 after(() => vite.close());
 
 const { default: App, AppRoutes } = await vite.ssrLoadModule("/src/App.jsx");
-const { default: QuizConfiguration } = await vite.ssrLoadModule("/src/components/QuizConfiguration.jsx");
+const { default: QuizConfiguration, Options } = await vite.ssrLoadModule("/src/components/QuizConfiguration.jsx");
+const { getCategoryIcon } = await vite.ssrLoadModule("/src/components/categoryIcons.js");
+const { difficulties, scoringModes } = await vite.ssrLoadModule("/src/components/quizSettings.js");
 const { default: JoinScreen } = await vite.ssrLoadModule("/src/components/JoinScreen.jsx");
 
 function renderRoute(path, session) {
   return renderToStaticMarkup(
     createElement(MemoryRouter, { initialEntries: [path] }, createElement(AppRoutes, { session })),
   );
+}
+
+function assertBackLink(page, destination) {
+  const links = page.match(/<a\b[^>]*aria-label="Tilbage"[^>]*>/g) ?? [];
+  assert.equal(links.length, 1);
+  assert.ok(links[0].includes(`href="${destination}"`));
 }
 
 test("the app waits for session restoration before showing account choices", () => {
@@ -62,6 +70,19 @@ test("the profile is linked and rendered only for a signed-in user", () => {
   assert.match(renderRoute("/min-profil", session), />Google<\/dd>/);
 });
 
+test("administration is linked and rendered only for an administrator", () => {
+  const regular = { user: { id: 1, role: "USER" }, token: "test" };
+  const admin = { user: { id: 2, role: "ADMIN" }, token: "test" };
+  assert.doesNotMatch(renderRoute("/"), /Administration/);
+  assert.doesNotMatch(renderRoute("/", regular), /Administration/);
+  assert.doesNotMatch(renderRoute("/administration", regular), /Opret spørgsmål/);
+  assert.match(renderRoute("/", admin), /href="\/administration"[^>]*>Administration/);
+  const administration = renderRoute("/administration", admin);
+  assert.match(administration, /Opret spørgsmål/);
+  assert.match(administration, /Importér spørgsmål/);
+  assert.match(administration, /Spørgsmålsbank/);
+});
+
 test("the home page acknowledges a deleted account", () => {
   const page = renderRoute({ pathname: "/", state: { accountDeleted: true } });
   assert.match(page, /role="status">Din konto er slettet\.<\/p>/);
@@ -76,41 +97,82 @@ for (const action of ["opret", "deltag"]) {
     assert.match(page, new RegExp(`href="/${action}/spil"[^>]*>Spil som gæst</a>`));
     assert.match(page, new RegExp(`href="/${action}/log-ind"[^>]*>Log på</a>`));
     assert.match(page, new RegExp(`href="/${action}/registrer"[^>]*>Opret bruger</a>`));
+    assertBackLink(page, "/");
 
     for (const accountPath of ["log-ind", "registrer"]) {
-      assert.match(renderRoute(`/${action}/${accountPath}`),
-        new RegExp(`href="/${action}"[^>]*>Tilbage</a>`));
+      assertBackLink(renderRoute(`/${action}/${accountPath}`), `/${action}`);
     }
   });
 }
 
-test("the create route defaults to singleplayer without a player name and the join route requests a room code", () => {
+test("the create route offers two unselected mode buttons without a next button", () => {
   const create = renderRoute("/opret/spil");
   assert.match(create, /Trin 1 af 4/);
-  assert.match(create, /<input[^>]*checked[^>]*value="singleplayer"/);
-  assert.match(create, /Multiplayer/);
-  assert.doesNotMatch(create, /<input[^>]*checked[^>]*value="multiplayer"/);
-  assert.match(create, /<button type="submit">Næste<\/button>/);
-  assert.doesNotMatch(create, /Dit spillernavn|id="username"|Antal spørgsmål|Rumkode/);
+  assert.match(create, /Hvem spiller med\?/);
+  assert.equal((create.match(/<button[^>]*class="[^"]*modeCard[^"]*"/g) ?? []).length, 2);
+  assert.doesNotMatch(create, /data-selected=/);
+  assert.match(create, /<img[^>]*\/>Bare mig<\/button>/);
+  assert.match(create, /<img[^>]*\/>Vi er flere<\/button>/);
+  assert.match(create, /<a[^>]*href="\/"[^>]*>.*?<span>Til forsiden<\/span><\/a>/);
+  assert.doesNotMatch(create, /type="(?:radio|submit)"|Næste|Dit spillernavn|Antal spørgsmål|Log af|Rumkode/);
+});
 
+test("difficulty cards retain checkboxes and show one to five decorative coins", () => {
+  const page = renderToStaticMarkup(createElement(Options, {
+    name: "difficulty", label: "Sværhedsgrader", options: difficulties,
+    selected: ["MEDIUM"], multiple: true, showDifficulty: true,
+  }));
+  const cards = page.match(/<label\b.*?<\/label>/g);
+  assert.equal(cards.length, 5);
+  cards.forEach((card, index) => {
+    assert.match(card, /type="checkbox"/);
+    assert.equal((card.match(/🪙/gu) ?? []).length, index + 1);
+    assert.match(card, /class="[^"]*checkmark[^"]*"[^>]*><svg/);
+    assert.equal(card.includes('checked=""'), index === 2);
+  });
+});
+
+test("point mode cards retain their radio values and share the selected card badge", () => {
+  const page = renderToStaticMarkup(createElement(Options, {
+    name: "scoring-mode", label: "Pointmodel", options: scoringModes, selected: "CLASSIC",
+  }));
+  assert.match(page, /🐢<\/span> Stille og roligt/u);
+  assert.match(page, /⚡<\/span> Tænk hurtigt!/u);
+  assert.match(page, /type="radio"[^>]*checked=""[^>]*value="CLASSIC"/);
+  assert.match(page, /type="radio"[^>]*value="SPEED_BONUS"/);
+  assert.equal((page.match(/class="[^"]*checkmark[^"]*"/g) ?? []).length, 2);
+});
+
+test("category icons match the supplied names and unknown names use the default icon", async () => {
+  const icons = {
+    "90'erne": "90s", Bornholm: "bornholm", Danmark: "denmark", "Film og tv": "film-tv",
+    Gaming: "gaming", Geografi: "geography", Historie: "history", Natur: "nature",
+    Politik: "politics", Programmering: "programming", Sprog: "language", Teknologi: "technology",
+    Underholdning: "entertainment", Videnskab: "science", "Ny kategori": "default",
+  };
+  for (const [name, filename] of Object.entries(icons)) {
+    const icon = await vite.ssrLoadModule(`/src/assets/icons/${filename}.svg`);
+    assert.equal(getCategoryIcon(name), icon.default);
+  }
+});
+
+test("the join route still requests a room code", () => {
   const join = renderRoute("/deltag/spil");
   assert.match(join, /Rumkode/);
   assert.match(join, /Deltag i multiplayer/);
+  assertBackLink(join, "/deltag");
   assert.doesNotMatch(join, /Antal spørgsmål/);
 });
 
-test("registered players see their account name and can continue from the default singleplayer mode", () => {
+test("registered players see their account name in a closed profile menu with a logout action", () => {
   const page = renderToStaticMarkup(
     createElement(MemoryRouter, null, createElement(QuizConfiguration, {
       user: { displayName: "Quizbruger" },
     })),
   );
-  assert.match(page, /Logget på som: Quizbruger/);
-  assert.doesNotMatch(page, /Dit spillernavn|id="username"/);
-  assert.match(page, /<input[^>]*checked[^>]*value="singleplayer"/);
-  assert.match(page, /<button type="submit">Næste<\/button>/);
-  assert.match(page, /<button[^>]*type="button">Log af<\/button>/);
-  assert.doesNotMatch(page, /Test JWT/);
+  assert.match(page, /<details[^>]*><summary>.*?<span>Quizbruger<\/span>.*?<\/summary><div[^>]*><button type="button">Log af<\/button><\/div><\/details>/);
+  assert.match(page, /<a[^>]*href="\/"[^>]*>.*?<span>Til forsiden<\/span><\/a>/);
+  assert.doesNotMatch(page, /<details[^>]*\bopen\b|Logget på som|Dit spillernavn|id="username"|Test JWT/);
 });
 
 test("registered players can log out from the join route", () => {
@@ -121,6 +183,7 @@ test("registered players can log out from the join route", () => {
   );
   assert.match(page, /Logget på som: Quizbruger/);
   assert.match(page, /<button[^>]*type="button">Log af<\/button>/);
+  assertBackLink(page, "/");
   assert.doesNotMatch(page, /Test JWT|id="username"/);
 });
 
@@ -129,7 +192,7 @@ test("returning to a marked singleplayer route without a session shows the inter
   assert.match(page, /<h2>Quizzen er afbrudt<\/h2>/);
   assert.match(page, /role="alert"[^>]*>Quizzen blev afbrudt, da du forlod eller genindlæste siden\./);
   assert.match(page, />Til forsiden<\/button>/);
-  assert.doesNotMatch(page, /Spiltype/);
+  assert.doesNotMatch(page, /Hvem spiller med\?/);
 });
 
 test("the singleplayer marker does not interrupt the multiplayer join route", () => {

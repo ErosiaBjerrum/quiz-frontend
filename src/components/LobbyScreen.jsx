@@ -5,7 +5,7 @@ import LeaveQuizButton from "./LeaveQuizButton";
 import QuizInterrupted from "./QuizInterrupted";
 import { isId, isRound } from "./questionData";
 import { applyMultiplayerError } from "./quizData";
-import { accountAlreadyInRoomError } from "./quizSettings";
+import { accountAlreadyInRoomError, scoringModes } from "./quizSettings";
 import { WS_URL } from "../backendConfig";
 import screen from "./Screen.module.css";
 import countdownStyles from "./StartCountdown.module.css";
@@ -207,53 +207,78 @@ function LobbyScreen({ room, onLeave }) {
 
   return (
     <LobbyWaitingRoom roomCode={room.roomCode} participants={game.participants ?? []}
+      numberOfQuestions={room.numberOfQuestions} scoringMode={room.scoringMode}
       isHost={isHost} canStart={game.canStart === true} connecting={game.type === "CONNECTING"}
       error={game.error} onStart={startQuiz} onLeave={leaveRoom} />
   );
 }
 
-function LobbyWaitingRoom({ roomCode, participants, isHost, canStart, connecting, error, onStart, onLeave }) {
+export function LobbyWaitingRoom({ roomCode, participants, numberOfQuestions, scoringMode, isHost, canStart, connecting, error, onStart, onLeave }) {
+  const scoring = scoringModes.find(({ value }) => value === scoringMode);
+
+  useEffect(() => {
+    document.body.scrollTo(0, 0);
+  }, []);
+
   return (
-    <main className={screen.lobby}>
-      <LeaveQuizButton onLeave={onLeave} role={isHost ? "host" : "participant"} disabled={connecting} />
+    <>
+      <header className={screen.lobbyToolbar}>
+        <LeaveQuizButton onLeave={onLeave} role={isHost ? "host" : "participant"} disabled={connecting} inRoom />
+      </header>
 
-      <h2>Quizlobby</h2>
-      <div className={screen.lobbyRoom}>
-        <p className={screen.roomCode}>Rumkode <strong>{roomCode}</strong></p>
-        <p>Del rumkoden med dine medspillere</p>
-      </div>
+      <main className={screen.lobby}>
+        <h2>Er alle klar?</h2>
+        <div className={screen.lobbyRoom}>
+          <p className={screen.roomCode}>Rumkode <strong>{String(roomCode ?? "").split("").map((digit, index) => (
+            <span key={index}>{digit}</span>
+          ))}</strong></p>
+          <p>Del koden med de andre</p>
+          {Number.isInteger(numberOfQuestions) && numberOfQuestions > 0 && scoring && (
+            <p className={screen.lobbySummary}>
+              <span className={screen.lobbyInfo}>
+                <span className={screen.lobbyInfoIcon} aria-hidden="true">📝</span>
+                <span>{numberOfQuestions} spørgsmål</span>
+              </span>
+              <span className={screen.lobbyInfo}>
+                <span className={screen.lobbyInfoIcon} aria-hidden="true">{scoring.emoji}</span>
+                <span>{scoring.label}</span>
+              </span>
+            </p>
+          )}
+        </div>
 
-      <div className={screen.lobbyParticipants}>
-        <h3>Deltagere ({participants.length})</h3>
-        <ul className={screen.players} role="list">
-          {participants.map((participant, index) => (
-            <li key={participant}>
-              <span>{participant}</span>
-              {index === 0 && (
-                <svg className={screen.hostCrown} viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  strokeWidth="2" strokeLinejoin="round" role="img" aria-label="Vært">
-                  <path d="M3 7l4 4 5-6 5 6 4-4-2 12H5z" />
-                </svg>
+        <div className={screen.lobbyParticipants}>
+          <h3>Deltagere ({participants.length})</h3>
+          <ul className={screen.players} role="list">
+            {participants.map((participant, index) => (
+              <li key={participant}>
+                <span>{participant}</span>
+                {index === 0 && (
+                  <svg className={screen.hostCrown} viewBox="0 0 24 24" stroke="currentColor"
+                    strokeWidth="2" strokeLinejoin="round" role="img" aria-label="Vært">
+                    <path d="M3 7l4 4 5-6 5 6 4-4-2 12H5z" />
+                  </svg>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className={screen.lobbyStart}>
+          {isHost ? (
+            <>
+              <button onClick={onStart} disabled={!canStart}>Start quiz</button>
+              {!canStart && participants.length < 2 && (
+                <p className={screen.lobbyWaiting}>Vi venter på flere <span className={screen.waitingPhrase}>spillere <span className={screen.waitingDots} aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></span></p>
               )}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className={screen.lobbyStart}>
-        {isHost ? (
-          <>
-            <button onClick={onStart} disabled={!canStart}>Start quiz</button>
-            {!canStart && (
-              <p className={screen.lobbyWaiting}>Der skal være mindst 2 spillere for at starte</p>
-            )}
-          </>
-        ) : (
-          <p className={screen.lobbyWaiting}>Venter på, at værten starter quizzen…</p>
-        )}
-        {error && <p className={screen.error} role="alert">{error}</p>}
-      </div>
-    </main>
+            </>
+          ) : (
+            <p className={screen.lobbyWaiting}>Venter på, at værten starter quizzen…</p>
+          )}
+          {error && <p className={screen.error} role="alert">{error}</p>}
+        </div>
+      </main>
+    </>
   );
 }
 

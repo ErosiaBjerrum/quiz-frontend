@@ -5,14 +5,13 @@
 }
 
 .progress {
-  position: relative;
-  inset-inline-start: var(--progress-inline-offset, 0px);
   display: grid;
   justify-self: center;
   gap: .5rem;
-  width: min(var(--progress-available-width, 100%), 22rem);
+  width: var(--progress-width, min(100%, 22rem));
   color: var(--muted);
   font-weight: 650;
+  font-size: var(--progress-font-size, inherit);
   font-variant-numeric: tabular-nums;
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import styles from "./QuestionTimer.module.css";
 
-function QuestionTimer({ timing: { duration, endTime }, concealed = false }) {
+function QuestionTimer({ timing: { duration, endTime }, concealed = false, answered = false }) {
   const [initialRemaining] = useState(() => Math.max(0, Math.min(duration, endTime - performance.now())));
   const [remaining, setRemaining] = useState(initialRemaining);
 
@@ -13,23 +13,32 @@ function QuestionTimer({ timing: { duration, endTime }, concealed = false }) {
       if (timeLeft === 0) window.clearInterval(interval);
     };
     const interval = window.setInterval(update, 50);
+    const deadline = window.setTimeout(update, Math.max(0, Math.ceil(endTime - performance.now())));
     update();
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(deadline);
+    };
   }, [duration, endTime, concealed]);
 
   const fraction = remaining / duration;
-  const color = fraction >= .5 ? styles.green : fraction >= .2 ? styles.orange : styles.red;
+  const color = fraction > .5 ? styles.green : fraction > .25 ? styles.orange : styles.red;
+  const urgent = !concealed && !answered && remaining > 0 && remaining <= 10_000;
 
   return (
     <div className={`${styles.timer} ${color}`} role="timer" aria-label="Sekunder tilbage"
       aria-hidden={concealed ? true : undefined}>
       <span>{Math.ceil(remaining / 1000)}</span>
-      <div className={styles.track} aria-hidden="true">
-        <div className={styles.fill} style={{
-          animationDuration: `${duration}ms`,
-          animationDelay: `${initialRemaining - duration}ms`,
-        }} />
-      </div>
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle className={styles.track} cx="50" cy="50" r="44" />
+        <circle className={styles.fill} cx="50" cy="50" r="44" pathLength="100"
+          visibility={remaining === 0 ? "hidden" : undefined}
+          style={{
+            animationDuration: `${duration}ms`,
+            animationDelay: `${initialRemaining - duration}ms`,
+          }} />
+      </svg>
+      {urgent && <div className={styles.edgeGlow} aria-hidden="true" />}
     </div>
   );
 }

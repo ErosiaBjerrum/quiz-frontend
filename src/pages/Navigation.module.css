@@ -3,10 +3,6 @@
   width: min(100%, 13.5rem);
 }
 
-.choiceActions > .back {
-  margin-top: 1.1rem;
-}
-
 .back {
   justify-self: start;
   display: inline-flex;

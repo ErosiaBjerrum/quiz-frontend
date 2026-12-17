@@ -1,13 +1,27 @@
 .timer {
   display: grid;
+  place-items: center;
   justify-self: center;
-  gap: .45rem;
-  width: min(50%, 11rem);
+  width: var(--timer-size, 7rem);
+  aspect-ratio: 1;
   text-align: center;
-  font-size: clamp(2rem, 7vw, 3rem);
+  font-size: var(--timer-font-size, clamp(2.5rem, 8.75vw, 3.75rem));
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+}
+
+.timer > span,
+.timer > svg {
+  grid-area: 1 / 1;
+}
+
+.timer > svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 6;
+  transform: rotate(-90deg);
 }
 
 .green { color: #197044; }
@@ -16,21 +30,38 @@
 .red { color: #b42432; }
 
 .track {
-  height: .45rem;
-  overflow: hidden;
-  border-radius: 1rem;
-  background: #e4e9e2;
+  stroke: #e4e9e2;
 }
 
 .fill {
-  height: 100%;
-  border-radius: inherit;
-  background: currentColor;
-  transform-origin: left center;
+  stroke: currentColor;
+  stroke-dasharray: 100 100;
+  stroke-linecap: round;
   animation: drain linear both;
 }
 
 @keyframes drain {
-  from { transform: scaleX(1); }
-  to { transform: scaleX(0); }
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -100; }
+}
+
+.edgeGlow {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  box-shadow: inset 0 0 clamp(3rem, 9vw, 6.5rem) #b42432;
+  animation: glowPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes glowPulse {
+  0%, 100% { opacity: .34; }
+  50% { opacity: .96; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edgeGlow {
+    animation: none;
+    opacity: .56;
+  }
 }

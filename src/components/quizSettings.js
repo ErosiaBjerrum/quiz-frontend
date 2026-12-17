@@ -13,3 +13,8 @@ export const difficulties = [
   { value: "HARD", label: "Svær" },
   { value: "VERY_HARD", label: "Meget svær" },
 ];
+
+export const scoringModes = [
+  { value: "CLASSIC", emoji: "🐢", label: "Stille og roligt", description: "Point efter sværhedsgrad." },
+  { value: "SPEED_BONUS", emoji: "⚡", label: "Tænk hurtigt!", description: "Hurtigere rigtige svar giver flere point." },
+];

@@ -84,7 +84,9 @@ function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
 
     if (path) {
       if (!response.data) return setError("Kunne ikke kommunikere med serveren.");
-      return setRoom({ ...response.data, isHost: path === "/rooms" });
+      const isHost = path === "/rooms";
+      return setRoom({ ...response.data, isHost,
+        ...(isHost && { numberOfQuestions: settings.numberOfQuestions, scoringMode: settings.scoringMode }) });
     }
 
     const { sessionId, participantToken, round } = response.data ?? {};
@@ -165,7 +167,9 @@ function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
     user,
     async onLogout() {
       setError(null);
-      if (!await onLogout()) setError("Kunne ikke logge ud. Prøv igen.");
+      const loggedOut = await onLogout();
+      if (!loggedOut) setError("Kunne ikke logge ud. Prøv igen.");
+      return loggedOut;
     },
   };
 

@@ -1,28 +1,87 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import DifficultyIcon from "./DifficultyIcon";
 import QuestionProgress from "./QuestionProgress";
+import { getCategoryIcon } from "./categoryIcons";
+import singleplayer from "../assets/icons/singleplayer.svg";
+import multiplayerIllustration from "../assets/icons/multiplayer.svg";
 import screen from "./Screen.module.css";
 import styles from "./QuizConfiguration.module.css";
-import { difficulties, isMultiplayerNameValid, multiplayerNameError } from "./quizSettings";
+import { difficulties, isMultiplayerNameValid, multiplayerNameError, scoringModes } from "./quizSettings";
 import { requestCategories } from "./quizData";
 
-const steps = ["Spiltype", "Antal spørgsmål", "Vælg én eller flere sværhedsgrader", "Kategorier"];
+const steps = ["Hvem spiller med?", "Hvor quizsulten er du?", "Hvor skarp er du?", "Hvad ved du noget om?"];
 const modes = [
-  { value: "singleplayer", label: "Singleplayer" },
-  { value: "multiplayer", label: "Multiplayer" },
+  { value: "singleplayer", label: "Bare mig", illustration: singleplayer },
+  { value: "multiplayer", label: "Vi er flere", illustration: multiplayerIllustration },
 ];
-const questionCounts = [5, 10, 15, 20].map((count) => ({ value: count, label: String(count) }));
-const scoringModes = [
-  { value: "CLASSIC", label: "Klassisk", description: "Point baseret på sværhedsgrad." },
-  { value: "SPEED_BONUS", label: "Hastighedsbonus", description: "Jo hurtigere du svarer korrekt, desto flere point får du." },
-];
+const questionCounts = [5, 10, 15, 20].map((count) => ({ value: count, label: String(count), description: "spørgsmål" }));
+function PlayerIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="7" r="3" />
+      <path d="M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2" />
+    </svg>
+  );
+}
 
-function Options({ name, label, options, selected, onChange, multiple = false, showDifficulty = false, className = "" }) {
+function Arrow({ right = false }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={right ? "M5 12h14m-7-7 7 7-7 7" : "M19 12H5m7-7-7 7 7 7"} />
+    </svg>
+  );
+}
+
+function ProfileMenu({ displayName, onLogout, disabled }) {
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    const menu = menuRef.current;
+
+    function closeOutside(event) {
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    }
+
+    function closeOnEscape(event) {
+      if (event.key !== "Escape" || !menu.open) return;
+      const focusInside = menu.contains(document.activeElement);
+      menu.open = false;
+      if (focusInside) menu.firstElementChild.focus();
+    }
+
+    document.addEventListener("click", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("click", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
+
+  return (
+    <details className={styles.profileMenu} ref={menuRef}>
+      <summary>
+        <PlayerIcon />
+        <span>{displayName}</span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"
+          strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m4 6 4 4 4-4" />
+        </svg>
+      </summary>
+      <div className={styles.profileDropdown}>
+        <button type="button" onClick={onLogout} disabled={disabled}>Log af</button>
+      </div>
+    </details>
+  );
+}
+
+export function Options({ name, label, options, selected, onChange, multiple = false, showDifficulty = false, className = "" }) {
   return (
     <fieldset className={`${styles.options} ${className}`}>
       <legend className={styles.srOnly}>{label}</legend>
-      {options.map(({ value, label: optionLabel, description }, index) => (
+      {options.map(({ value, label: optionLabel, description, icon, emoji }, index) => (
         <label className={styles.option} key={value}>
           <input
             type={multiple ? "checkbox" : "radio"}
@@ -31,25 +90,52 @@ function Options({ name, label, options, selected, onChange, multiple = false, s
             checked={multiple ? selected.includes(value) : selected === value}
             onChange={() => onChange(value)}
           />
-          <span>{optionLabel}{description && <span className={styles.optionDescription}>{description}</span>}</span>
           {showDifficulty && <DifficultyIcon level={index + 1} className={styles.optionIcon} />}
+          <span className={styles.optionContent}>
+            {icon && <img className={styles.categoryIcon} src={icon} alt="" />}
+            <span className={styles.optionLabel}>{emoji && <><span className={styles.scoringEmoji} aria-hidden="true">{emoji}</span>{" "}</>}{optionLabel}{description && <span className={styles.optionDescription}>{description}</span>}</span>
+          </span>
+          {showDifficulty && (
+            <span className={styles.coins} aria-hidden="true">
+              {Array.from({ length: index + 1 }, (_, coinIndex) => <span key={coinIndex}>🪙</span>)}
+            </span>
+          )}
+          <span className={styles.checkmark} aria-hidden="true">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2"
+              strokeLinecap="round" strokeLinejoin="round"><path d="m4 8 3 3 5-6" /></svg>
+          </span>
         </label>
       ))}
     </fieldset>
   );
 }
 
+function SelectionActions({ options, selected, onChange, showCount = false }) {
+  const allSelected = selected.length === options.length;
+
+  return (
+    <div className={styles.selectionActions}>
+      {showCount ? <span aria-live="polite">{selected.length} af {options.length} valgt</span>
+        : <span>🪙 Jo sværere, jo flere point</span>}
+      <button className={styles.selectAll} type="button"
+        onClick={() => onChange(allSelected ? [] : options.map(({ value }) => value))}>
+        {allSelected ? "Fravælg alle" : "Vælg alle"}
+      </button>
+    </div>
+  );
+}
+
 function focusStepHeading(heading) {
   if (heading) {
     heading.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
+    document.body.scrollTo(0, 0);
   }
 }
 
 function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
   const [step, setStep] = useState(0);
   const [settings, setSettings] = useState({
-    mode: "singleplayer",
+    mode: null,
     guestName: "",
     numberOfQuestions: null,
     scoringMode: "CLASSIC",
@@ -59,27 +145,30 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
   const [categories, setCategories] = useState(null);
   const categoriesLoading = categories === null;
   const categoryOptions = Array.isArray(categories) ? categories : [];
-  const title = steps[step];
+  const guestNameStep = step === "guestName";
+  const stepIndex = guestNameStep ? 0 : step;
+  const title = guestNameStep ? "Vi er flere" : steps[stepIndex];
   const multiplayer = settings.mode === "multiplayer";
   const needsGuestName = multiplayer && !user;
   const username = needsGuestName ? settings.guestName.trim() : "Gæst";
   const nameInvalid = needsGuestName && !isMultiplayerNameValid(username);
-  const allCategoriesSelected = settings.categoryIds.length === categoryOptions.length;
+  const showNameError = nameInvalid && settings.guestName.length > 0;
   const finalStep = step === steps.length - 1;
   const validSteps = [
-    Boolean(username) && !nameInvalid,
+    settings.mode !== null && !nameInvalid,
     settings.numberOfQuestions !== null,
     settings.difficultyLevels.length > 0,
     settings.categoryIds.length > 0,
   ];
-  const canSubmit = !submitting && (finalStep ? validSteps.every(Boolean) : validSteps[step]);
+  const canSubmit = !submitting && (finalStep ? validSteps.every(Boolean) : validSteps[stepIndex]);
 
   useEffect(() => {
     if (!categoriesLoading) return;
     const controller = new AbortController();
     requestCategories(controller.signal).then(data => {
       if (!controller.signal.aborted) {
-        setCategories(data ? data.map(({ id, name }) => ({ value: id, label: name })) : "error");
+        setCategories(data ? data.map(({ id, name }) => ({ value: id, label: name, icon: getCategoryIcon(name) }))
+          .sort((a, b) => a.label.localeCompare(b.label, "da")) : "error");
       }
     });
 
@@ -88,6 +177,21 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
 
   function changeSetting(name, value) {
     setSettings((previous) => ({ ...previous, [name]: value }));
+  }
+
+  function chooseMode(mode) {
+    changeSetting("mode", mode);
+    setStep(mode === "multiplayer" && !user ? "guestName" : 1);
+  }
+
+  function goBack() {
+    if (guestNameStep) setStep(0);
+    else if (step === 1 && needsGuestName) setStep("guestName");
+    else setStep(step - 1);
+  }
+
+  async function logout() {
+    if (await onLogout()) setStep(0);
   }
 
   function toggleSetting(name, value) {
@@ -101,9 +205,9 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
 
   function submit(event) {
     event.preventDefault();
-    if (!canSubmit) return;
+    if (step === 0 || !canSubmit) return;
     if (!finalStep) {
-      setStep(step + 1);
+      setStep(stepIndex + 1);
       return;
     }
 
@@ -116,45 +220,50 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
     }, multiplayer);
   }
 
-  const stepHeading = (
-    <h2 key={step} id="configuration-title" ref={focusStepHeading} tabIndex={-1}>
-      {step === 2 ? <>Vælg én eller<br />flere sværhedsgrader</> : title}
-    </h2>
-  );
-
   return (
     <>
-      <QuestionProgress progress={{ current: step + 1, total: steps.length }} label="Trin" />
+      <header className={styles.configurationHeader}>
+        <div className={styles.toolbar}>
+          {step === 0 && (
+            <Link className={`button ${styles.previous} ${styles.homeLink}`} to="/">
+              <Arrow /><span>Til forsiden</span>
+            </Link>
+          )}
+          {user && <ProfileMenu displayName={user.displayName} onLogout={logout} disabled={submitting} />}
+        </div>
+        <QuestionProgress progress={{ current: stepIndex + 1, total: steps.length }} label="Trin" />
+      </header>
       <form
-        className={finalStep ? `${styles.configuration} ${styles.categoryStep}` : styles.configuration}
+        className={styles.configuration}
         onSubmit={submit}
         aria-labelledby="configuration-title"
       >
-        {step !== 2 && stepHeading}
+        <h2 key={step} id="configuration-title" ref={focusStepHeading} tabIndex={-1}>{title}</h2>
         {step === 0 && (
+          <div className={styles.modeChoices}>
+            {modes.map(({ value, label, illustration }) => (
+              <button key={value} type="button" className={styles.modeCard}
+                onClick={() => chooseMode(value)}>
+                <img src={illustration} alt="" />
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {guestNameStep && (
           <>
-            <Options name="mode" label={title} options={modes} selected={settings.mode}
-              onChange={(value) => changeSetting("mode", value)} />
-            {user && (
-              <>
-                <p className={screen.signedIn}>Logget på som: {user.displayName}</p>
-                <button className={`${screen.secondary} ${styles.logout}`} type="button" onClick={onLogout}>Log af</button>
-              </>
-            )}
-            {needsGuestName && (
-              <div className={screen.field}>
-                <label htmlFor="username">Dit spillernavn</label>
-                <input id="username" value={settings.guestName} required
-                  aria-describedby={nameInvalid ? "player-name-error" : undefined}
-                  onChange={(event) => changeSetting("guestName", event.target.value)} />
-              </div>
-            )}
-            {nameInvalid && <p id="player-name-error" className={screen.error}>{multiplayerNameError}</p>}
+            <div className={`${screen.field} ${styles.guestName}`}>
+              <label htmlFor="username">Dit spillernavn</label>
+              <input id="username" value={settings.guestName} required
+                aria-describedby={showNameError ? "player-name-error" : undefined}
+                onChange={(event) => changeSetting("guestName", event.target.value)} />
+            </div>
+            {showNameError && <p id="player-name-error" className={screen.error}>{multiplayerNameError}</p>}
           </>
         )}
         {step === 1 && (
           <>
-            <Options name="question-count" label={title}
+            <Options name="question-count" label="Antal spørgsmål" className={styles.questionCounts}
               options={questionCounts}
               selected={settings.numberOfQuestions} onChange={(value) => changeSetting("numberOfQuestions", value)} />
             {multiplayer && (
@@ -164,49 +273,52 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
           </>
         )}
         {step === 2 && (
-          <div className={styles.difficultyStep}>
-            {stepHeading}
-            <Options name="difficulty" label={title} options={difficulties} selected={settings.difficultyLevels}
-              onChange={(value) => toggleSetting("difficultyLevels", value)} multiple showDifficulty />
-          </div>
+          <>
+            <p className={styles.instructions}>Vælg én eller flere sværhedsgrader.</p>
+            <div className={styles.selectionGroup}>
+              <SelectionActions options={difficulties} selected={settings.difficultyLevels}
+                onChange={(value) => changeSetting("difficultyLevels", value)} />
+              <Options name="difficulty" label="Sværhedsgrader" options={difficulties} selected={settings.difficultyLevels}
+                onChange={(value) => toggleSetting("difficultyLevels", value)} multiple showDifficulty className={styles.difficultyOptions} />
+            </div>
+          </>
         )}
         {finalStep && (
           <>
+            <p className={styles.instructions}>Vælg én eller flere kategorier.</p>
             {categories === "error" ? (
               <>
                 <p className={screen.error} role="alert">Kategorierne kunne ikke hentes.</p>
-                <button className={screen.secondary} type="button" onClick={() => setCategories(null)}>Prøv igen</button>
+                <button className={`${screen.secondary} ${styles.retry}`} type="button" onClick={() => setCategories(null)}>Prøv igen</button>
               </>
             ) : categoriesLoading ? (
               <p className={styles.help} role="status">Henter kategorier…</p>
             ) : categoryOptions.length === 0 ? (
               <p className={styles.help} role="status">Der er ingen tilgængelige kategorier.</p>
             ) : (
-              <fieldset className={styles.categoryChoices} disabled={submitting}>
+              <fieldset className={styles.selectionGroup} disabled={submitting}>
                 <legend className={styles.srOnly}>Vælg kategorier</legend>
-                <button className={`${screen.secondary} ${styles.selectAll}`} type="button"
-                  onClick={() => changeSetting("categoryIds", allCategoriesSelected ? [] : categoryOptions.map(({ value }) => value))}>
-                  {allCategoriesSelected ? "Fravælg alle" : "Vælg alle"}
-                </button>
-                <Options name="category" label={title} options={categoryOptions}
-                  selected={settings.categoryIds} onChange={(value) => toggleSetting("categoryIds", value)} multiple />
+                <SelectionActions options={categoryOptions} selected={settings.categoryIds} showCount
+                  onChange={(value) => changeSetting("categoryIds", value)} />
+                <Options name="category" label="Kategorier" options={categoryOptions}
+                  selected={settings.categoryIds} onChange={(value) => toggleSetting("categoryIds", value)} multiple className={styles.categoryOptions} />
               </fieldset>
             )}
           </>
         )}
 
         {error && <p className={screen.error} role="alert">{error}</p>}
-        <div className={styles.navigation}>
-          {step === 0 ? (
-            <Link className={`button ${screen.secondary}`} to={user ? "/" : ".."}>Tilbage</Link>
-          ) : (
-            <button type="button" className={screen.secondary} disabled={submitting}
-              onClick={() => setStep(step - 1)}>Tilbage</button>
-          )}
-          <button type="submit" disabled={!canSubmit}>
-            {finalStep ? (multiplayer ? "Opret lobby" : "Start quiz") : "Næste"}
-          </button>
-        </div>
+        {step !== 0 && (
+          <div className={styles.navigation}>
+            <button type="button" className={styles.previous} onClick={goBack} disabled={submitting}>
+              <Arrow /><span>Forrige</span>
+            </button>
+            <button type="submit" disabled={!canSubmit}>
+              <span>{finalStep ? (multiplayer ? "Opret rum" : "Start quiz") : guestNameStep ? "Fortsæt" : "Næste"}</span>
+              {(!finalStep || multiplayer) && <Arrow right />}
+            </button>
+          </div>
+        )}
       </form>
     </>
   );

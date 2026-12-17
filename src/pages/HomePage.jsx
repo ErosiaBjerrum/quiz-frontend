@@ -13,6 +13,9 @@ function HomePage({ user }) {
         <Link className="button" to="/opret">Opret quiz</Link>
         <Link className={`button ${styles.join}`} to="/deltag">Deltag i quiz</Link>
         {user && <Link className={`button ${styles.join}`} to="/min-profil">Min profil</Link>}
+        {user?.role === "ADMIN" && (
+          <Link className={`button ${styles.join}`} to="/administration">Administration</Link>
+        )}
       </div>
       {state?.accountDeleted && <p role="status">Din konto er slettet.</p>}
     </main>

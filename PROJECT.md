@@ -38,6 +38,8 @@ Frontend og backend ligger i separate Git-repositories, men er tilgængelige i s
 
 **Funktionelt stop for BornQuiz 1.0.** Fase 3A–3G er godkendt og afsluttet. Regressionen og Anders manuelle Google-prøve er dokumenteret i [QUALITY-REVIEW.md](QUALITY-REVIEW.md#fase-3g--afsluttende-regressionstest). Fase 4 afventer Anders og ChatGPTs drøftelse af den visuelle vision og arbejdsplanen. Driftsopgaverne ligger fortsat i fase 5.
 
+**Godkendt undtagelse.** BornQuiz 1.0 udvides med administration af spørgsmålsbanken før fase 4. Spilregler og øvrige funktionsbeslutninger følger stadig projektets faseplan.
+
 Projektets faseplan er:
 
 1. Fundament og refaktorering (afsluttet og godkendt).
@@ -182,6 +184,14 @@ Fem sværhedsgrader:
 - Den eksisterende kategori- og sværhedsbalancering har førsteprioritet. Blandt lige godt balancerede udvalg prioriteres flest spørgsmål, som ingen registreret deltager har set, og derefter laveste samlede `S`. Ved identisk belastning kan valget være tilfældigt. Det endelige udvalg blandes som hidtil.
 - Belastningen kan overstige 100. Gentagelser har ingen absolut grænse. Alle justerbare matematiske parametre samles som navngivne konstanter i backendens dedikerede service.
 - I 6D blev spørgsmålsudvælgelsen performancetestet med 10.000 spørgsmål og 10 registrerede deltagere. De supplerende scenarier afprøves i fase 3.
+
+### Administration af spørgsmålsbanken
+
+- Kun konti med backendrollen `ADMIN` kan hente administrative data og udføre ændringer. Administratorer har en selvstændig side til manuel oprettelse, JSON-import og redigering af spørgsmålsbanken. Siden bruger en desktop-first-tabel med en mobilvenlig oprettelsesformular.
+- Nye og redigerede spørgsmål har dansk redaktionelt indhold, én kategori, én af de fem sværhedsgrader og præcis fire forskellige svar, hvor ét er korrekt. Et billede er valgfrit. Validering og dubletkontrol ligger på serveren.
+- Banken understøtter søgning, kombinerede filtre, oprettelsesrækkefølge og sideinddeling på serveren. Deaktivering udelukker spørgsmål fra nye spil. Redigering og hurtige ændringer af sværhedsgrad bevarer de versioner, der allerede er valgt til en quiz, og personlig historik følger spørgsmålet på tværs af versioner.
+- AI-generering og faktatjek foregår uden for BornQuiz. Importen validerer og forhåndsviser op til 500 spørgsmål ad gangen. Administratoren kan rette, vælge og importere de gyldige rækker samlet. Ukendte kategorier kræver et eksplicit valg. Importfiler behandles uden et vedvarende kladdesystem. [JSON-format](QUESTION-IMPORT-FORMAT.md)
+- OpenTDB er udfaset. Eksisterende spørgsmål og resultater bevares. Godkendte PNG- og JPEG-billeder lagres i PostgreSQL og kan vises i begge spilformer.
 
 ## 7. General game mechanics
 

@@ -11,7 +11,7 @@ const vite = await createServer({
 });
 after(() => vite.close());
 
-const { default: LobbyScreen } = await vite.ssrLoadModule("/src/components/LobbyScreen.jsx");
+const { default: LobbyScreen, LobbyWaitingRoom } = await vite.ssrLoadModule("/src/components/LobbyScreen.jsx");
 const { default: MultiplayerLeaderboard } = await vite.ssrLoadModule("/src/components/MultiplayerLeaderboard.jsx");
 const { default: QuestionScreen } = await vite.ssrLoadModule("/src/components/QuestionScreen.jsx");
 const { default: ResultScreen } = await vite.ssrLoadModule("/src/components/ResultScreen.jsx");
@@ -88,23 +88,39 @@ test("the result shows bronze for a shared third place and only gold when everyo
 });
 
 test("the multiplayer lobby offers confirmed leave and initially disables the host's start button", () => {
-  const room = { ...quizSession, roomCode: "ABC123", username: "Quizbruger" };
-  const host = renderToStaticMarkup(createElement(LobbyScreen, { room: { ...room, isHost: true } }));
+  const room = { ...quizSession, roomCode: "0123", username: "Quizbruger" };
+  const host = renderToStaticMarkup(createElement(LobbyScreen, { room: { ...room, isHost: true, numberOfQuestions: 10, scoringMode: "SPEED_BONUS" } }));
   const participant = renderToStaticMarkup(createElement(LobbyScreen, { room }));
 
-  assert.match(host, /<h2>Quizlobby<\/h2>/);
-  assert.match(host, /Rumkode <strong>ABC123<\/strong>/);
-  assert.match(host, /Del rumkoden med dine medspillere/);
+  assert.match(host, /<h2>Er alle klar\?<\/h2>/);
+  assert.match(host, /Rumkode <strong><span>0<\/span><span>1<\/span><span>2<\/span><span>3<\/span><\/strong>/);
+  assert.match(host, /📝<\/span><span>10 spørgsmål<\/span>.*⚡<\/span><span>Tænk hurtigt!/u);
+  assert.match(host, /Del koden med de andre/);
   assert.match(host, /Deltagere \(0\)/);
   assert.doesNotMatch(host, /Session ID|Venter på, at værten starter quizzen/);
   assert.match(host, /<button[^>]*disabled[^>]*>Start quiz<\/button>/);
-  assert.match(host, /Der skal være mindst 2 spillere for at starte/);
-  assert.match(host, /<dialog[^>]*>[\s\S]*Afbryde quiz\?/);
+  assert.match(host, /Vi venter på flere <span[^>]*>spillere/);
+  assert.match(host, /<button[^>]*aria-haspopup="dialog"[^>]*>.*Forlad rum<\/button>/);
+  assert.match(host, /<dialog[^>]*>[\s\S]*Forlade rummet\?/);
   assert.doesNotMatch(participant, />Start quiz<\/button>/);
-  assert.doesNotMatch(participant, /Der skal være mindst 2 spillere for at starte/);
+  assert.doesNotMatch(participant, /Vi venter på flere|10 spørgsmål|Tænk hurtigt!/);
   assert.match(participant, /<div class="[^"]*lobbyStart[^"]*"><p[^>]*>Venter på, at værten starter quizzen…/);
   assert.match(participant, /<button[^>]*aria-haspopup="dialog"[^>]*disabled/);
-  assert.match(participant, /<dialog[^>]*>[\s\S]*Forlade quizzen\?/);
+  assert.match(participant, /<dialog[^>]*>[\s\S]*Forlade rummet\?/);
+  assert.doesNotMatch(host + participant, /Forlad quiz/);
+});
+
+test("lobby shows the correct waiting state and enables start only when allowed by the server", () => {
+  const props = { roomCode: "0123", isHost: true, participants: ["Anders", "Freja"], numberOfQuestions: 5, scoringMode: "CLASSIC" };
+  const ready = renderToStaticMarkup(createElement(LobbyWaitingRoom, { ...props, canStart: true }));
+  assert.match(ready, /Deltagere \(2\)/);
+  assert.match(ready, /📝<\/span><span>5 spørgsmål<\/span>.*🐢<\/span><span>Stille og roligt/u);
+  assert.match(ready, /<li><span>Anders<\/span><svg[^>]*aria-label="Vært"/);
+  assert.match(ready, /<button>Start quiz<\/button>/);
+  assert.doesNotMatch(ready, /Vi venter på flere/);
+  const waiting = renderToStaticMarkup(createElement(LobbyWaitingRoom, { ...props, canStart: false }));
+  assert.match(waiting, /<button disabled="">Start quiz<\/button>/);
+  assert.doesNotMatch(waiting, /Vi venter på flere/);
 });
 
 const feedbackQuestion = {
@@ -132,10 +148,10 @@ test("correct singleplayer feedback keeps the question and answers, and shows po
     nextLabel: "Næste spørgsmål",
   });
   assert.match(page, /Spørgsmål 2 af 5<\/p><p class="[^"]*score[^"]*">7 point<\/p>/);
-  assert.match(page, /<h2>Hovedstaden i Italien<\/h2>.*Rom.*Milano.*Firenze.*Korrekt!.*\+3 point.*Næste spørgsmål/);
+  assert.match(page, /class="[^"]*roundFeedback[^"]*" role="status">.*Korrekt!.*\+3 point.*<h2>Hovedstaden i Italien<\/h2>.*Rom.*Milano.*Firenze.*Næste spørgsmål/);
   assert.match(page, /correctAnswer[^"]*"[^>]*disabled="" aria-label="Rom, rigtigt svar">Rom<span[^>]*>✓<\/span>/);
   assert.equal(page.match(/<button[^>]*disabled/g)?.length, 3);
-  assert.doesNotMatch(page, /Afventer vært|incorrectAnswer/);
+  assert.doesNotMatch(page, /Vi venter på værten|incorrectAnswer/);
 });
 
 test("incorrect final feedback marks the correct answer and the selected answer by id", () => {
@@ -163,7 +179,7 @@ test("multiplayer feedback hides the timer and registration status, and a partic
   });
   assert.match(page, /role="timer"[^>]*aria-hidden="true"/);
   assert.match(page, /role="status" aria-hidden="true"><strong>Dit svar er registreret/);
-  assert.match(page, /Afventer vært/);
+  assert.match(page, /Vi venter på værten \.\.\./);
   assert.doesNotMatch(page, /dit forkerte svar|Næste spørgsmål|class="[^"]*score[^"]*"/);
 });
 
@@ -178,26 +194,48 @@ test("correct multiplayer feedback displays the correct mark and no points", () 
   assert.doesNotMatch(page, /\d+ point/);
 });
 
+test("multiplayer feedback marks a wrong answer only when it was registered", () => {
+  const props = {
+    feedback: { correct: false, correctAnswerId: 1 },
+    selectedAnswerId: 2,
+    timing: multiplayerTiming,
+  };
+  const registered = renderFeedback({ ...props, answerRegistered: true });
+  assert.match(registered, /feedbackIncorrect[^>]*>.*Forkert!/);
+  assert.match(registered, /aria-label="Milano, dit forkerte svar">Milano<span[^>]*>×<\/span>/);
+  const timedOut = renderFeedback(props);
+  assert.match(timedOut, /feedbackTimeout[^>]*>.*Tiden er gået!/);
+  assert.match(timedOut, /aria-label="Rom, rigtigt svar">Rom<span[^>]*>✓<\/span>/);
+  assert.doesNotMatch(timedOut, /incorrectAnswer|dit forkerte svar/);
+});
+
 test("the question screen shows progress for the question being answered", () => {
   const page = renderToStaticMarkup(createElement(QuestionScreen, {
-    question: { ...feedbackQuestion, difficulty: "HARD", basePoints: 5 },
+    question: { ...feedbackQuestion, difficulty: "HARD", basePoints: 5, category: "Geografi" },
     progress: { current: 3, total: 5 },
   }));
   assert.match(page, /Spørgsmål 3 af 5.*<progress[^>]*value="3"[^>]*max="5".*<h2>Hovedstaden i Italien/);
-  assert.match(page, /Svær · 5 point.*<h2>Hovedstaden i Italien/);
+  assert.match(page, /Svær<\/span>.*🪙<\/span><span>5 point<\/span>.*<h2>Hovedstaden i Italien/u);
+  assert.match(page, /questionCategoryIcon[^>]*>\s*<span>Geografi<\/span>/);
+  assert.match(page, /class="[^"]*timerSpace[^"]*"><\/div>/);
   assert.doesNotMatch(page, /role="timer"/);
   assert.match(page, /--face-offset:-300%[^>]*><img[^>]*src="[^"]*difficulty-faces\.png"/);
 });
 
-test("the multiplayer timer displays seconds and the matching color before the difficulty", () => {
-  for (const [seconds, color] of [[25, "green"], [10, "orange"], [4, "red"]]) {
+test("the multiplayer timer displays the ring and matching color before the difficulty", (t) => {
+  t.mock.method(performance, "now", () => 1000);
+  for (const [seconds, color] of [[25, "green"], [15, "orange"], [10, "orange"], [7.5, "red"], [0, "red"]]) {
     const page = renderFeedback({
       question: { ...feedbackQuestion, difficulty: "HARD", basePoints: 4 },
       timing: { duration: 30_000, endTime: performance.now() + seconds * 1000 },
       onLeave() {},
     });
-    assert.match(page, new RegExp(`Forlad quiz.*class="[^"]*${color}[^"]*" role="timer"[^>]*><span>${seconds}</span>.*Svær`));
+    assert.match(page, new RegExp(`Forlad quiz.*class="[^"]*${color}[^"]*" role="timer"[^>]*><span>${Math.ceil(seconds)}</span>.*Svær`));
+    assert.match(page, /<circle[^>]*pathLength="100"/i);
+    assert.equal(page.includes("edgeGlow"), seconds > 0 && seconds <= 10);
   }
+  const answered = renderFeedback({ timing: { duration: 30_000, endTime: 11_000 }, selectedAnswerId: 2 });
+  assert.doesNotMatch(answered, /edgeGlow/);
 });
 
 test("the question screen offers a confirmation dialog when it can leave the quiz", () => {

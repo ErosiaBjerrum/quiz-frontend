@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
-import styles from "../pages/Navigation.module.css";
+import BackButton from "./BackButton";
 import screen from "./Screen.module.css";
 import { isMultiplayerNameValid, multiplayerNameError } from "./quizSettings";
 
@@ -18,46 +17,47 @@ function JoinScreen({ onJoinRoom, onLogout, user, error, submitting }) {
   }
 
   return (
-    <form className={screen.form} onSubmit={handleSubmit}>
-      <h2>Deltag i quiz</h2>
+    <>
+      <BackButton to={user ? "/" : ".."} />
+      <form className={screen.form} onSubmit={handleSubmit}>
+        <h2>Deltag i quiz</h2>
 
-      {user && (
-        <p className={screen.signedIn}>Logget på som: {user.displayName}</p>
-      )}
-      {!user && (
-        <>
-          <label htmlFor="username">Dit navn</label>
-          <input
-            id="username"
-            value={guestName}
-            aria-describedby={nameInvalid ? "player-name-error" : undefined}
-            onChange={(e) => setGuestName(e.target.value)}
-            required
-          />
-        </>
-      )}
-      {nameInvalid && <p id="player-name-error" className={screen.error}>{multiplayerNameError}</p>}
+        {user && (
+          <p className={screen.signedIn}>Logget på som: {user.displayName}</p>
+        )}
+        {!user && (
+          <>
+            <label htmlFor="username">Dit navn</label>
+            <input
+              id="username"
+              value={guestName}
+              aria-describedby={nameInvalid ? "player-name-error" : undefined}
+              onChange={(e) => setGuestName(e.target.value)}
+              required
+            />
+          </>
+        )}
+        {nameInvalid && <p id="player-name-error" className={screen.error}>{multiplayerNameError}</p>}
 
-      <label htmlFor="room-code">Rumkode</label>
-      <input
-        id="room-code"
-        value={roomCode}
-        onChange={(e) => setRoomCode(e.target.value)}
-        required
-      />
+        <label htmlFor="room-code">Rumkode</label>
+        <input
+          id="room-code"
+          value={roomCode}
+          onChange={(e) => setRoomCode(e.target.value)}
+          required
+        />
 
-      {error && <p className={screen.error} role="alert">{error}</p>}
+        {error && <p className={screen.error} role="alert">{error}</p>}
 
-      <button type="submit" disabled={!canSubmit}>
-        Deltag i multiplayer
-      </button>
+        <button type="submit" disabled={!canSubmit}>
+          Deltag i multiplayer
+        </button>
 
-      {user && (
-        <button className={screen.secondary} type="button" onClick={onLogout}>Log af</button>
-      )}
-
-      <Link className={styles.back} to={user ? "/" : ".."}>Tilbage</Link>
-    </form>
+        {user && (
+          <button className={screen.secondary} type="button" onClick={onLogout}>Log af</button>
+        )}
+      </form>
+    </>
   );
 }
 

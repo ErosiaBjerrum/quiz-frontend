@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { createServer } from "vite";
+import { rewriteLegacyHashRoute } from "../src/legacyHashRoute.js";
 
 const vite = await createServer({
   appType: "custom",
@@ -29,6 +30,35 @@ function assertBackLink(page, destination) {
   assert.equal(links.length, 1);
   assert.ok(links[0].includes(`href="${destination}"`));
 }
+
+test("legacy hash links replace the current history entry with the equivalent clean URL", () => {
+  const origin = "https://quiz.example.test";
+  const routes = [
+    ["/#/opret", "/opret"],
+    ["/#/deltag/log-ind", "/deltag/log-ind"],
+    ["/#/opret/spil?aktiv=1", "/opret/spil?aktiv=1"],
+    ["/#/administration", "/administration"],
+    ["/#/min-profil", "/min-profil"],
+    ["/?source=link#/deltag", "/deltag?source=link"],
+    ["/#/", "/"],
+  ];
+  for (const [legacy, clean] of routes) {
+    const state = { idx: 2, key: "old" };
+    const calls = [];
+    const history = { state, replaceState: (...args) => calls.push(args) };
+    rewriteLegacyHashRoute({ location: new URL(legacy, origin), history });
+    assert.deepEqual(calls, [[state, "", origin + clean]]);
+  }
+});
+
+test("clean URLs and ordinary fragments are preserved; legacy links cannot redirect off-site", () => {
+  for (const path of ["/opret", "/opret/spil?aktiv=1", "/#information", "/opret#information", "/#//example.org"]) {
+    rewriteLegacyHashRoute({
+      location: new URL(path, "https://quiz.example.test"),
+      history: { replaceState: () => assert.fail(`Unexpected rewrite for ${path}`) },
+    });
+  }
+});
 
 test("the app waits for session restoration before showing account choices", () => {
   const page = renderToStaticMarkup(createElement(App));

@@ -178,7 +178,7 @@ test("category icons match the supplied names and unknown names use the default 
     "90'erne": "90s", Bornholm: "bornholm", Danmark: "denmark", "Film og tv": "film-tv",
     Gaming: "gaming", Geografi: "geography", Historie: "history", Natur: "nature",
     Politik: "politics", Programmering: "programming", Sprog: "language", Teknologi: "technology",
-    Underholdning: "entertainment", Videnskab: "science", "Ny kategori": "default",
+    Underholdning: "entertainment", Videnskab: "science", Warcraft: "warcraft", "Ny kategori": "default",
   };
   for (const [name, filename] of Object.entries(icons)) {
     const icon = await vite.ssrLoadModule(`/src/assets/icons/${filename}.svg`);

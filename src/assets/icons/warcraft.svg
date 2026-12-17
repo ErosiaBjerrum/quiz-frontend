@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+<title>Warcraft</title>
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="0.62" y2="1">
+ <stop stop-color="#b35816"/><stop offset=".19" stop-color="#ffed65"/><stop offset=".38" stop-color="#e4a126"/><stop offset=".68" stop-color="#ac5816"/><stop offset=".86" stop-color="#ec9f20"/><stop offset="1" stop-color="#ffed64"/>
+ </linearGradient>
+ <radialGradient id="blue" cx=".28" cy=".1" r=".92">
+ <stop stop-color="#6387b1"/><stop offset=".4" stop-color="#253b59"/><stop offset="1" stop-color="#0b1225"/>
+ </radialGradient>
+ <linearGradient id="face" x2=".2" y2="1">
+ <stop stop-color="#fff296"/><stop offset=".26" stop-color="#ffcf09"/><stop offset=".8" stop-color="#ffe72d"/><stop offset="1" stop-color="#ec8b0d"/>
+ </linearGradient>
+</defs>
+<g stroke="#19294b" stroke-width="1.8" stroke-linejoin="round">
+ <rect x="7" y="9" width="50" height="46" rx=".7" fill="url(#gold)"/>
+ <path d="M7 9L57 55M57 9L7 55" stroke="#fff094" stroke-width="1"/>
+ <circle cx="32" cy="32" r="29.5" fill="url(#gold)"/>
+ <circle cx="32" cy="32" r="24" fill="url(#blue)" stroke-width="1.4"/>
+ <path d="M16 15Q22 9 33 9.5L32 11Q21 11 22 17Z" fill="#b8dbff" opacity=".4" stroke="none"/>
+ <path d="M15 16H23.5L23 19L27 36L32 18L37 36L41 19L40.5 16H49L47 20L42 46L43 49H34L35 46L32 34L29 46L30 49H21L22 46L17 20Z" fill="url(#face)" stroke="#080f21" stroke-width="1.9"/>
+</g>
+<path d="M15 16H23.5L19.6 19.3ZM40.5 16H49L44.3 19.3Z" fill="#fff49c"/>
+<path d="M19.6 19.3L23.5 16L23 19L27 36L26.8 43L25.2 46Z M32 18L37 36L38.7 46L32 28Z M44.3 19.3L49 16L47 20L42 46L43 49L39 46Z" fill="#ca6010"/>
+<path d="M25.2 46L32 28L32 34L29 46L30 49Z" fill="#e78909"/>
+<path d="M21 49L25.2 46L30 49ZM34 49L39 46L43 49Z" fill="#a63e0e"/>
+</svg>

@@ -12,6 +12,7 @@ import language from "../assets/icons/language.svg";
 import technology from "../assets/icons/technology.svg";
 import entertainment from "../assets/icons/entertainment.svg";
 import science from "../assets/icons/science.svg";
+import warcraft from "../assets/icons/warcraft.svg";
 import defaultIcon from "../assets/icons/default.svg";
 
 const categoryIcons = new Map([
@@ -29,6 +30,7 @@ const categoryIcons = new Map([
   ["Teknologi", technology],
   ["Underholdning", entertainment],
   ["Videnskab", science],
+  ["Warcraft", warcraft],
 ]);
 
 export function getCategoryIcon(name) {

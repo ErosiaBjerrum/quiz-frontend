@@ -4,6 +4,7 @@ import MultiplayerLeaderboard from "./MultiplayerLeaderboard";
 import LeaveQuizButton from "./LeaveQuizButton";
 import QuizInterrupted from "./QuizInterrupted";
 import QuizConfiguration from "./QuizConfiguration";
+import { PlayerName } from "./Avatar";
 import { isId, isRound } from "./questionData";
 import { applyMultiplayerError } from "./quizData";
 import { accountAlreadyInRoomError, scoringModes } from "./quizSettings";
@@ -274,7 +275,7 @@ function LobbyScreen({ room, onLeave }) {
   }
 
   return (
-    <LobbyWaitingRoom roomCode={room.roomCode} participants={game.participants ?? []}
+    <LobbyWaitingRoom roomCode={room.roomCode} participants={game.participants ?? []} avatarIds={game.avatarIds}
       numberOfQuestions={game.numberOfQuestions ?? room.numberOfQuestions} scoringMode={game.scoringMode ?? room.scoringMode}
       isHost={isHost} canStart={game.canStart === true} connecting={game.type === "CONNECTING"}
       pendingNames={game.pendingNames} configuring={game.configuring}
@@ -309,7 +310,7 @@ function ReplayStartDialog({ names, onCancel, onConfirm }) {
 }
 
 export function LobbyWaitingRoom({ roomCode, participants, numberOfQuestions, scoringMode, isHost, canStart, connecting, error,
-  onStart, onLeave, pendingNames = [], configuring = false, confirmation, onCancelConfirmation, onConfirmStart }) {
+  onStart, onLeave, pendingNames = [], avatarIds = {}, configuring = false, confirmation, onCancelConfirmation, onConfirmStart }) {
   const scoring = scoringModes.find(({ value }) => value === scoringMode);
 
   useEffect(() => {
@@ -348,7 +349,7 @@ export function LobbyWaitingRoom({ roomCode, participants, numberOfQuestions, sc
           <ul className={screen.players} role="list">
             {participants.map((participant, index) => (
               <li key={participant} className={pendingNames.includes(participant) ? screen.pendingPlayer : undefined}>
-                <span>{participant}</span>
+                <span><PlayerName name={participant} avatarId={avatarIds?.[participant]} /></span>
                 {pendingNames.includes(participant) && <span className={screen.pendingAnswer}>⏳ Afventer svar</span>}
                 {index === 0 && (
                   <svg className={screen.hostCrown} viewBox="0 0 24 24" stroke="currentColor"

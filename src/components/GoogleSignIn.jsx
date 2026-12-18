@@ -60,10 +60,12 @@ export default function GoogleSignIn({ clientId, onLogin }) {
 
   async function register(event) {
     event.preventDefault();
-    const displayName = new FormData(event.currentTarget).get("displayName");
+    const form = new FormData(event.currentTarget);
+    const displayName = form.get("displayName");
+    const avatarId = form.get("avatarId");
     setSaving(true);
     setFeedback(null);
-    const result = await postAuth("google/register", { registrationId, displayName });
+    const result = await postAuth("google/register", { registrationId, displayName, avatarId });
     setSaving(false);
     if (result.status === 201) {
       onLogin(result.data);
@@ -79,7 +81,7 @@ export default function GoogleSignIn({ clientId, onLogin }) {
       {registrationId
         ? <form className={screen.form} onSubmit={register}>
             <h2>Vælg dit visningsnavn</h2>
-            <DisplayNameField />
+            <DisplayNameField disabled={saving} />
             <button type="submit" disabled={saving}>Fortsæt med Google</button>
           </form>
         : <div ref={button} />}

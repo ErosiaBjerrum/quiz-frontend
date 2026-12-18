@@ -1,26 +1,284 @@
-.profile {
-  --screen-width: 29rem;
+﻿:global(.screen-area):has(> .profile) {
+  padding: 0;
+  align-items: start;
+  background:
+    radial-gradient(ellipse at 18% 18%, #fff0c8, transparent 56%),
+    radial-gradient(ellipse at 92% 24%, #d7f6e8, transparent 62%),
+    #faf0e6;
 }
 
-.details {
-  display: grid;
-  gap: .75rem;
-  margin: 0;
-  overflow-wrap: anywhere;
+:global(body):has(.profile) {
+  scrollbar-gutter: auto;
+  scrollbar-width: none;
 }
+
+:global(.screen-area) > .profile {
+  --profile-ink: #0c225b;
+  --profile-blue: #31568b;
+  --profile-line: #dce0e7;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: min(100%, 34rem);
+  min-height: 100svh;
+  padding: 0 0 50px;
+  border: 0;
+  gap: 0;
+  color: var(--profile-ink);
+}
+
+.hero {
+  display: grid;
+  gap: .25rem;
+  padding: 1rem 1.4rem 1.5rem;
+}
+
+.identity {
+  --portrait-size: clamp(7.475rem, 36.8vw, 9.2rem);
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--portrait-size) minmax(0, 1fr);
+  align-items: center;
+  justify-self: end;
+  width: calc(100% + .6rem);
+  min-height: 10.4rem;
+  gap: .9rem;
+}
+
+.portrait {
+  position: relative;
+}
+
+.profile .portrait > button[aria-haspopup="dialog"] > span:first-child {
+  width: var(--portrait-size);
+}
+
+.profile .portrait > button[aria-haspopup="dialog"] > span:first-child > span {
+  width: 1.4rem;
+  height: 1.4rem;
+  font-size: 1rem;
+  background: #5854e8;
+}
+
+.profile .portrait > button[aria-label="Vælg avatar"] {
+  max-width: 100%;
+}
+
+.profile .portrait > button[aria-label="Vælg avatar"] > span:last-child {
+  font-size: 1.428rem;
+}
+
+.profile .portrait > button[aria-label="Vælg avatar"] > span:first-child > span {
+  width: 1.82rem;
+  height: 1.82rem;
+  right: 14.65%;
+  bottom: 14.65%;
+  transform: translate(50%, 50%);
+  font-size: 0;
+}
+
+.profile .portrait > button[aria-label="Vælg avatar"] > span:first-child > span::before,
+.profile .portrait > button[aria-label="Vælg avatar"] > span:first-child > span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: .9rem;
+  height: .16rem;
+  border-radius: .08rem;
+  background: white;
+}
+
+.profile .portrait > button[aria-label="Vælg avatar"] > span:first-child > span::after {
+  transform: rotate(90deg);
+}
+
+.profile .portrait > button[aria-haspopup="dialog"] > span:first-child:has(img) > span {
+  right: 15%;
+  bottom: 1%;
+  font-size: 0;
+}
+
+.profile .portrait > button[aria-haspopup="dialog"] > span:first-child:has(img) > span::before {
+  content: "";
+  width: .9rem;
+  height: .9rem;
+  background: white;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m3 17 12-12 4 4L7 21l-5 1zM17 3l1-1a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3l-1 1z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.identity::before,
+.identity::after,
+.portrait::before {
+  content: "";
+  position: absolute;
+  width: .75rem;
+  aspect-ratio: 1;
+  background: #ffca64;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  pointer-events: none;
+}
+
+.identity::before { top: 2rem; left: 1.4rem; }
+.identity::after { bottom: 1.1rem; left: 57%; width: .6rem; }
+.portrait::before { top: 1.2rem; left: -.1rem; background: white; width: .65rem; }
+
+.profile .name {
+  min-width: 0;
+  text-align: left;
+  font-size: clamp(1.8rem, 10vw, 2.5rem);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -.025em;
+}
+
+.editName {
+  display: flex;
+  max-width: 100%;
+  min-height: 2.75rem;
+  justify-content: flex-start;
+  align-items: center;
+  gap: .4rem;
+  padding: 0;
+  border: 0;
+  border-radius: .35rem;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  letter-spacing: inherit;
+}
+
+.editName span { min-width: 0; overflow-wrap: anywhere; }
+.editName svg { flex: 0 0 1.4rem; width: 1.4rem; color: #5854e8; }
+.editName:is(:hover, :active) { background: transparent; transform: none; box-shadow: none; }
+
+@media (hover: hover) {
+  .editName:not(:disabled):hover { color: #354cd1; }
+
+  .profile .portrait > button[aria-haspopup="dialog"]:not(:disabled):hover {
+    filter: brightness(1.05);
+    transform: scale(1.035);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .editName { transition: color 160ms ease; }
+  .profile .portrait > button[aria-haspopup="dialog"] {
+    transition: filter 160ms ease, transform 160ms ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile .portrait > button[aria-haspopup="dialog"]:not(:disabled):hover {
+    transform: none;
+  }
+}
+
+.name input {
+  font: inherit;
+  line-height: 1.35;
+  letter-spacing: inherit;
+  color: inherit;
+  min-height: 3.75rem;
+  padding: .35rem .35rem;
+  border: 2px solid #5854e8;
+  border-radius: .5rem;
+  background: #ffffffa8;
+}
+
+.name input:focus {
+  outline: none;
+  border-color: #354cd1;
+}
+
+.account {
+  display: flex;
+  flex-direction: column;
+  padding: 2.15rem 1.35rem 1.15rem;
+  border-radius: 2rem;
+  background: linear-gradient(145deg, #fbf8f6, #f8f5f6);
+  font-size: 1.5rem;
+}
+
+.details { margin: 0; }
+
+.details > div {
+  position: relative;
+  padding: .75rem .25rem .8rem 3.2rem;
+  border-bottom: 1px solid var(--profile-line);
+}
+
+.details > div:last-child { border-bottom-color: transparent; }
 
 .details dt {
-  font-weight: 650;
+  color: var(--profile-blue);
+  font-size: 1.41rem;
+  line-height: 1.25;
+}
+
+.details svg, .actions svg {
+  flex: 0 0 2.24rem;
+  width: 2.24rem;
+  height: 2.24rem;
+  color: var(--profile-blue);
+}
+
+.details svg {
+  position: absolute;
+  left: .3rem;
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 .details dd {
-  margin: 0;
+  margin: .08rem 0 0;
+  font-size: clamp(1.5rem, 6.75vw, 1.71rem);
+  font-weight: 750;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .5rem;
+  display: grid;
+  margin-top: 3.15rem;
+  border-top: 1px solid transparent;
+}
+
+.actions button {
+  justify-content: flex-start;
+  min-height: 4.25rem;
+  gap: .9rem;
+  padding: .6rem .25rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--profile-blue);
+  font-size: 1.56rem;
+  font-weight: 750;
+  text-align: left;
+}
+
+.actions button + button { border-top: 1px solid var(--profile-line); }
+.actions button:is(:hover, :active) { background: #31568b08; transform: none; box-shadow: none; }
+.actions button:disabled { opacity: .55; cursor: not-allowed; }
+.actions .deleteAccount, .actions .deleteAccount svg { color: #bc2044; }
+
+.homeLink {
+  align-self: center;
+  width: 60%;
+  margin-top: 35px;
+  font-size: clamp(1.1rem, 5vw, 1.725rem);
+}
+
+.homeLink svg {
+  flex: 0 0 1em;
+  width: 1em;
+  height: 1em;
+}
+
+@media (min-width: 48rem) {
+  .hero, .account { padding-inline: 2rem; }
 }

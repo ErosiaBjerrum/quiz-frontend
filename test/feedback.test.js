@@ -15,7 +15,40 @@ const { default: LobbyScreen, LobbyWaitingRoom } = await vite.ssrLoadModule("/sr
 const { default: MultiplayerLeaderboard } = await vite.ssrLoadModule("/src/components/MultiplayerLeaderboard.jsx");
 const { default: QuestionScreen } = await vite.ssrLoadModule("/src/components/QuestionScreen.jsx");
 const { default: ResultScreen } = await vite.ssrLoadModule("/src/components/ResultScreen.jsx");
+const { avatarIds } = await vite.ssrLoadModule("/src/components/avatarCatalog.js");
+const { default: DisplayNameField } = await vite.ssrLoadModule("/src/components/DisplayNameField.jsx");
 const quizSession = { sessionId: 7, participantToken: "test-participant" };
+
+test("the neutral avatar catalog contains exactly 36 optional choices", () => {
+  assert.deepEqual([...avatarIds].sort(), Array.from({ length: 36 }, (_, index) => `avatar-${String(index + 1).padStart(2, "0")}`));
+  assert.deepEqual(avatarIds.slice(0, 5), ["avatar-35", "avatar-17", "avatar-29", "avatar-16", "avatar-01"]);
+  const empty = renderToStaticMarkup(createElement(DisplayNameField, { prominent: true }));
+  assert.match(empty, /aria-label="Vælg avatar"/);
+  assert.doesNotMatch(empty, /name="avatarId"/);
+  const selected = renderToStaticMarkup(createElement(DisplayNameField, { defaultValue: "Peter", avatarId: "avatar-36" }));
+  assert.match(selected, /aria-label="Skift avatar"/);
+  assert.match(selected, /name="avatarId" value="avatar-36"/);
+  assert.match(selected, /avatar-36\.webp/);
+});
+
+test("lobby, both scoreboards and replay invitation show selected avatars without empty image slots", () => {
+  const players = [
+    { name: "Vært", score: 10, rank: 1, avatarId: "avatar-03" },
+    { name: "Peter", score: 8, rank: 2, avatarId: "avatar-03" },
+    { name: "Bo", score: 0, rank: 3 },
+  ];
+  const lobby = renderToStaticMarkup(createElement(LobbyWaitingRoom, {
+    roomCode: "0123", participants: players.map(player => player.name),
+    avatarIds: { Vært: "avatar-03", Peter: "avatar-03" }, pendingNames: ["Peter"],
+  }));
+  assert.equal((lobby.match(/<img[^>]*avatar-03\.webp/g) ?? []).length, 2);
+  assert.match(lobby, /<span>Bo<\/span>/);
+  for (const props of [{ progress: { current: 5, total: 10 } }, {}, { onAcceptReplay() {} }]) {
+    const table = renderToStaticMarkup(createElement(MultiplayerLeaderboard, { players, ...props }));
+    assert.equal((table.match(/<img[^>]*avatar-03\.webp/g) ?? []).length, 2);
+    assert.match(table, />Bo<\//);
+  }
+});
 
 test("the multiplayer leaderboard displays server ranks and only offers the host a continue button", () => {
   const players = [

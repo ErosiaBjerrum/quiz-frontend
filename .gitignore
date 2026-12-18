@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Original avatar artwork (local archive)
+/avatar-originals/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -22,3 +25,16 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Internal documentation
+/*.md
+!/README.md
+
+# Codex
+/.codex/
+
+# Local development
+/.env.development
+
+# ZIP archives
+*.zip

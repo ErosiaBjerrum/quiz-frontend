@@ -1,10 +1,13 @@
 import { useState } from "react";
 import BackButton from "./BackButton";
+import DisplayNameField from "./DisplayNameField";
+import { PlayerName } from "./Avatar";
 import screen from "./Screen.module.css";
 import { isMultiplayerNameValid, multiplayerNameError } from "./quizSettings";
 
 function JoinScreen({ onJoinRoom, onLogout, user, error, submitting }) {
   const [guestName, setGuestName] = useState("");
+  const [avatarId, setAvatarId] = useState(null);
   const [roomCode, setRoomCode] = useState("");
   const username = guestName.trim();
   const nameInvalid = !user && !isMultiplayerNameValid(username);
@@ -13,7 +16,8 @@ function JoinScreen({ onJoinRoom, onLogout, user, error, submitting }) {
 
   function handleSubmit(event) {
     event.preventDefault();
-    if (canSubmit) onJoinRoom({ username: user ? undefined : username, roomCode: normalizedRoomCode });
+    if (canSubmit) onJoinRoom({ username: user ? undefined : username, roomCode: normalizedRoomCode,
+      ...(!user && { avatarId }) });
   }
 
   return (
@@ -23,19 +27,12 @@ function JoinScreen({ onJoinRoom, onLogout, user, error, submitting }) {
         <h2>Deltag i quiz</h2>
 
         {user && (
-          <p className={screen.signedIn}>Logget på som: {user.displayName}</p>
+          <p className={screen.signedIn}>Logget på som: <PlayerName name={user.displayName} avatarId={user.avatarId} /></p>
         )}
         {!user && (
-          <>
-            <label htmlFor="username">Dit navn</label>
-            <input
-              id="username"
-              value={guestName}
-              aria-describedby={nameInvalid ? "player-name-error" : undefined}
-              onChange={(e) => setGuestName(e.target.value)}
-              required
-            />
-          </>
+          <DisplayNameField id="username" name="username" label="Dit navn" value={guestName}
+            onChange={(event) => setGuestName(event.target.value)} avatarId={avatarId} onAvatarChange={setAvatarId}
+            describedBy={nameInvalid ? "player-name-error" : undefined} disabled={submitting} />
         )}
         {nameInvalid && <p id="player-name-error" className={screen.error}>{multiplayerNameError}</p>}
 

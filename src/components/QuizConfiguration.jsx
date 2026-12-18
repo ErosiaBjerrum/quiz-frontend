@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import DifficultyIcon from "./DifficultyIcon";
 import LeaveQuizButton from "./LeaveQuizButton";
+import DisplayNameField from "./DisplayNameField";
+import { AvatarImage } from "./Avatar";
 import QuestionProgress from "./QuestionProgress";
 import { getCategoryIcon } from "./categoryIcons";
 import singleplayer from "../assets/icons/singleplayer.svg";
@@ -42,7 +44,7 @@ function Arrow({ right = false }) {
   );
 }
 
-function ProfileMenu({ displayName, onLogout, disabled }) {
+function ProfileMenu({ displayName, avatarId, onLogout, disabled }) {
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -70,7 +72,7 @@ function ProfileMenu({ displayName, onLogout, disabled }) {
   return (
     <details className={styles.profileMenu} ref={menuRef}>
       <summary>
-        <PlayerIcon />
+        {avatarId ? <AvatarImage avatarId={avatarId} /> : <PlayerIcon />}
         <span>{displayName}</span>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"
           strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -144,6 +146,7 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay 
   const [settings, setSettings] = useState({
     mode: null,
     guestName: "",
+    guestAvatarId: null,
     numberOfQuestions: null,
     scoringMode: "CLASSIC",
     questionOrder: "ASCENDING",
@@ -231,6 +234,7 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay 
 
     onStart({
       username: user || replay ? undefined : username,
+      ...(needsGuestName && { avatarId: settings.guestAvatarId }),
       numberOfQuestions: settings.numberOfQuestions,
       difficulties: settings.difficultyLevels,
       categoryIds: settings.categoryIds,
@@ -249,7 +253,7 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay 
             </Link>
           )}
           {replay ? <LeaveQuizButton onLeave={onLeave} role="host" inRoom />
-            : user && <ProfileMenu displayName={user.displayName} onLogout={logout} disabled={submitting} />}
+            : user && <ProfileMenu displayName={user.displayName} avatarId={user.avatarId} onLogout={logout} disabled={submitting} />}
         </div>
         <QuestionProgress progress={{ current: stepIndex + 1, total: steps.length }} label="Trin" />
       </header>
@@ -273,10 +277,10 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay 
         {guestNameStep && (
           <>
             <div className={`${screen.field} ${styles.guestName}`}>
-              <label htmlFor="username">Dit spillernavn</label>
-              <input id="username" value={settings.guestName} required
-                aria-describedby={showNameError ? "player-name-error" : undefined}
-                onChange={(event) => changeSetting("guestName", event.target.value)} />
+              <DisplayNameField id="username" name="username" label="Dit spillernavn" value={settings.guestName}
+                describedBy={showNameError ? "player-name-error" : undefined}
+                onChange={(event) => changeSetting("guestName", event.target.value)} avatarId={settings.guestAvatarId}
+                onAvatarChange={(id) => changeSetting("guestAvatarId", id)} />
             </div>
             {showNameError && <p id="player-name-error" className={screen.error}>{multiplayerNameError}</p>}
           </>

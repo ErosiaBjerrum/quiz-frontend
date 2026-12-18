@@ -40,7 +40,7 @@ function AccountScreen({ user, onLogin, register = false }) {
         <label htmlFor="email">E-mailadresse</label>
         <input id="email" name="email" type="email" autoComplete="email" required />
 
-        {register && <DisplayNameField />}
+        {register && <DisplayNameField disabled={submitting} />}
 
         <label htmlFor="password">Adgangskode</label>
         <input id="password" name="password" type="password"

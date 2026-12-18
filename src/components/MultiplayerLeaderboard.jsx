@@ -1,6 +1,7 @@
 import result from "./ResultScreen.module.css";
 import screen from "./Screen.module.css";
 import styles from "./MultiplayerLeaderboard.module.css";
+import { PlayerName } from "./Avatar";
 
 const medals = ["guld", "sølv", "bronze"];
 const pointFormat = new Intl.NumberFormat("da-DK");
@@ -21,13 +22,13 @@ function MultiplayerLeaderboard({ players, progress, error, onContinue, onHome, 
 
       {isFinal ? (
         <ol className={styles.standings} role="list">
-          {players.map(({ name, score, rank }) => {
+          {players.map(({ name, score, rank, avatarId }) => {
             const medal = medals[rank - 1];
             return (
               <li key={name} data-rank={rank} data-medal={medal}>
                 <span className={styles.medal} aria-hidden="true"><span>{rank}</span></span>
                 <span className={styles.visuallyHidden}>{rank}. plads{medal && `, ${medal}`}</span>
-                <strong>{name}</strong>
+                <strong><PlayerName name={name} avatarId={avatarId} /></strong>
                 <span className={styles.finalScore}>{pointFormat.format(score)} point</span>
               </li>
             );
@@ -39,10 +40,10 @@ function MultiplayerLeaderboard({ players, progress, error, onContinue, onHome, 
             <tr><th scope="col" aria-label="Placering" /><th scope="col">Spiller</th><th scope="col">Point</th></tr>
           </thead>
           <tbody>
-            {players.map(({ name, score, rank }) => (
+            {players.map(({ name, score, rank, avatarId }) => (
               <tr key={name}>
                 <td><span className={styles.rank} data-rank={rank}>{rank}</span></td>
-                <th scope="row">{name}</th>
+                <th scope="row"><PlayerName name={name} avatarId={avatarId} /></th>
                 <td>{pointFormat.format(score)}</td>
               </tr>
             ))}

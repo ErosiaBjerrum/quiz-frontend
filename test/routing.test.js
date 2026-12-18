@@ -89,15 +89,21 @@ test("the profile is linked and rendered only for a signed-in user", () => {
   assert.doesNotMatch(renderRoute("/min-profil"), /Visningsnavn|Slet konto/);
   assert.match(renderRoute("/", session), /href="\/min-profil"[^>]*>Min profil/);
   const profile = renderRoute("/min-profil", session);
-  assert.match(profile, /value="Æble Ø"/);
+  assert.match(profile, /aria-label="Rediger visningsnavn: Æble Ø"/);
+  assert.doesNotMatch(profile, /Gem ændringer|<button[^>]*type="submit"/);
+  assert.ok(profile.indexOf('aria-label="Vælg avatar"') < profile.indexOf('aria-label="Rediger visningsnavn:'));
+  assert.ok(profile.indexOf('aria-label="Rediger visningsnavn:') < profile.indexOf('aria-label="Kontooplysninger"'));
+  assert.doesNotMatch(profile, />Kontooplysninger<\/h2>/);
+  assert.doesNotMatch(profile, /id="display-name"|Gemt|Loginmetode|Kaldenavn/);
+  assert.match(profile, /Mail<\/dt>/);
   assert.match(profile, /spiller@example\.test/);
   assert.match(profile, /1\. januar 2026/);
-  assert.match(profile, /E-mail og adgangskode/);
-  assert.match(profile, /Log ud/);
+  assert.doesNotMatch(profile, /E-mail og adgangskode/);
+  assert.match(profile, /Log af/);
   assert.match(profile, /Slet konto permanent/);
-  assert.match(profile, /Til forsiden/);
+  assert.match(profile, /Tilbage/);
   session.user.loginMethod = "google";
-  assert.match(renderRoute("/min-profil", session), />Google<\/dd>/);
+  assert.doesNotMatch(renderRoute("/min-profil", session), />Google<\/dd>/);
 });
 
 test("administration is linked and rendered only for an administrator", () => {

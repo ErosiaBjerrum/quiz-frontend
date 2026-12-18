@@ -18,6 +18,7 @@ function HomePage({ user }) {
         )}
       </div>
       {state?.accountDeleted && <p role="status">Din konto er slettet.</p>}
+      {state?.quizNotice && <p role="status">{state.quizNotice}</p>}
     </main>
   );
 }

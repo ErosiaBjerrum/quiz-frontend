@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import screen from "./Screen.module.css";
 import QuestionProgress from "./QuestionProgress";
 import QuestionTimer from "./QuestionTimer";
@@ -7,13 +8,48 @@ import { difficulties } from "./quizSettings";
 import { getCategoryIcon } from "./categoryIcons";
 import { API_URL } from "../backendConfig";
 
-function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, leaveRole, timing, selectedAnswerId,
+function RevealedText({ text, elapsed, characterMillis = 1 }) {
+  const length = Array.from(text).length;
+  const duration = length * characterMillis;
+  if (elapsed >= duration) return text;
+  if (elapsed < 0) return <span className={screen.presentationHidden} aria-hidden="true">{text}</span>;
+
+  const fadeWidth = Math.min(100, 500 / length);
+  const revealEnd = elapsed / duration * (100 + fadeWidth);
+  return (
+    <span className={screen.textReveal}
+      style={{ "--reveal-end": `${revealEnd}%`, "--reveal-width": `${fadeWidth}%` }}>
+      {text}
+    </span>
+  );
+}
+
+function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, leaveRole, timing, presentation, selectedAnswerId,
   answerRegistered, error, feedback, onNext, nextLabel }) {
+  const [now, setNow] = useState(() => performance.now());
+  const presenting = Boolean(presentation && !feedback && now < timing.startTime);
+  const elapsed = presenting ? now - (timing.startTime - presentation.duration) : Infinity;
+  const difficultyVisible = elapsed >= (presentation?.difficultyOffset ?? 0);
+  const questionVisible = elapsed >= (presentation?.questionOffset ?? 0);
+
+  useEffect(() => {
+    if (!presenting) return;
+    const update = () => setNow(performance.now());
+    const interval = setInterval(update, 16);
+    const timeout = setTimeout(update, Math.max(0, Math.ceil(timing.startTime - performance.now())));
+    return () => {
+      clearInterval(interval);
+      clearTimeout(timeout);
+    };
+  }, [presenting, timing?.startTime]);
+
   const difficultyIndex = difficulties.findIndex(({ value }) => value === question.difficulty);
-  const answersLocked = selectedAnswerId !== undefined || Boolean(feedback);
+  const answersLocked = presenting || selectedAnswerId !== undefined || Boolean(feedback);
   const timedOut = timing && feedback?.correct === false && !answerRegistered;
   const feedbackClass = feedback?.correct ? screen.feedbackCorrect
     : timedOut ? screen.feedbackTimeout : screen.feedbackIncorrect;
+  const opponentAnswers = feedback?.opponentAnswers ?? [];
+  const missedAnswers = opponentAnswers.filter(({ answerId }) => answerId === null).map(({ name }) => name);
 
   return (
     <>
@@ -22,7 +58,7 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
       </QuestionProgress>
       <main className={`${screen.question} ${timing ? screen.multiplayerQuestion : screen.singleplayerQuestion}`}>
         <div className={screen.timerSpace}>
-          {timing && <QuestionTimer key={timing.endTime} timing={timing} concealed={Boolean(feedback)}
+          {timing && !presenting && <QuestionTimer key={timing.endTime} timing={timing} concealed={Boolean(feedback)}
             answered={answersLocked || answerRegistered} />}
           {feedback && (
             <p className={`${screen.roundFeedback} ${feedbackClass}`} role="status">
@@ -36,16 +72,17 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
         <div className={screen.questionHeading}>
           <div className={screen.questionMeta}>
             {question.category && (
-              <p className={screen.questionCategory}>
+              <p className={`${screen.questionCategory} ${elapsed < 0 ? screen.presentationHidden : ""}`}>
                 <img className={screen.questionCategoryIcon} src={getCategoryIcon(question.category)} alt="" />
-                <span>{question.category}</span>
+                <span><RevealedText text={question.category} elapsed={elapsed} characterMillis={presentation?.metadataCharacterMillis} /></span>
               </p>
             )}
             {difficultyIndex >= 0 && (
-              <p className={screen.difficulty}>
+              <p className={`${screen.difficulty} ${difficultyVisible ? "" : screen.presentationHidden}`}>
                 <span className={screen.questionDetail}>
                   <DifficultyIcon level={difficultyIndex + 1} />
-                  <span>{difficulties[difficultyIndex].label}</span>
+                  <span><RevealedText text={presentation?.difficultyLabel ?? difficulties[difficultyIndex].label}
+                    elapsed={elapsed - (presentation?.difficultyOffset ?? 0)} characterMillis={presentation?.metadataCharacterMillis} /></span>
                 </span>
                 {!timing && (
                   <span className={`${screen.questionDetail} ${screen.questionPoints}`}>
@@ -55,13 +92,15 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
               </p>
             )}
           </div>
-          <h2>{question.text}</h2>
+          <h2><RevealedText text={question.text} elapsed={elapsed - (presentation?.questionOffset ?? 0)}
+            characterMillis={presentation?.questionCharacterMillis} /></h2>
           {question.imagePath && (
-            <img className={screen.questionImage} src={API_URL + question.imagePath} alt="Billede til spørgsmålet" />
+            <img className={`${screen.questionImage} ${presentation ? screen.presentationImage : ""} ${questionVisible ? "" : screen.presentationHidden}`}
+              src={API_URL + question.imagePath} alt="Billede til spørgsmålet" />
           )}
         </div>
 
-        <div className={screen.answers}>
+        <div className={`${screen.answers} ${presenting ? screen.presentationHidden : presentation ? screen.answersReveal : ""}`}>
           {question.answers.map((answer) => {
             const selected = answer.id === selectedAnswerId && (!feedback || !timing || answerRegistered);
             const correct = answer.id === feedback?.correctAnswerId;
@@ -69,20 +108,29 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
             const style = correct ? screen.correctAnswer : incorrect ? screen.incorrectAnswer
               : !feedback && selected ? screen.selectedAnswer : "";
             const description = correct ? "rigtigt svar" : incorrect ? "dit forkerte svar" : selected ? "dit valg" : "";
+            const opponents = opponentAnswers.filter(({ answerId }) => answerId === answer.id).map(({ name }) => name);
             return (
               <button
                 className={style ? `${screen.answer} ${style}` : screen.answer}
                 key={answer.id}
                 onClick={() => onAnswer(answer.id)}
                 disabled={answersLocked}
-                aria-label={description ? `${answer.text}, ${description}` : undefined}
+                aria-label={description ? [answer.text, description, ...opponents].join(", ") : undefined}
               >
                 {answer.text}
+                {opponents.length > 0 && (
+                  <span className={screen.opponentAnswers}>
+                    {opponents.map(name => <span className={screen.opponentName} key={name}>{name}</span>)}
+                  </span>
+                )}
                 {(correct || incorrect) && <span className={screen.answerMark} aria-hidden="true">{correct ? "✓" : "×"}</span>}
               </button>
             );
           })}
         </div>
+        {missedAnswers.length > 0 && (
+          <p className={screen.missedAnswers}><span aria-hidden="true">⏱️</span> Nåede ikke at svare: {missedAnswers.join(", ")}</p>
+        )}
         <div className={screen.questionFooter}>
           {error && <p className={screen.error} role="alert">{error}</p>}
           {timing && (

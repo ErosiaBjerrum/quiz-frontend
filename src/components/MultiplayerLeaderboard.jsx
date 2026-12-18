@@ -5,7 +5,7 @@ import styles from "./MultiplayerLeaderboard.module.css";
 const medals = ["guld", "sølv", "bronze"];
 const pointFormat = new Intl.NumberFormat("da-DK");
 
-function MultiplayerLeaderboard({ players, progress, error, onContinue, onHome }) {
+function MultiplayerLeaderboard({ players, progress, error, onContinue, onHome, onReplay, onAcceptReplay, onDeclineReplay }) {
   const isFinal = progress === undefined;
 
   return (
@@ -52,7 +52,20 @@ function MultiplayerLeaderboard({ players, progress, error, onContinue, onHome }
       {error && <p className={screen.error} role="alert">{error}</p>}
 
       {isFinal ? (
-        <button className={styles.home} onClick={onHome}>Til forsiden</button>
+        onAcceptReplay ? (
+          <div className={styles.replayActions}>
+            <h3>Spil igen?</h3>
+            <div className={styles.replayChoices}>
+              <button onClick={onAcceptReplay}>Ja</button>
+              <button className={screen.secondary} onClick={onDeclineReplay}>Nej</button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {onReplay && <button className={styles.home} onClick={onReplay}>Spil igen</button>}
+            <button className={`${styles.home} ${onReplay ? screen.secondary : ""}`} onClick={onHome}>Til forsiden</button>
+          </>
+        )
       ) : onContinue ? (
         <button onClick={onContinue}>Fortsæt quizzen</button>
       ) : (

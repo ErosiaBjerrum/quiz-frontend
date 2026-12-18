@@ -28,11 +28,19 @@ Projektet er samtidig et portfolio- og eksamensprojekt på datamatikeruddannelse
 - Javalin
 - Hibernate/JPA
 - PostgreSQL
+- Flyway Community
 - REST API
 - WebSockets
 - JWT
 
 Frontend og backend ligger i separate Git-repositories, men er tilgængelige i samme VS Code-workspace.
+
+### Databasemigrationer
+
+- Flyway kører med backendens eksisterende PostgreSQL-forbindelse før Hibernate ved normal opstart. Hibernate validerer derefter skemaet.
+- Nye databaseændringer tilføjes i backendens `src/main/resources/db/migration/` som `V9__beskrivelse.sql` og derefter med næste ledige versionsnummer. Allerede anvendte migrationsfiler ændres aldrig.
+- En tom database opbygges automatisk fra V1. Eksisterende databaser skal kontrolleres og baselines eksplicit én gang. Version 5 svarer til spørgsmålsadministrationen, version 6 til spørgsmålsrækkefølgen og version 7 til genbrug af spillerum. V8 sikrer, at den eksisterende brugerrolleregel også håndhæves i ældre Hibernate-opdaterede skemaer.
+- Inden første deployment skal man følge [baseline- og migrationsvejledningen](../Quiz/docs/FLYWAY.md). Fremtidige migrationer prøves på en isoleret database eller kopi. Vedligeholdelsesscripts, der sletter data, køres kun som særskilt godkendte opgaver.
 
 ## 3. Development phases
 

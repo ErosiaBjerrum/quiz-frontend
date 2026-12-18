@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import DifficultyIcon from "./DifficultyIcon";
+import LeaveQuizButton from "./LeaveQuizButton";
 import QuestionProgress from "./QuestionProgress";
 import { getCategoryIcon } from "./categoryIcons";
 import singleplayer from "../assets/icons/singleplayer.svg";
 import multiplayerIllustration from "../assets/icons/multiplayer.svg";
+import ascendingIcon from "../assets/icons/ascending.svg";
+import shuffleIcon from "../assets/icons/shuffle.svg";
 import screen from "./Screen.module.css";
 import styles from "./QuizConfiguration.module.css";
 import { difficulties, isMultiplayerNameValid, multiplayerNameError, scoringModes } from "./quizSettings";
@@ -16,6 +19,10 @@ const modes = [
   { value: "multiplayer", label: "Vi er flere", illustration: multiplayerIllustration },
 ];
 const questionCounts = [5, 10, 15, 20].map((count) => ({ value: count, label: String(count), description: "spørgsmål" }));
+const questionOrders = [
+  { value: "ASCENDING", label: "Stigende", description: "rækkefølge", icon: ascendingIcon },
+  { value: "RANDOM", label: "Tilfældig", description: "rækkefølge", icon: shuffleIcon },
+];
 function PlayerIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
@@ -132,13 +139,14 @@ function focusStepHeading(heading) {
   }
 }
 
-function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
+function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay = false, onLeave, onPreview, preview }) {
   const [step, setStep] = useState(0);
   const [settings, setSettings] = useState({
     mode: null,
     guestName: "",
     numberOfQuestions: null,
     scoringMode: "CLASSIC",
+    questionOrder: "ASCENDING",
     difficultyLevels: [],
     categoryIds: [],
   });
@@ -149,7 +157,7 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
   const stepIndex = guestNameStep ? 0 : step;
   const title = guestNameStep ? "Vi er flere" : steps[stepIndex];
   const multiplayer = settings.mode === "multiplayer";
-  const needsGuestName = multiplayer && !user;
+  const needsGuestName = multiplayer && !user && !replay;
   const username = needsGuestName ? settings.guestName.trim() : "Gæst";
   const nameInvalid = needsGuestName && !isMultiplayerNameValid(username);
   const showNameError = nameInvalid && settings.guestName.length > 0;
@@ -161,6 +169,16 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
     settings.categoryIds.length > 0,
   ];
   const canSubmit = !submitting && (finalStep ? validSteps.every(Boolean) : validSteps[stepIndex]);
+  const previewKey = replay && finalStep && settings.categoryIds.length > 0
+    ? JSON.stringify({ numberOfQuestions: settings.numberOfQuestions, difficulties: settings.difficultyLevels, categoryIds: settings.categoryIds })
+    : null;
+  const repeatWarning = preview?.key === previewKey && preview.enoughQuestions && preview.newQuestions < preview.totalQuestions;
+
+  useEffect(() => {
+    if (!previewKey) return;
+    const timeout = setTimeout(() => onPreview(previewKey), 150);
+    return () => clearTimeout(timeout);
+  }, [previewKey, onPreview]);
 
   useEffect(() => {
     if (!categoriesLoading) return;
@@ -181,7 +199,7 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
 
   function chooseMode(mode) {
     changeSetting("mode", mode);
-    setStep(mode === "multiplayer" && !user ? "guestName" : 1);
+    setStep(mode === "multiplayer" && !user && !replay ? "guestName" : 1);
   }
 
   function goBack() {
@@ -212,10 +230,11 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
     }
 
     onStart({
-      username: user ? undefined : username,
+      username: user || replay ? undefined : username,
       numberOfQuestions: settings.numberOfQuestions,
       difficulties: settings.difficultyLevels,
       categoryIds: settings.categoryIds,
+      questionOrder: settings.questionOrder,
       ...(multiplayer && { scoringMode: settings.scoringMode }),
     }, multiplayer);
   }
@@ -224,12 +243,13 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
     <>
       <header className={styles.configurationHeader}>
         <div className={styles.toolbar}>
-          {step === 0 && (
+          {step === 0 && !replay && (
             <Link className={`button ${styles.previous} ${styles.homeLink}`} to="/">
               <Arrow /><span>Til forsiden</span>
             </Link>
           )}
-          {user && <ProfileMenu displayName={user.displayName} onLogout={logout} disabled={submitting} />}
+          {replay ? <LeaveQuizButton onLeave={onLeave} role="host" inRoom />
+            : user && <ProfileMenu displayName={user.displayName} onLogout={logout} disabled={submitting} />}
         </div>
         <QuestionProgress progress={{ current: stepIndex + 1, total: steps.length }} label="Trin" />
       </header>
@@ -241,7 +261,7 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
         <h2 key={step} id="configuration-title" ref={focusStepHeading} tabIndex={-1}>{title}</h2>
         {step === 0 && (
           <div className={styles.modeChoices}>
-            {modes.map(({ value, label, illustration }) => (
+            {modes.filter(({ value }) => !replay || value === "multiplayer").map(({ value, label, illustration }) => (
               <button key={value} type="button" className={styles.modeCard}
                 onClick={() => chooseMode(value)}>
                 <img src={illustration} alt="" />
@@ -280,6 +300,11 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
                 onChange={(value) => changeSetting("difficultyLevels", value)} />
               <Options name="difficulty" label="Sværhedsgrader" options={difficulties} selected={settings.difficultyLevels}
                 onChange={(value) => toggleSetting("difficultyLevels", value)} multiple showDifficulty className={styles.difficultyOptions} />
+              {settings.difficultyLevels.length >= 2 && (
+                <Options name="question-order" label="Spørgsmålsrækkefølge" className={styles.questionOrderOptions}
+                  options={questionOrders} selected={settings.questionOrder}
+                  onChange={(value) => changeSetting("questionOrder", value)} />
+              )}
             </div>
           </>
         )}
@@ -307,6 +332,11 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
           </>
         )}
 
+        {repeatWarning && (
+          <p className={styles.repeatWarning} role="status">
+            {preview.newQuestions} af {preview.totalQuestions} spørgsmål er nye. De resterende {preview.totalQuestions - preview.newQuestions} har været med tidligere i dette rum. Vælg flere kategorier eller sværhedsgrader for at undgå gentagelser.
+          </p>
+        )}
         {error && <p className={screen.error} role="alert">{error}</p>}
         {step !== 0 && (
           <div className={styles.navigation}>
@@ -314,7 +344,7 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout }) {
               <Arrow /><span>Forrige</span>
             </button>
             <button type="submit" disabled={!canSubmit}>
-              <span>{finalStep ? (multiplayer ? "Opret rum" : "Start quiz") : guestNameStep ? "Fortsæt" : "Næste"}</span>
+              <span>{finalStep ? (replay ? "Til venterum" : multiplayer ? "Opret rum" : "Start quiz") : guestNameStep ? "Fortsæt" : "Næste"}</span>
               {(!finalStep || multiplayer) && <Arrow right />}
             </button>
           </div>

@@ -127,6 +127,44 @@
   object-fit: contain;
 }
 
+.presentationHidden {
+  visibility: hidden;
+}
+
+.answersReveal {
+  animation: answersAppear 180ms ease-out both;
+}
+
+@keyframes answersAppear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .answersReveal {
+    animation: none;
+  }
+}
+
+.textReveal {
+  /* The inline background continues across line breaks. */
+  box-decoration-break: slice;
+  background-image: linear-gradient(to right,
+    var(--reveal-color, var(--ink)) calc(var(--reveal-end) - var(--reveal-width)),
+    transparent var(--reveal-end));
+  background-clip: text;
+  color: transparent;
+}
+
+.questionMeta .textReveal {
+  --reveal-color: var(--muted);
+}
+
+.presentationImage {
+  block-size: min(17svh, 12rem);
+  inline-size: 100%;
+}
+
 .questionCategory,
 .difficulty {
   display: flex;
@@ -223,6 +261,7 @@
   --button-edge: #d6e4da;
   --button-text: var(--ink);
   justify-content: center;
+  flex-direction: column;
   text-align: center;
   font-size: 1.792rem;
   padding-inline: 2.4rem;
@@ -258,6 +297,32 @@
   text-align: center;
   font-size: 2rem;
   transform: translateY(-50%);
+}
+
+.opponentAnswers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .3rem;
+  font-size: .85rem;
+  line-height: 1.25;
+}
+
+.opponentName {
+  background: #fff;
+  color: #23352a;
+  border-radius: .4rem;
+  padding: .2rem .45rem;
+  font-weight: 600;
+}
+
+.missedAnswers {
+  width: 90%;
+  justify-self: center;
+  text-align: center;
+  color: var(--muted);
+  font-size: 1rem;
+  overflow-wrap: anywhere;
 }
 
 .questionFooter {
@@ -540,6 +605,17 @@
 
 .players > li > span {
   min-width: 0;
+}
+
+.players > .pendingPlayer {
+  flex-direction: column;
+  gap: .3rem;
+  color: var(--muted);
+}
+
+.pendingAnswer {
+  font-size: .9rem;
+  font-weight: 500;
 }
 
 .hostCrown {

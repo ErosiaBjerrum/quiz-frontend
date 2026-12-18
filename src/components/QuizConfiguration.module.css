@@ -39,6 +39,24 @@
   font-size: 1.1rem;
 }
 
+.repeatWarning {
+  padding: .8rem 1rem;
+  border: 1px solid #e4d3a7;
+  border-radius: .75rem;
+  background: #fff3d4;
+  color: #825110;
+  font-size: 1rem;
+}
+
+.toolbar > button {
+  grid-column: 2;
+}
+
+.modeChoices:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 13rem;
+}
+
 .toolbar {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -253,6 +271,7 @@
 }
 
 .difficultyOptions .option,
+.questionOrderOptions .option,
 .categoryOptions .option {
   min-height: calc(var(--difficulty-face-size) + 1.3rem + 2px);
 }
@@ -297,6 +316,21 @@
 
 .difficultyOptions .optionLabel {
   font-size: clamp(1.4rem, 7.5vw, 1.6875rem);
+}
+
+.questionOrderOptions .categoryIcon {
+  width: clamp(1.5rem, 6vw, 2rem);
+}
+
+.questionOrderOptions .optionLabel {
+  font-size: clamp(.95rem, 4vw, 1.25rem);
+  font-weight: 650;
+}
+
+.questionOrderOptions .optionDescription {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
 }
 
 .option:has(:checked) {

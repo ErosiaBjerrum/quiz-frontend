@@ -85,8 +85,7 @@ function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
     if (path) {
       if (!response.data) return setError("Kunne ikke kommunikere med serveren.");
       const isHost = path === "/rooms";
-      return setRoom({ ...response.data, isHost,
-        ...(isHost && { numberOfQuestions: settings.numberOfQuestions, scoringMode: settings.scoringMode }) });
+      return setRoom({ ...response.data, isHost });
     }
 
     const { sessionId, participantToken, round } = response.data ?? {};
@@ -131,8 +130,8 @@ function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
     setGame({ ...game, round: round.nextRound });
   }
 
-  function leaveQuiz() {
-    navigate("/", { replace: true });
+  function leaveQuiz(message) {
+    navigate("/", { replace: true, ...(typeof message === "string" && { state: { quizNotice: message } }) });
   }
 
   if (room) {

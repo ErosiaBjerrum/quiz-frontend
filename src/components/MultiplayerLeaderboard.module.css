@@ -143,6 +143,20 @@
   width: 65%;
 }
 
+.replayActions {
+  display: grid;
+  gap: .75rem;
+  width: 65%;
+  justify-self: center;
+  text-align: center;
+}
+
+.replayChoices {
+  display: grid;
+  gap: .6rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .visuallyHidden {
   position: absolute;
   width: 1px;

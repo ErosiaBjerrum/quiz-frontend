@@ -232,6 +232,13 @@ test("other multiplayer errors do not clear a pending selection", () => {
     "Kun værten kan fortsætte quizzen.");
 });
 
+test("an answer submitted before the presentation ends can be retried", () => {
+  const pending = { type: "QUESTION", selectedAnswerId: 1 };
+  const rejected = applyMultiplayerError(pending, { code: "QUESTION_NOT_STARTED" });
+  assert.equal(rejected.selectedAnswerId, undefined);
+  assert.match(rejected.error, /Vent, til svarmulighederne vises/);
+});
+
 test("the interruption screen announces its error and offers only a route home", () => {
   const page = renderToStaticMarkup(createElement(QuizInterrupted, {
     message: "Svaret kunne ikke bekræftes. Quizzen er blevet afbrudt.",

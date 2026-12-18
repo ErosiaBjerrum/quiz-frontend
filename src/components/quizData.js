@@ -51,6 +51,7 @@ export function isFeedback(feedback) {
 
 const answerErrors = new Map([
   ["INVALID_ANSWER_ID", "Dit svar kunne ikke registreres."],
+  ["QUESTION_NOT_STARTED", "Vent, til svarmulighederne vises, og prøv igen."],
   ["QUESTION_DEADLINE_PASSED", "Dit svar blev ikke registreret, fordi svartiden er udløbet."],
   ["QUESTION_NOT_ACTIVE", "Spørgsmålet er lukket for svar."],
   ["ALREADY_ANSWERED", "Du har allerede svaret på spørgsmålet."],
@@ -77,7 +78,7 @@ export function applyMultiplayerError(game, { code, message }) {
   const answerError = answerErrors.get(code === undefined ? legacyAnswerCodes.get(message) : code);
   const rejected = answerError && game.type === "QUESTION"
     && isId(game.selectedAnswerId) && !game.answerRegistered;
-  // Null clears the rejected choice while keeping the first-click lock.
+  // Only an answer submitted before the round opens can be retried.
   return { ...game, error: answerError ?? roomErrors.get(message) ?? message,
-    ...(rejected && { selectedAnswerId: null }) };
+    ...(rejected && { selectedAnswerId: code === "QUESTION_NOT_STARTED" ? undefined : null }) };
 }

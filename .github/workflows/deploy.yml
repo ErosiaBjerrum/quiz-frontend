@@ -3,7 +3,7 @@ name: Deploy Quiz Frontend to DigitalOcean
 on:
   push:
     branches:
-      - main
+      - exam
   workflow_dispatch:
 
 permissions:

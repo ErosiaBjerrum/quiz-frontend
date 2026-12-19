@@ -1,24 +1,46 @@
 import { Link, useLocation } from "react-router";
-import logo from "../assets/quiz-hero.jpg";
+import { avatars } from "../components/avatarCatalog";
+import Button from "../components/Button";
+import Icon from "../components/Icon";
+import Scene from "../components/Scene";
+import { theme, themeAssets, HomeDecoration } from "../theme";
 import styles from "./HomePage.module.css";
-import layout from "./EntryLayout.module.css";
 
 function HomePage({ user }) {
   const { state } = useLocation();
+
   return (
-    <main className={`${layout.entry} ${styles.home}`}>
-      <h1>BornQuiz</h1>
-      <img className={styles.logo} src={logo} alt="" width="384" height="128" />
-      <div className={`${layout.actionGroup} ${styles.actions}`}>
-        <Link className="button" to="/opret">Opret quiz</Link>
-        <Link className={`button ${styles.join}`} to="/deltag">Deltag i quiz</Link>
-        {user && <Link className={`button ${styles.join}`} to="/min-profil">Min profil</Link>}
-        {user?.role === "ADMIN" && (
-          <Link className={`button ${styles.join}`} to="/administration">Administration</Link>
-        )}
+    <main className={`${theme.theme} ${styles.home}`}>
+      <Scene />
+      {user && (
+        <nav className={styles.accountBar} aria-label="Konto">
+          <Link className={styles.profile} to="/min-profil"
+            aria-label={`Min profil, ${user.displayName}`} title={user.displayName}>
+            {Object.hasOwn(avatars, user.avatarId)
+              ? <img className={styles.avatar} src={avatars[user.avatarId]} alt="" />
+              : <Icon name="profile" className={styles.avatar} />}
+            <span>{user.displayName}</span>
+          </Link>
+          {user.role === "ADMIN" && (
+            <Link className={styles.admin} to="/administration">
+              <Icon name="settings" />
+              <span>Administration</span>
+            </Link>
+          )}
+        </nav>
+      )}
+      <h1 className={styles.title}><img src={themeAssets.logo} alt="BornQuiz" /></h1>
+      <HomeDecoration />
+      <div className={styles.actions}>
+        <Button to="/opret" icon="create" size="hero">Opret quiz</Button>
+        <Button to="/deltag" icon="join" size="hero" variant="secondary">Deltag i quiz</Button>
       </div>
-      {state?.accountDeleted && <p role="status">Din konto er slettet.</p>}
-      {state?.quizNotice && <p role="status">{state.quizNotice}</p>}
+      {(state?.accountDeleted || state?.quizNotice) && (
+        <div className={styles.notices}>
+          {state.accountDeleted && <p role="status">Din konto er slettet.</p>}
+          {state.quizNotice && <p role="status">{state.quizNotice}</p>}
+        </div>
+      )}
     </main>
   );
 }

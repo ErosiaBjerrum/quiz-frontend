@@ -14,7 +14,7 @@ import countdownStyles from "./StartCountdown.module.css";
 import dialogStyles from "./LeaveQuizButton.module.css";
 
 const nextLabels = {
-  NEXT_QUESTION: "Næste spørgsmål",
+  NEXT_QUESTION: "Næste",
   SHOW_LEADERBOARD: "Vis pointtavle",
   SHOW_RESULT: "Se resultatet",
 };

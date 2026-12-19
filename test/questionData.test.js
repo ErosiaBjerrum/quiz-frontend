@@ -51,7 +51,7 @@ test("a question can render without a recognised difficulty", () => {
   assert.ok(isRound({ ...round, question: withUnknownDifficulty }));
   const page = renderToStaticMarkup(createElement(QuestionScreen, { ...round, question: withUnknownDifficulty }));
   assert.match(page, /Hovedstaden i Italien/);
-  assert.doesNotMatch(page, /difficulty-faces/);
+  assert.doesNotMatch(page, /difficultyIndicator/);
 });
 
 test("an accepted answer includes feedback, score and completion data", async (t) => {
@@ -198,7 +198,7 @@ test("a rejected multiplayer answer loses its highlight and remains locked and u
   }));
   assert.match(page, /role="alert">Dit svar blev ikke registreret, fordi svartiden er udløbet/);
   assert.match(page, /aria-hidden="true"><strong>Dit svar er registreret/);
-  assert.match(page, /<button[^>]* disabled="">Rom<\/button>/);
+  assert.match(page, /<button[^>]* disabled="">(?:(?!<\/button>).)*>Rom<\/span>/);
   assert.doesNotMatch(page, /Rom, dit valg/);
 });
 

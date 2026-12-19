@@ -1,23 +1,26 @@
 import { useEffect, useState } from "react";
-import screen from "./Screen.module.css";
+import styles from "./QuestionScreen.module.css";
 import QuestionProgress from "./QuestionProgress";
 import QuestionTimer from "./QuestionTimer";
-import DifficultyIcon from "./DifficultyIcon";
 import LeaveQuizButton from "./LeaveQuizButton";
+import Scene from "./Scene";
+import Button from "./Button";
+import Icon from "./Icon";
+import { theme, DifficultyIndicator } from "../theme";
 import { difficulties } from "./quizSettings";
-import { getCategoryIcon } from "./categoryIcons";
+import { deadlinePassedMessage } from "./quizData";
 import { API_URL } from "../backendConfig";
 
 function RevealedText({ text, elapsed, characterMillis = 1 }) {
   const length = Array.from(text).length;
   const duration = length * characterMillis;
   if (elapsed >= duration) return text;
-  if (elapsed < 0) return <span className={screen.presentationHidden} aria-hidden="true">{text}</span>;
+  if (elapsed < 0) return <span className={styles.presentationHidden} aria-hidden="true">{text}</span>;
 
   const fadeWidth = Math.min(100, 500 / length);
   const revealEnd = elapsed / duration * (100 + fadeWidth);
   return (
-    <span className={screen.textReveal}
+    <span className={theme.textReveal}
       style={{ "--reveal-end": `${revealEnd}%`, "--reveal-width": `${fadeWidth}%` }}>
       {text}
     </span>
@@ -31,6 +34,11 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
   const elapsed = presenting ? now - (timing.startTime - presentation.duration) : Infinity;
   const difficultyVisible = elapsed >= (presentation?.difficultyOffset ?? 0);
   const questionVisible = elapsed >= (presentation?.questionOffset ?? 0);
+  const { current } = progress;
+
+  useEffect(() => {
+    if (current > 0) document.body.scrollTo(0, 0);
+  }, [current]);
 
   useEffect(() => {
     if (!presenting) return;
@@ -46,111 +54,129 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
   const difficultyIndex = difficulties.findIndex(({ value }) => value === question.difficulty);
   const answersLocked = presenting || selectedAnswerId !== undefined || Boolean(feedback);
   const timedOut = timing && feedback?.correct === false && !answerRegistered;
-  const feedbackClass = feedback?.correct ? screen.feedbackCorrect
-    : timedOut ? screen.feedbackTimeout : screen.feedbackIncorrect;
+  const earnedPoints = feedback?.correct && feedback.pointsEarned > 0;
+  const showFeedbackSlot = !timing || earnedPoints;
+  const feedbackClass = feedback?.correct ? styles.feedbackCorrect : styles.feedbackIncorrect;
   const opponentAnswers = feedback?.opponentAnswers ?? [];
   const missedAnswers = opponentAnswers.filter(({ answerId }) => answerId === null).map(({ name }) => name);
 
   return (
-    <>
-      <QuestionProgress progress={progress} totalScore={totalScore}>
-        {onLeave && <LeaveQuizButton onLeave={onLeave} role={leaveRole} />}
+    <main className={`${theme.theme} ${styles.questionPage} ${timing ? styles.multiplayerQuestion : ""}`}>
+      <Scene fixed />
+      <QuestionProgress progress={progress} totalScore={totalScore} variant="game">
+        {onLeave && <LeaveQuizButton onLeave={onLeave} role={leaveRole} variant="game" />}
       </QuestionProgress>
-      <main className={`${screen.question} ${timing ? screen.multiplayerQuestion : screen.singleplayerQuestion}`}>
-        <div className={screen.timerSpace}>
-          {timing && !presenting && <QuestionTimer key={timing.endTime} timing={timing} concealed={Boolean(feedback)}
-            answered={answersLocked || answerRegistered} />}
-          {feedback && (
-            <p className={`${screen.roundFeedback} ${feedbackClass}`} role="status">
-              <strong>{feedback.correct ? "Korrekt!" : timedOut ? "Tiden er gået!" : "Forkert!"}</strong>
-              {feedback.correct && feedback.pointsEarned > 0 && (
-                <span>+{feedback.pointsEarned} point</span>
-              )}
+      <div className={styles.play}>
+        {timing && (
+          <div className={styles.timerSpace}>
+            {timedOut ? (
+              <p className={`${theme.surface} ${theme.timeoutBanner} ${styles.timeoutBanner}`} role="status">
+                <Icon name="timer" /><span>Du nåede ikke at svare!</span>
+              </p>
+            ) : !presenting && <QuestionTimer key={timing.endTime} timing={timing} concealed={Boolean(feedback)}
+              answered={answersLocked || answerRegistered} />}
+          </div>
+        )}
+        <section className={`${theme.surface} ${styles.card}`}>
+          {question.category && (
+            <p className={`${theme.surface} ${theme.badge} ${styles.questionCategory}`}>
+              <Icon category={question.category} className={styles.questionCategoryIcon} />
+              <span>{question.category}</span>
             </p>
           )}
-        </div>
-        <div className={screen.questionHeading}>
-          <div className={screen.questionMeta}>
-            {question.category && (
-              <p className={`${screen.questionCategory} ${elapsed < 0 ? screen.presentationHidden : ""}`}>
-                <img className={screen.questionCategoryIcon} src={getCategoryIcon(question.category)} alt="" />
-                <span><RevealedText text={question.category} elapsed={elapsed} characterMillis={presentation?.metadataCharacterMillis} /></span>
-              </p>
-            )}
+          <div className={styles.questionMeta}>
             {difficultyIndex >= 0 && (
-              <p className={`${screen.difficulty} ${difficultyVisible ? "" : screen.presentationHidden}`}>
-                <span className={screen.questionDetail}>
-                  <DifficultyIcon level={difficultyIndex + 1} />
+              <p className={`${styles.difficulty} ${difficultyVisible ? "" : styles.presentationHidden}`}>
+                <span className={styles.questionDetail}>
+                  <DifficultyIndicator level={difficultyIndex + 1} />
                   <span><RevealedText text={presentation?.difficultyLabel ?? difficulties[difficultyIndex].label}
                     elapsed={elapsed - (presentation?.difficultyOffset ?? 0)} characterMillis={presentation?.metadataCharacterMillis} /></span>
                 </span>
                 {!timing && (
-                  <span className={`${screen.questionDetail} ${screen.questionPoints}`}>
-                    <span aria-hidden="true">🪙</span><span>{question.basePoints} point</span>
+                  <span className={`${styles.questionDetail} ${styles.questionPoints}`}>
+                    <Icon name="point" /><span>{question.basePoints} point</span>
                   </span>
                 )}
               </p>
             )}
           </div>
-          <h2><RevealedText text={question.text} elapsed={elapsed - (presentation?.questionOffset ?? 0)}
+          <h2 className={question.text.length > 55 ? styles.longQuestion : undefined}><RevealedText text={question.text} elapsed={elapsed - (presentation?.questionOffset ?? 0)}
             characterMillis={presentation?.questionCharacterMillis} /></h2>
           {question.imagePath && (
-            <img className={`${screen.questionImage} ${presentation ? screen.presentationImage : ""} ${questionVisible ? "" : screen.presentationHidden}`}
+            <img className={`${styles.questionImage} ${questionVisible ? "" : styles.presentationHidden}`}
               src={API_URL + question.imagePath} alt="Billede til spørgsmålet" />
           )}
-        </div>
+        </section>
 
-        <div className={`${screen.answers} ${presenting ? screen.presentationHidden : presentation ? screen.answersReveal : ""}`}>
+        <div className={`${styles.answers} ${presenting ? styles.presentationHidden : presentation ? theme.answersReveal : ""}`}>
           {question.answers.map((answer) => {
             const selected = answer.id === selectedAnswerId && (!feedback || !timing || answerRegistered);
             const correct = answer.id === feedback?.correctAnswerId;
             const incorrect = feedback?.correct === false && selected;
-            const style = correct ? screen.correctAnswer : incorrect ? screen.incorrectAnswer
-              : !feedback && selected ? screen.selectedAnswer : "";
+            const state = correct ? "correct" : incorrect ? "incorrect"
+              : !feedback && selected ? "selected" : undefined;
             const description = correct ? "rigtigt svar" : incorrect ? "dit forkerte svar" : selected ? "dit valg" : "";
             const opponents = opponentAnswers.filter(({ answerId }) => answerId === answer.id).map(({ name }) => name);
             return (
-              <button
-                className={style ? `${screen.answer} ${style}` : screen.answer}
+              <Button
+                className={styles.answer}
+                variant="answer"
+                state={state}
                 key={answer.id}
                 onClick={() => onAnswer(answer.id)}
                 disabled={answersLocked}
                 aria-label={description ? [answer.text, description, ...opponents].join(", ") : undefined}
               >
-                {answer.text}
+                <span className={styles.answerText}>{answer.text}</span>
                 {opponents.length > 0 && (
-                  <span className={screen.opponentAnswers}>
-                    {opponents.map(name => <span className={screen.opponentName} key={name}>{name}</span>)}
+                  <span className={styles.opponentAnswers}>
+                    {opponents.map(name => <span className={`${styles.opponentName} ${theme.nameChip}`} key={name}>{name}</span>)}
                   </span>
                 )}
-                {(correct || incorrect) && <span className={screen.answerMark} aria-hidden="true">{correct ? "✓" : "×"}</span>}
-              </button>
+                {(correct || incorrect) && <Icon className={styles.answerMark} name={correct ? "correct" : "incorrect"} />}
+              </Button>
             );
           })}
         </div>
+      </div>
+      <footer className={styles.questionFooter}>
         {missedAnswers.length > 0 && (
-          <p className={screen.missedAnswers}><span aria-hidden="true">⏱️</span> Nåede ikke at svare: {missedAnswers.join(", ")}</p>
+          <p className={styles.missedAnswers}><Icon name="timer" /><span>{new Intl.ListFormat("da").format(missedAnswers)} nåede ikke at svare</span></p>
         )}
-        <div className={screen.questionFooter}>
-          {error && <p className={screen.error} role="alert">{error}</p>}
+        {error && !(timedOut && error === deadlinePassedMessage) && <p className={styles.error} role="alert">{error}</p>}
+        <div className={styles.statusSpace}>
           {timing && (
-            <p className={screen.answerStatus} role="status" aria-hidden={answerRegistered && !feedback ? undefined : true}>
+            <p className={styles.answerStatus} role="status" aria-hidden={answerRegistered && !feedback ? undefined : true}>
               <strong>Dit svar er registreret.</strong>
               <br />
               Venter på de øvrige spillere…
             </p>
           )}
-          <div className={screen.questionFeedback} aria-hidden={!feedback}>
+          <div className={styles.questionFeedback} aria-hidden={!feedback}>
+            <div className={`${styles.feedbackMessage} ${showFeedbackSlot ? "" : styles.visuallyHidden}`}>
+              {feedback && !timedOut && (
+                <p className={`${styles.roundFeedback} ${theme.feedbackReveal} ${feedbackClass}`} role="status">
+                  <strong className={styles.visuallyHidden}>
+                    {feedback.correct ? "Korrekt!" : "Forkert!"}
+                  </strong>
+                  {earnedPoints && <span>+{feedback.pointsEarned} point</span>}
+                </p>
+              )}
+            </div>
             {onNext && (
-              <button className={screen.compactActions} onClick={onNext} disabled={!feedback}>
-                {nextLabel}
-              </button>
+              <Button className={styles.next} variant="secondary" onClick={onNext} disabled={!feedback}>
+                {nextLabel ?? "Næste"}
+              </Button>
             )}
-            {timing && !onNext && <p className={screen.hostWaiting}>Vi venter på værten ...</p>}
+            {timing && !onNext && (
+              <p className={styles.hostWaiting}>
+                <Icon name="hourglass" className={theme.waitingIcon} /><span>Vi venter på værten ...</span>
+              </p>
+            )}
           </div>
         </div>
-      </main>
-    </>
+      </footer>
+    </main>
   );
 }
 

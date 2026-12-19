@@ -219,13 +219,13 @@ test("correct singleplayer feedback keeps the question and answers, and shows po
     selectedAnswerId: 1,
     totalScore: 7,
     onNext() {},
-    nextLabel: "Næste spørgsmål",
+    nextLabel: "Næste",
   });
-  assert.match(page, /Spørgsmål 2 af 5<\/p><p class="[^"]*score[^"]*">7 point<\/p>/);
-  assert.match(page, /class="[^"]*roundFeedback[^"]*" role="status">.*Korrekt!.*\+3 point.*<h2>Hovedstaden i Italien<\/h2>.*Rom.*Milano.*Firenze.*Næste spørgsmål/);
-  assert.match(page, /correctAnswer[^"]*"[^>]*disabled="" aria-label="Rom, rigtigt svar">Rom<span[^>]*>✓<\/span>/);
+  assert.match(page, /Spørgsmål <span class="[^"]*gameCounterNumber[^"]*">2\/5<\/span><\/p><p class="[^"]*gameScore[^"]*"><img[^>]*trophy\.svg[^>]*\/>7 point<\/p>/);
+  assert.match(page, /<h2>Hovedstaden i Italien<\/h2>.*Rom.*Milano.*Firenze.*class="[^"]*roundFeedback[^"]*" role="status"><strong class="[^"]*visuallyHidden[^"]*">Korrekt!<\/strong><span>\+3 point<\/span>.*>Næste<\/span>/);
+  assert.match(page, /class="[^"]*\b_correct_[^"]*"[^>]*disabled="" aria-label="Rom, rigtigt svar">[^]*?Rom<\/span><img[^>]*answerMark[^>]*correct\.svg[^>]*\/>/);
   assert.equal(page.match(/<button[^>]*disabled/g)?.length, 3);
-  assert.doesNotMatch(page, /Vi venter på værten|incorrectAnswer/);
+  assert.doesNotMatch(page, /Vi venter på værten|\b_incorrect_/);
 });
 
 test("incorrect final feedback marks the correct answer and the selected answer by id", () => {
@@ -237,11 +237,11 @@ test("incorrect final feedback marks the correct answer and the selected answer 
     onNext() {},
     nextLabel: "Se resultatet",
   });
-  assert.match(page, /aria-label="Rom, rigtigt svar">Rom<span[^>]*>✓<\/span>/);
-  assert.match(page, /aria-label="Rom, dit forkerte svar">Rom<span[^>]*>×<\/span>/);
-  assert.match(page, /<strong>Forkert!<\/strong>/);
-  assert.match(page, /<button[^>]*>Se resultatet<\/button>/);
-  assert.doesNotMatch(page, /<button[^>]*disabled[^>]*>Se resultatet<\/button>/);
+  assert.match(page, /aria-label="Rom, rigtigt svar">[^]*?Rom<\/span><img[^>]*answerMark[^>]*correct\.svg[^>]*\/>/);
+  assert.match(page, /aria-label="Rom, dit forkerte svar">[^]*?Rom<\/span><img[^>]*answerMark[^>]*close\.svg[^>]*\/>/);
+  assert.match(page, /role="status"><strong class="[^"]*visuallyHidden[^"]*">Forkert!<\/strong>/);
+  assert.match(page, /<button[^>]*>(?:(?!<\/button>).)*Se resultatet<\/span><\/span><\/button>/);
+  assert.doesNotMatch(page, /<button[^>]*disabled[^>]*>(?:(?!<\/button>).)*Se resultatet/);
   assert.doesNotMatch(page, /\+0 point/);
 });
 
@@ -253,8 +253,8 @@ test("multiplayer feedback hides the timer and registration status, and a partic
   });
   assert.match(page, /role="timer"[^>]*aria-hidden="true"/);
   assert.match(page, /role="status" aria-hidden="true"><strong>Dit svar er registreret/);
-  assert.match(page, /Vi venter på værten \.\.\./);
-  assert.doesNotMatch(page, /dit forkerte svar|Næste spørgsmål|class="[^"]*score[^"]*"/);
+  assert.match(page, /class="[^"]*hostWaiting[^"]*"><img[^>]*waitingIcon[^>]*hourglass\.svg[^>]*alt=""[^>]*\/><span>Vi venter på værten \.\.\.<\/span>/);
+  assert.doesNotMatch(page, /dit forkerte svar|>Næste<\/span>|class="[^"]*score[^"]*"/);
 });
 
 test("correct multiplayer feedback displays the correct mark and no points", () => {
@@ -263,8 +263,9 @@ test("correct multiplayer feedback displays the correct mark and no points", () 
     selectedAnswerId: 1,
     timing: multiplayerTiming,
   });
-  assert.match(page, /aria-label="Rom, rigtigt svar">Rom<span[^>]*>✓<\/span>/);
-  assert.match(page, /<strong>Korrekt!<\/strong>/);
+  assert.match(page, /aria-label="Rom, rigtigt svar">(?:(?!<\/button>).)*<img[^>]*answerMark[^>]*correct\.svg[^>]*\/>/);
+  assert.match(page, /<strong class="[^"]*visuallyHidden[^"]*">Korrekt!<\/strong>/);
+  assert.match(page, /class="[^"]*feedbackMessage[^"]*visuallyHidden[^"]*"/);
   assert.doesNotMatch(page, /\d+ point/);
 });
 
@@ -275,12 +276,15 @@ test("multiplayer feedback marks a wrong answer only when it was registered", ()
     timing: multiplayerTiming,
   };
   const registered = renderFeedback({ ...props, answerRegistered: true });
-  assert.match(registered, /feedbackIncorrect[^>]*>.*Forkert!/);
-  assert.match(registered, /aria-label="Milano, dit forkerte svar">Milano<span[^>]*>×<\/span>/);
+  assert.match(registered, /feedbackIncorrect[^>]*>.*<strong class="[^"]*visuallyHidden[^"]*">Forkert!<\/strong>/);
+  assert.match(registered, /aria-label="Milano, dit forkerte svar">(?:(?!<\/button>).)*<img[^>]*answerMark[^>]*close\.svg[^>]*\/>/);
+  assert.doesNotMatch(registered, /Du nåede ikke at svare!/);
   const timedOut = renderFeedback(props);
-  assert.match(timedOut, /feedbackTimeout[^>]*>.*Tiden er gået!/);
-  assert.match(timedOut, /aria-label="Rom, rigtigt svar">Rom<span[^>]*>✓<\/span>/);
-  assert.doesNotMatch(timedOut, /incorrectAnswer|dit forkerte svar/);
+  assert.match(timedOut, /timerSpace[^>]*><p class="[^"]*timeoutBanner[^"]*" role="status"><img[^>]*timer\.svg[^>]*\/><span>Du nåede ikke at svare!<\/span><\/p><\/div>/);
+  assert.doesNotMatch(timedOut, /role="timer"|Tiden er gået!|missedAnswers/);
+  assert.match(timedOut, /class="[^"]*feedbackMessage[^"]*visuallyHidden[^"]*"/);
+  assert.match(timedOut, /aria-label="Rom, rigtigt svar">(?:(?!<\/button>).)*<img[^>]*answerMark[^>]*correct\.svg[^>]*\/>/);
+  assert.doesNotMatch(timedOut, /\b_incorrect_|dit forkerte svar/);
 });
 
 test("multiplayer feedback shows opponents under their selected answers and lists missed answers separately", () => {
@@ -293,14 +297,59 @@ test("multiplayer feedback shows opponents under their selected answers and list
       { name: "Peter", answerId: 2 }, { name: "Bo", answerId: null },
     ] },
   });
-  assert.match(page, />Rom<span class="[^"]*opponentAnswers[^"]*">.*>Freja<\/span>/);
-  assert.match(page, />Milano<span class="[^"]*opponentAnswers[^"]*">.*>Lea<\/span>.*>Peter<\/span>/);
-  assert.match(page, /<\/button><\/div><p class="[^"]*missedAnswers[^"]*">.*Nåede ikke at svare: Bo<\/p>/);
-  assert.doesNotMatch(renderFeedback({ timing: multiplayerTiming }), /opponentName|missedAnswers/);
+  assert.match(page, />Rom<\/span><span class="[^"]*opponentAnswers[^"]*">.*>Freja<\/span>/);
+  assert.match(page, />Milano<\/span><span class="[^"]*opponentAnswers[^"]*">.*>Lea<\/span>.*>Peter<\/span>/);
+  assert.match(page, /<footer[^>]*><p class="[^"]*missedAnswers[^"]*"><img[^>]*timer\.svg[^>]*\/><span>Bo nåede ikke at svare<\/span><\/p>/);
+  assert.doesNotMatch(page, /Du nåede ikke at svare!/);
+  assert.doesNotMatch(renderFeedback({ timing: multiplayerTiming }), /opponentAnswers|opponentName|missedAnswers/);
 });
 
-test("the speed presentation follows the server timeline and reveals all answers with the timer", (t) => {
-  let now = 300;
+test("a timeout retains one message about missed opponents and avoids repeating the player's deadline error", () => {
+  const page = renderFeedback({
+    timing: multiplayerTiming,
+    answerRegistered: false,
+    error: "Dit svar blev ikke registreret, fordi svartiden er udløbet.",
+    feedback: { correct: false, correctAnswerId: 1, opponentAnswers: [
+      { name: "Pedro", answerId: null },
+      { name: "Lea", answerId: null },
+      { name: "Freja", answerId: null },
+    ] },
+  });
+  assert.match(page, /Pedro, Lea og Freja nåede ikke at svare/);
+  assert.equal((page.match(/nåede ikke at svare/g) ?? []).length, 2);
+  assert.equal((page.match(/Du nåede ikke at svare!/g) ?? []).length, 1);
+  assert.doesNotMatch(page, /Tiden er gået!|role="alert"|Dit svar blev ikke registreret/);
+
+  const otherError = renderFeedback({
+    timing: multiplayerTiming,
+    error: "Ugyldig runde.",
+    feedback: { correct: false, correctAnswerId: 1 },
+  });
+  assert.match(otherError, /role="alert">Ugyldig runde\./);
+});
+
+test("the timeout banner requires server feedback and does not replace a registered late answer", (t) => {
+  t.mock.method(performance, "now", () => 30_001);
+  const timing = { duration: 30_000, endTime: 30_000 };
+  const props = { timing, selectedAnswerId: 2, onNext() {} };
+  const awaitingFeedback = renderFeedback(props);
+  assert.match(awaitingFeedback, /role="timer"[^>]*><span>0<\/span>/);
+  assert.doesNotMatch(awaitingFeedback, /Du nåede ikke at svare!/);
+
+  const registered = renderFeedback({ ...props, answerRegistered: true,
+    feedback: { correct: false, correctAnswerId: 1, opponentAnswers: [{ name: "Napoleon", answerId: null }] } });
+  assert.doesNotMatch(registered, /Du nåede ikke at svare!/);
+  assert.match(registered, /Napoleon nåede ikke at svare/);
+  assert.match(registered, /aria-label="Milano, dit forkerte svar"/);
+  assert.match(registered, />Næste<\/span>/);
+
+  const nextQuestion = renderFeedback({ timing: { duration: 30_000, endTime: 60_001 } });
+  assert.match(nextQuestion, /role="timer"[^>]*><span>30<\/span>/);
+  assert.doesNotMatch(nextQuestion, /Du nåede ikke at svare!|missedAnswers/);
+});
+
+test("the speed presentation shows a static category and follows the original server timeline", (t) => {
+  let now = -100;
   t.mock.method(performance, "now", () => now);
   const question = { ...feedbackQuestion, category: "Natur" };
   const presentation = {
@@ -312,13 +361,17 @@ test("the speed presentation follows the server timeline and reveals all answers
   const render = () => renderFeedback({ question, timing, presentation });
 
   const category = render();
-  assert.match(category, /<span class="[^"]*textReveal[^"]*" style="--reveal-end:[\d.]+%;--reveal-width:[\d.]+%">Natur<\/span>/);
+  const categoryMarkup = /<p class="[^"]*questionCategory[^"]*">.*?<\/p>/;
+  assert.match(category, /<p class="[^"]*questionCategory[^"]*"><img[^>]*src="[^"]+"[^>]*alt=""[^>]*\/><span>Natur<\/span><\/p>/);
+  assert.doesNotMatch(category.match(categoryMarkup)[0], /textReveal|presentationHidden|aria-hidden="true"/);
   assert.match(category, /class="[^"]*difficulty[^"]*presentationHidden/);
   assert.match(category, /<h2><span class="[^"]*presentationHidden[^"]*" aria-hidden="true">Hovedstaden i Italien/);
   assert.match(category, /class="[^"]*answers[^"]*presentationHidden/);
   assert.doesNotMatch(category, /role="timer"/);
   assert.equal(category.match(/<button[^>]*disabled/g)?.length, 3);
 
+  now = 300;
+  assert.equal(render().match(categoryMarkup)[0], category.match(categoryMarkup)[0]);
   now = 1350;
   assert.match(render(), /<span class="[^"]*textReveal[^"]*" style="--reveal-end:[\d.]+%;--reveal-width:[\d.]+%">Middel<\/span>/);
   now = 2360;
@@ -334,6 +387,7 @@ test("the speed presentation follows the server timeline and reveals all answers
   assert.match(render(), /class="[^"]*answers[^"]*presentationHidden/);
   now = timing.startTime;
   const revealed = render();
+  assert.equal(revealed.match(categoryMarkup)[0], category.match(categoryMarkup)[0]);
   assert.match(revealed, /role="timer"[^>]*><span>30<\/span>/);
   assert.match(revealed, /class="[^"]*answers[^"]*answersReveal/);
   assert.doesNotMatch(revealed, /presentationHidden|<button[^>]*disabled/);
@@ -346,12 +400,14 @@ test("the question screen shows progress for the question being answered", () =>
     question: { ...feedbackQuestion, difficulty: "HARD", basePoints: 5, category: "Geografi" },
     progress: { current: 3, total: 5 },
   }));
-  assert.match(page, /Spørgsmål 3 af 5.*<progress[^>]*value="3"[^>]*max="5".*<h2>Hovedstaden i Italien/);
-  assert.match(page, /Svær<\/span>.*🪙<\/span><span>5 point<\/span>.*<h2>Hovedstaden i Italien/u);
-  assert.match(page, /questionCategoryIcon[^>]*>\s*<span>Geografi<\/span>/);
-  assert.match(page, /class="[^"]*timerSpace[^"]*"><\/div>/);
+  assert.match(page, /Spørgsmål <span[^>]*>3\/5.*<progress[^>]*value="3"[^>]*max="5".*<h2>Hovedstaden i Italien/);
+  assert.match(page, /Svær<\/span>.*point\.svg[^>]*\/><span>5 point<\/span>.*<h2>Hovedstaden i Italien/);
+  assert.match(page, /questionCategoryIcon[^>]*arcade\/geografi\.svg[^>]*>\s*<span>Geografi<\/span>/);
+  assert.doesNotMatch(page, /class="[^"]*timerSpace/);
   assert.doesNotMatch(page, /role="timer"/);
-  assert.match(page, /--face-offset:-300%[^>]*><img[^>]*src="[^"]*difficulty-faces\.png"/);
+  const difficulty = page.match(/class="[^"]*difficultyIndicator[^"]*" aria-hidden="true"[^>]*>.*?<\/span>/)[0];
+  assert.match(difficulty, /--face-offset:-300%[^>]*><img[^>]*difficulty-faces\.png/);
+  assert.equal((page.match(/class="[^"]*segments[^"]*"/g) ?? []).length, 1);
 });
 
 test("the multiplayer timer displays the ring and matching color before the difficulty", (t) => {
@@ -376,10 +432,10 @@ test("the question screen offers a confirmation dialog when it can leave the qui
     progress: { current: 1, total: 5 },
     onLeave() {},
   }));
-  assert.match(page, /<\/progress><button[^>]*aria-haspopup="dialog".*Forlad quiz<\/button>/);
+  assert.match(page, /<button[^>]*aria-haspopup="dialog".*logout\.svg.*Forlad quiz<\/button>/);
   assert.match(page, /<dialog[^>]*aria-labelledby="[^"]+"[^>]*aria-describedby="[^"]+"/);
   assert.doesNotMatch(page, /<dialog[^>]*\bopen(?:=|\s|>)/);
-  assert.match(page, /Afbryd quiz\?.*Din nuværende quiz afsluttes.*>Bliv<\/button>.*>Afbryd quiz<\/button>/);
+  assert.match(page, /Afbryd quiz\?.*Din nuværende quiz afsluttes.*>Bliv<\/span><\/span><\/button>.*>Afbryd quiz<\/span><\/span><\/button>/);
 });
 
 test("the multiplayer question marks only the selected answer while all answers are locked", () => {
@@ -387,9 +443,10 @@ test("the multiplayer question marks only the selected answer while all answers 
     timing: multiplayerTiming,
     selectedAnswerId: 2,
   });
-  assert.match(page, /<button[^>]*disabled=""[^>]*>Rom<\/button>/);
-  assert.match(page, /<button[^>]*class="[^"]*selectedAnswer[^"]*"[^>]*disabled="" aria-label="Milano, dit valg">Milano<\/button>/);
-  assert.equal((page.match(/selectedAnswer/g) ?? []).length, 1);
+  assert.match(page, /<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*>Rom<\/span>/);
+  assert.match(page, /<button[^>]*class="[^"]*\b_selected_[^"]*"[^>]*disabled="" aria-label="Milano, dit valg">.*?Milano<\/span><\/span><\/span><\/button>/);
+  assert.doesNotMatch(page, /opponentAnswers/);
+  assert.equal((page.match(/\b_selected_/g) ?? []).length, 1);
   assert.match(page, /aria-hidden="true"><strong>Dit svar er registreret/);
   assert.doesNotMatch(page, /rigtigt svar|dit forkerte svar/);
 });
@@ -403,7 +460,7 @@ test("the multiplayer question reserves space for the registered answer status b
   };
   const page = renderFeedback({ ...props, answerRegistered: true });
   const waiting = renderFeedback(props);
-  assert.match(page, /Rom<\/button><\/div><div[^>]*questionFooter[^>]*><p[^>]*role="status"><strong>Dit svar er registreret\.<\/strong><br\/>Venter på de øvrige spillere…<\/p>/);
+  assert.match(page, /<footer[^>]*questionFooter[^>]*>.*<p[^>]*role="status"><strong>Dit svar er registreret\.<\/strong><br\/>Venter på de øvrige spillere…<\/p>/);
   assert.equal(waiting, page.replace('role="status"', 'role="status" aria-hidden="true"'));
 });
 
@@ -415,8 +472,8 @@ test("the multiplayer leave dialog describes what happens to the other players",
   };
   const participant = renderToStaticMarkup(createElement(QuestionScreen, { ...props, leaveRole: "participant" }));
   const host = renderToStaticMarkup(createElement(QuestionScreen, { ...props, leaveRole: "host" }));
-  assert.match(participant, /Forlade quizzen\?.*Quizzen fortsætter, hvis mindst to spillere bliver tilbage\..*>Forlad quiz<\/button>/);
-  assert.match(host, /Afbryde quiz\?.*afsluttes quizzen for alle deltagere\..*>Afbryd quiz<\/button>/);
+  assert.match(participant, /Forlade quizzen\?.*Quizzen fortsætter, hvis mindst to spillere bliver tilbage\..*>Forlad quiz<\/span><\/span><\/button>/);
+  assert.match(host, /Afbryde quiz\?.*afsluttes quizzen for alle deltagere\..*>Afbryd quiz<\/span><\/span><\/button>/);
 });
 
 test("the singleplayer result shows the exact point share as a bar and the separate correct-answer count", () => {

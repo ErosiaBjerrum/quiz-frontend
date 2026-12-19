@@ -92,3 +92,62 @@
 .roomDialog h2 {
   font-size: clamp(1.65rem, 6vw, 2.55rem);
 }
+
+.gameLeaveButton, .gameCloseButton {
+  display: flex;
+  align-items: center;
+  gap: .25em;
+  min-height: var(--touch-size);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+}
+
+.gameLeaveButton {
+  margin-left: auto;
+  font-size: var(--quiz-leave-font-size);
+  color: var(--color-leave);
+}
+.gameLeaveButton img { width: 1.25em; height: 1.25em; }
+.gameLeaveButton:is(:hover, :active), .gameCloseButton:is(:hover, :active) {
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+.gameLeaveButton:hover { text-decoration: underline; }
+.gameLeaveButton:focus-visible, .gameCloseButton:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+  box-shadow: var(--focus-shadow);
+}
+
+.gameDialog {
+  width: min(360px, 92%);
+  max-height: calc(100% - 2rem);
+  padding: 30px 24px 24px;
+  font-family: var(--font-family);
+  font-size: var(--dialog-font-size);
+  line-height: 1.15;
+  text-align: center;
+}
+
+.gameDialog h2 { font: var(--dialog-heading-font-size)/1.05 var(--font-family); margin-bottom: 12px; }
+.gameDialog p { margin-bottom: 20px; }
+.gameCloseButton {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--touch-size);
+  justify-content: center;
+}
+.gameActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.gameActions > button { flex: 1 1 auto; }

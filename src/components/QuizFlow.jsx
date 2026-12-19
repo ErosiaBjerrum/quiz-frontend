@@ -156,7 +156,7 @@ function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
       <QuestionScreen question={question} progress={progress} totalScore={game.score} onAnswer={submitAnswer}
         selectedAnswerId={selectedAnswerId}
         onLeave={leaveQuiz} feedback={feedback} onNext={nextQuestion}
-        nextLabel={feedback?.finished ? "Se resultatet" : "Næste spørgsmål"} />
+        nextLabel={feedback?.finished ? "Se resultatet" : "Næste"} />
     );
   }
 

@@ -141,7 +141,7 @@ function focusStepHeading(heading) {
   }
 }
 
-function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay = false, onLeave, onPreview, preview }) {
+function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay = false, onLeave, onPreview, preview, connectionNotice }) {
   const [step, setStep] = useState(0);
   const [settings, setSettings] = useState({
     mode: null,
@@ -342,6 +342,7 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay 
           </p>
         )}
         {error && <p className={screen.error} role="alert">{error}</p>}
+        {connectionNotice}
         {step !== 0 && (
           <div className={styles.navigation}>
             <button type="button" className={styles.previous} onClick={goBack} disabled={submitting}>

@@ -49,10 +49,12 @@ export function isFeedback(feedback) {
     && (feedback.finished ? isId(feedback.maxScore) : isRound(feedback.nextRound));
 }
 
+export const deadlinePassedMessage = "Dit svar blev ikke registreret, fordi svartiden er udløbet.";
+
 const answerErrors = new Map([
   ["INVALID_ANSWER_ID", "Dit svar kunne ikke registreres."],
   ["QUESTION_NOT_STARTED", "Vent, til svarmulighederne vises, og prøv igen."],
-  ["QUESTION_DEADLINE_PASSED", "Dit svar blev ikke registreret, fordi svartiden er udløbet."],
+  ["QUESTION_DEADLINE_PASSED", deadlinePassedMessage],
   ["QUESTION_NOT_ACTIVE", "Spørgsmålet er lukket for svar."],
   ["ALREADY_ANSWERED", "Du har allerede svaret på spørgsmålet."],
 ]);

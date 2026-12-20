@@ -10,6 +10,8 @@ import QuizInterrupted from "./QuizInterrupted";
 import { isId, isRound } from "./questionData";
 import { isFeedback, postQuiz } from "./quizData";
 import { accountAlreadyInRoomError, multiplayerNameError } from "./quizSettings";
+import useWakeLock from "./useWakeLock";
+import { loadQuizRoom, saveQuizRoom, clearQuizRoom } from "./quizRoomStorage";
 
 const setupErrors = {
   NOT_ENOUGH_QUESTIONS: "Der er ikke nok spørgsmål til dine valg. Prøv færre spørgsmål eller et bredere filter.",
@@ -26,11 +28,12 @@ function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [game, setGame] = useState(null);
   const [error, setError] = useState(null);
-  const [room, setRoom] = useState(null);
+  const [room, setRoom] = useState(() => loadQuizRoom(action));
   const [submitting, setSubmitting] = useState(false);
   const requestPending = useRef(false);
   const hasActiveQuizMarker = searchParams.get("aktiv") === "1";
   const gameType = game?.type;
+  useWakeLock(gameType === "PLAYING");
   const presentedRound = gameType === "PLAYING" ? game.round.progress.current : null;
   const sessionId = game?.sessionId;
   const participantToken = game?.participantToken;
@@ -85,7 +88,9 @@ function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
     if (path) {
       if (!response.data) return setError("Kunne ikke kommunikere med serveren.");
       const isHost = path === "/rooms";
-      return setRoom({ ...response.data, isHost });
+      const participation = { ...response.data, action, isHost };
+      saveQuizRoom(participation);
+      return setRoom(participation);
     }
 
     const { sessionId, participantToken, round } = response.data ?? {};
@@ -131,6 +136,7 @@ function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
   }
 
   function leaveQuiz(message) {
+    if (room) clearQuizRoom();
     navigate("/", { replace: true, ...(typeof message === "string" && { state: { quizNotice: message } }) });
   }
 
@@ -156,7 +162,7 @@ function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
       <QuestionScreen question={question} progress={progress} totalScore={game.score} onAnswer={submitAnswer}
         selectedAnswerId={selectedAnswerId}
         onLeave={leaveQuiz} feedback={feedback} onNext={nextQuestion}
-        nextLabel={feedback?.finished ? "Se resultatet" : "Næste spørgsmål"} />
+        nextLabel={feedback?.finished ? "Se resultatet" : "Næste"} />
     );
   }
 

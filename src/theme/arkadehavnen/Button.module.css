@@ -1,0 +1,189 @@
+.button {
+  position: relative;
+  display: block;
+  isolation: isolate;
+  min-width: 0;
+  min-height: var(--touch-size);
+  padding: .5em .9em;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.primary {
+  --surface-fill: var(--color-primary);
+  --surface-light: var(--color-primary-light);
+  --surface-shade: var(--color-primary-shade);
+}
+
+.secondary {
+  --surface-fill: var(--color-secondary);
+  --surface-light: var(--color-secondary-light);
+  --surface-shade: var(--color-secondary-shade);
+  --surface-depth: 3px;
+}
+
+.answer {
+  --surface-fill: var(--color-answer);
+  --surface-light: var(--color-card-light);
+  --surface-shade: var(--color-answer-shade);
+}
+
+.selected {
+  --surface-fill: var(--color-selected);
+  --surface-light: var(--color-selected-light);
+  --surface-shade: var(--color-selected-shade);
+}
+
+.correct {
+  --surface-fill: var(--color-correct);
+  --surface-light: var(--color-correct-light);
+  --surface-shade: var(--color-correct-shade);
+}
+
+.incorrect {
+  --surface-fill: var(--color-incorrect);
+  --surface-light: var(--color-incorrect-light);
+  --surface-shade: var(--color-incorrect-shade);
+}
+
+.content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: var(--space-inline);
+  pointer-events: none;
+}
+
+.label {
+  min-width: 0;
+  line-height: 1.03;
+  overflow-wrap: anywhere;
+}
+
+.hero {
+  padding: 0;
+}
+
+.button:not(.hero) {
+  transition: translate var(--button-transition), filter var(--button-transition);
+}
+
+.hero::before,
+.hero .content,
+.hero .content::before {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--hero-corner);
+  background: var(--color-text);
+}
+
+.hero::before {
+  content: "";
+  inset-block-start: var(--hero-depth);
+  z-index: -1;
+}
+
+.hero .content {
+  display: grid;
+  place-items: center;
+  bottom: var(--hero-depth);
+  isolation: isolate;
+  transition: translate var(--button-transition), filter var(--button-transition);
+}
+
+.hero .content::before {
+  content: "";
+  position: absolute;
+  inset: var(--hero-edge);
+  background: linear-gradient(var(--surface-light) 9%, var(--surface-fill) 9% 89%, var(--surface-shade) 89%);
+  z-index: -1;
+}
+
+.hero .icon {
+  position: absolute;
+  top: 48%;
+  left: 17%;
+  width: var(--hero-icon-width, 16%);
+  height: auto;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+
+.hero .content:has(.icon) .label {
+  position: absolute;
+  left: 29%;
+  right: 4%;
+  top: 49%;
+  transform: translateY(-50%);
+}
+
+.hero .label {
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.button:is(:hover, :active, :disabled) {
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+
+@media (hover: hover) {
+  .hero:not(:disabled):hover .content {
+    filter: var(--button-hover-filter);
+  }
+
+  .button:not(.hero):not(:disabled):hover { filter: var(--button-hover-filter); }
+}
+
+.hero:not(:disabled):active .content {
+  translate: 0 10%;
+  filter: var(--button-pressed-filter);
+}
+
+.button:not(.hero):not(:disabled):active {
+  translate: 0 4px;
+  --surface-depth: 1px;
+}
+
+.button:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+  box-shadow: var(--focus-shadow);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: var(--disabled-opacity);
+  filter: var(--disabled-filter);
+  color: var(--color-text);
+}
+
+.answer:disabled {
+  opacity: 1;
+  filter: none;
+  --answer-content-filter: var(--answer-disabled-filter);
+}
+
+.answer:is(.selected, .correct, .incorrect):disabled {
+  --answer-content-filter: none;
+}
+
+.answer::before, .answer::after {
+  filter: var(--answer-content-filter, none);
+  transition: filter var(--button-transition);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero .content, .button:not(.hero), .answer::before, .answer::after { transition: none; }
+  .hero:not(:disabled):active .content,
+  .button:not(.hero):not(:disabled):active { translate: none; }
+}

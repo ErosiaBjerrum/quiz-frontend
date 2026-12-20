@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import styles from "./QuestionTimer.module.css";
+import { theme } from "../theme";
 
 function QuestionTimer({ timing: { duration, endTime }, concealed = false, answered = false }) {
   const [initialRemaining] = useState(() => Math.max(0, Math.min(duration, endTime - performance.now())));
@@ -38,7 +39,7 @@ function QuestionTimer({ timing: { duration, endTime }, concealed = false, answe
             animationDelay: `${initialRemaining - duration}ms`,
           }} />
       </svg>
-      {urgent && <div className={styles.edgeGlow} aria-hidden="true" />}
+      {urgent && <div className={theme.edgeGlow} aria-hidden="true" />}
     </div>
   );
 }

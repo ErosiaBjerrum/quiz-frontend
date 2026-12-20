@@ -1,26 +1,149 @@
-.logo {
-  display: block;
-  width: min(100%, 24rem);
-  height: auto;
-  aspect-ratio: auto 3 / 1;
+:global(body):has(.home) {
+  scrollbar-gutter: auto;
 }
 
-.home h1 {
-  position: absolute;
-  width: 1px;
-  height: 1px;
+:global(.screen-area):has(> .home) {
+  padding: 0;
+  align-items: start;
+}
+
+:global(.screen-area) > .home {
+  position: relative;
+  display: block;
+  isolation: isolate;
   overflow: hidden;
-  clip-path: inset(50%);
+  width: 100%;
+  height: 100dvh;
+  min-height: 480px;
+  padding: 0;
+  border: 0;
+  background: var(--scene-fallback);
+  container-type: size;
+}
+
+.accountBar {
+  position: absolute;
+  inset: max(2.6%, env(safe-area-inset-top)) 4% auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-inline);
+  font-size: var(--home-account-font-size);
+  line-height: 1;
+}
+
+.accountBar a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-inline);
+  min-height: var(--touch-size);
+  color: inherit;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.profile {
+  min-width: 0;
+}
+
+.profile span {
+  min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.profile .avatar {
+  display: block;
+  flex: none;
+  width: 2em;
+  height: 2em;
+  object-fit: contain;
+}
+
+.admin {
+  flex: none;
+}
+
+.admin img {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+.accountBar a:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+  box-shadow: var(--focus-shadow);
+}
+
+@media (hover: hover) {
+  .accountBar a:hover { text-decoration: underline; }
+}
+
+.title {
+  position: absolute;
+  top: 14%;
+  left: 50%;
+  width: min(91%, 46cqh);
+  transform: translateX(-50%);
+}
+
+.title img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .actions {
-  gap: 1.5rem;
+  position: absolute;
+  bottom: max(11%, env(safe-area-inset-bottom));
+  left: 50%;
+  display: grid;
+  grid-template-rows: repeat(2, 1fr);
+  gap: 10%;
+  width: min(89%, 46cqh);
+  height: min(25%, 52cqw);
+  transform: translateX(-50%);
+  font-size: var(--home-action-font-size);
+  line-height: 1;
 }
 
-.join {
-  --button-fill: var(--secondary-fill);
-  --button-border: var(--secondary-border);
-  --button-edge: var(--secondary-edge);
-  --button-text: var(--secondary-ink);
+.actions > :last-child {
+  --hero-icon-width: 23%;
+}
+
+.notices {
+  position: absolute;
+  bottom: 1%;
+  left: 50%;
+  width: max-content;
+  max-width: 92%;
+  transform: translateX(-50%);
+  padding: .25em .6em;
+  background: var(--color-text);
+  color: var(--color-on-dark);
+  font-size: clamp(16px, 2.8cqh, 32px);
+  line-height: 1.1;
+  text-align: center;
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .title {
+    top: 11%;
+    width: min(55%, 74cqh);
+  }
+
+  .actions { bottom: max(9%, 60px); height: 22%; width: 44cqh; }
+}
+
+@media (max-height: 650px) {
+  .actions {
+    bottom: 9%;
+    height: 22%;
+    width: min(84%, 43cqh);
+  }
+}
+
+@media (max-height: 540px) {
+  .accountBar { top: max(1%, env(safe-area-inset-top)); }
 }

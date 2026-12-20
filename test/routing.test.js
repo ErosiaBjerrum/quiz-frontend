@@ -18,6 +18,7 @@ const { default: QuizConfiguration, Options } = await vite.ssrLoadModule("/src/c
 const { getCategoryIcon } = await vite.ssrLoadModule("/src/components/categoryIcons.js");
 const { difficulties, scoringModes } = await vite.ssrLoadModule("/src/components/quizSettings.js");
 const { default: JoinScreen } = await vite.ssrLoadModule("/src/components/JoinScreen.jsx");
+const { default: Button } = await vite.ssrLoadModule("/src/components/Button.jsx");
 
 function renderRoute(path, session) {
   return renderToStaticMarkup(
@@ -61,7 +62,7 @@ test("clean URLs and ordinary fragments are preserved; legacy links cannot redir
 });
 
 test("the app waits for session restoration before showing account choices", () => {
-  const page = renderToStaticMarkup(createElement(App));
+  const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(App)));
   assert.match(page, /role="status">Indlæser/);
   assert.doesNotMatch(page, /Spil som gæst|Log på/);
 });
@@ -76,9 +77,20 @@ test("registration asks for the display name and password confirmation", () => {
 
 test("the home page links to both quiz flows", () => {
   const page = renderRoute("/");
-  assert.match(page, /<h1>BornQuiz<\/h1>/);
-  assert.match(page, /href="\/opret"[^>]*>Opret quiz<\/a>/);
-  assert.match(page, /href="\/deltag"[^>]*>Deltag i quiz<\/a>/);
+  assert.match(page, /<h1[^>]*><img[^>]*alt="BornQuiz"[^>]*\/><\/h1>/);
+  assert.match(page, /href="\/opret"[^>]*>.*?Opret quiz<\/span><\/span><\/a>/);
+  assert.match(page, /href="\/deltag"[^>]*>.*?Deltag i quiz<\/span><\/span><\/a>/);
+  assert.match(page, /<picture><source media="\(min-aspect-ratio: 1\/1\)"[^>]*Arkadehavnen-desktop\.webp/);
+  assert.match(page, /arkadehavnen-mobil\.webp/);
+  assert.doesNotMatch(page, /aria-label="Konto"/);
+});
+
+test("a disabled themed button cannot navigate or submit a form", () => {
+  const page = renderToStaticMarkup(createElement(Button, {
+    to: "/opret", icon: "create", disabled: true,
+  }, "Opret quiz"));
+  assert.match(page, /<button[^>]*type="button" disabled=""/);
+  assert.doesNotMatch(page, /href="\/opret"/);
 });
 
 test("the profile is linked and rendered only for a signed-in user", () => {
@@ -87,7 +99,10 @@ test("the profile is linked and rendered only for a signed-in user", () => {
   };
   assert.doesNotMatch(renderRoute("/"), /Min profil/);
   assert.doesNotMatch(renderRoute("/min-profil"), /Visningsnavn|Slet konto/);
-  assert.match(renderRoute("/", session), /href="\/min-profil"[^>]*>Min profil/);
+  const home = renderRoute("/", session);
+  assert.match(home, /aria-label="Min profil, Æble Ø"/);
+  assert.match(home, /href="\/min-profil"[^>]*>.*?Æble Ø<\/span><\/a>/);
+  assert.match(home, /arcade\/profile\.svg/);
   const profile = renderRoute("/min-profil", session);
   assert.match(profile, /aria-label="Rediger visningsnavn: Æble Ø"/);
   assert.doesNotMatch(profile, /Gem ændringer|<button[^>]*type="submit"/);
@@ -106,13 +121,24 @@ test("the profile is linked and rendered only for a signed-in user", () => {
   assert.doesNotMatch(renderRoute("/min-profil", session), />Google<\/dd>/);
 });
 
+test("the home page uses the current avatar and falls back when it is missing", () => {
+  const session = { user: { displayName: "Quizbruger", avatarId: "avatar-12", role: "USER" } };
+  assert.match(renderRoute("/", session), /avatars\/avatar-12\.webp/);
+  session.user.avatarId = "avatar-13";
+  assert.match(renderRoute("/", session), /avatars\/avatar-13\.webp/);
+  session.user.avatarId = null;
+  assert.match(renderRoute("/", session), /arcade\/profile\.svg/);
+  session.user.avatarId = "unknown";
+  assert.match(renderRoute("/", session), /arcade\/profile\.svg/);
+});
+
 test("administration is linked and rendered only for an administrator", () => {
-  const regular = { user: { id: 1, role: "USER" }, token: "test" };
-  const admin = { user: { id: 2, role: "ADMIN" }, token: "test" };
+  const regular = { user: { id: 1, displayName: "Spiller", role: "USER" }, token: "test" };
+  const admin = { user: { id: 2, displayName: "Administrator", role: "ADMIN" }, token: "test" };
   assert.doesNotMatch(renderRoute("/"), /Administration/);
   assert.doesNotMatch(renderRoute("/", regular), /Administration/);
   assert.doesNotMatch(renderRoute("/administration", regular), /Opret spørgsmål/);
-  assert.match(renderRoute("/", admin), /href="\/administration"[^>]*>Administration/);
+  assert.match(renderRoute("/", admin), /href="\/administration"[^>]*>.*?Administration<\/span><\/a>/);
   const administration = renderRoute("/administration", admin);
   assert.match(administration, /Opret spørgsmål/);
   assert.match(administration, /Importér spørgsmål/);
@@ -123,6 +149,11 @@ test("the home page acknowledges a deleted account", () => {
   const page = renderRoute({ pathname: "/", state: { accountDeleted: true } });
   assert.match(page, /role="status">Din konto er slettet\.<\/p>/);
   assert.doesNotMatch(page, /Min profil/);
+});
+
+test("the home page retains quiz notices", () => {
+  const page = renderRoute({ pathname: "/", state: { quizNotice: "Quizzen er afbrudt." } });
+  assert.match(page, /role="status">Quizzen er afbrudt\.<\/p>/);
 });
 
 for (const action of ["opret", "deltag"]) {

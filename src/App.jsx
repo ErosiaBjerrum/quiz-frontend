@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Navigate, Route, Routes } from "react-router";
+import { Navigate, Route, Routes, useLocation } from "react-router";
 import { expiresSoon, postAuth, requestAuth, refreshAuthSession, restoreSession } from "./auth";
 import AccountScreen from "./components/AccountScreen";
 import QuizFlow from "./components/QuizFlow";
@@ -8,11 +8,15 @@ import ProfilePage from "./pages/ProfilePage";
 import UserChoicePage from "./pages/UserChoicePage";
 import AdminPage from "./admin/AdminPage";
 import screen from "./components/Screen.module.css";
+import { loadQuizRoom } from "./components/quizRoomStorage";
 
 function App() {
   const [session, setSession] = useState(undefined);
   const restoration = useRef(null);
   const restoring = session === undefined;
+  const { pathname } = useLocation();
+  const quizAction = /^\/(opret|deltag)\/spil\/?$/.exec(pathname)?.[1];
+  const resumingQuiz = quizAction && loadQuizRoom(quizAction);
 
   useEffect(() => {
     if (!restoring) return;
@@ -61,8 +65,8 @@ function App() {
     return status === 204;
   }
 
-  if (restoring) return <p role="status">Indlæser BornQuiz …</p>;
-  if (session === "error") return (
+  if (restoring && !resumingQuiz) return <p role="status">Indlæser BornQuiz …</p>;
+  if (session === "error" && !resumingQuiz) return (
     <main>
       <p className={screen.error} role="alert">Dit login kunne ikke gendannes lige nu.</p>
       <button onClick={() => {

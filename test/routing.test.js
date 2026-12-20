@@ -62,7 +62,7 @@ test("clean URLs and ordinary fragments are preserved; legacy links cannot redir
 });
 
 test("the app waits for session restoration before showing account choices", () => {
-  const page = renderToStaticMarkup(createElement(App));
+  const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(App)));
   assert.match(page, /role="status">Indlæser/);
   assert.doesNotMatch(page, /Spil som gæst|Log på/);
 });

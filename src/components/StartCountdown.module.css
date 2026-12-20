@@ -17,6 +17,13 @@
   animation: shrink-countdown 1s linear both;
 }
 
+.connectionNotice {
+  position: absolute;
+  bottom: 1.5rem;
+  width: min(92%, 32rem);
+  line-height: 1.15;
+}
+
 @keyframes shrink-countdown {
   from { transform: scale(1.7); }
   to { transform: scale(.65); }

@@ -12,13 +12,13 @@ const dialogCopy = {
     confirm: "Afbryd quiz",
   },
   host: {
-    title: "Afbryde quiz?",
-    description: "Du er vært. Hvis du afbryder, afsluttes quizzen for alle deltagere.",
-    confirm: "Afbryd quiz",
+    title: "Forlade quizzen?",
+    description: "Du er vært. Hvis du forlader quizzen, overtager en anden tilsluttet spiller værtsrollen.",
+    confirm: "Forlad quiz",
   },
   participant: {
     title: "Forlade quizzen?",
-    description: "Du vender tilbage til forsiden. Quizzen fortsætter, hvis mindst to spillere bliver tilbage.",
+    description: "Du vender tilbage til forsiden. De øvrige spillere kan fortsætte quizzen.",
     confirm: "Forlad quiz",
   },
 };
@@ -26,7 +26,7 @@ const dialogCopy = {
 const roomDialogCopy = {
   host: {
     title: "Forlade rummet?",
-    description: "Du er vært. Hvis du forlader rummet, lukkes det for alle deltagere.",
+    description: "Du er vært. Hvis du forlader rummet, overtager en anden tilsluttet spiller værtsrollen.",
     confirm: "Forlad rum",
   },
   participant: {

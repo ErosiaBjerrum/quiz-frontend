@@ -28,7 +28,7 @@ function RevealedText({ text, elapsed, characterMillis = 1 }) {
 }
 
 function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, leaveRole, timing, presentation, selectedAnswerId,
-  answerRegistered, error, feedback, onNext, nextLabel }) {
+  answerRegistered, error, feedback, onNext, nextLabel, connectionNotice, connectionLocked, nextDisabled, waitingForHost, soloChoice }) {
   const [now, setNow] = useState(() => performance.now());
   const presenting = Boolean(presentation && !feedback && now < timing.startTime);
   const elapsed = presenting ? now - (timing.startTime - presentation.duration) : Infinity;
@@ -52,13 +52,14 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
   }, [presenting, timing?.startTime]);
 
   const difficultyIndex = difficulties.findIndex(({ value }) => value === question.difficulty);
-  const answersLocked = presenting || selectedAnswerId !== undefined || Boolean(feedback);
+  const answersLocked = presenting || connectionLocked || answerRegistered || selectedAnswerId !== undefined || Boolean(feedback);
   const timedOut = timing && feedback?.correct === false && !answerRegistered;
   const earnedPoints = feedback?.correct && feedback.pointsEarned > 0;
   const showFeedbackSlot = !timing || earnedPoints;
   const feedbackClass = feedback?.correct ? styles.feedbackCorrect : styles.feedbackIncorrect;
   const opponentAnswers = feedback?.opponentAnswers ?? [];
   const missedAnswers = opponentAnswers.filter(({ answerId }) => answerId === null).map(({ name }) => name);
+  const noticeInFeedback = Boolean(feedback && (connectionLocked || soloChoice || (waitingForHost && !onNext)));
 
   return (
     <main className={`${theme.theme} ${styles.questionPage} ${timing ? styles.multiplayerQuestion : ""}`}>
@@ -163,18 +164,20 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
                 </p>
               )}
             </div>
-            {onNext && (
-              <Button className={styles.next} variant="secondary" onClick={onNext} disabled={!feedback}>
+            {onNext && !soloChoice && !connectionLocked && (
+              <Button className={styles.next} variant="secondary" onClick={onNext} disabled={!feedback || nextDisabled}>
                 {nextLabel ?? "Næste"}
               </Button>
             )}
-            {timing && !onNext && (
+            {timing && !onNext && !waitingForHost && !soloChoice && !connectionLocked && (
               <p className={styles.hostWaiting}>
                 <Icon name="hourglass" className={theme.waitingIcon} /><span>Vi venter på værten ...</span>
               </p>
             )}
+            {noticeInFeedback && connectionNotice}
           </div>
         </div>
+        {!noticeInFeedback && connectionNotice}
       </footer>
     </main>
   );

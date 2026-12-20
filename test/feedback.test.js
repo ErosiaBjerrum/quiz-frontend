@@ -17,6 +17,8 @@ const { default: QuestionScreen } = await vite.ssrLoadModule("/src/components/Qu
 const { default: ResultScreen } = await vite.ssrLoadModule("/src/components/ResultScreen.jsx");
 const { avatarIds } = await vite.ssrLoadModule("/src/components/avatarCatalog.js");
 const { default: DisplayNameField } = await vite.ssrLoadModule("/src/components/DisplayNameField.jsx");
+const { readGame } = await vite.ssrLoadModule("/src/components/quizConnectionData.js");
+const { default: ConnectionNotice } = await vite.ssrLoadModule("/src/components/ConnectionNotice.jsx");
 const quizSession = { sessionId: 7, participantToken: "test-participant" };
 
 test("the neutral avatar catalog contains exactly 36 optional choices", () => {
@@ -68,6 +70,9 @@ test("the multiplayer leaderboard displays server ranks and only offers the host
   assert.match(host, /<button[^>]*>Fortsæt quizzen<\/button>/);
   assert.match(guest, /Venter på, at værten fortsætter quizzen…/);
   assert.doesNotMatch(guest, /<button/);
+  const activeGuest = renderToStaticMarkup(createElement(MultiplayerLeaderboard, { players, progress, onHome() {}, leaveRole: "participant" }));
+  assert.match(activeGuest, /aria-haspopup="dialog"[^>]*>.*Forlad quiz<\/button>/);
+  assert.doesNotMatch(activeGuest, />Fortsæt quizzen<\/button>/);
 });
 
 function renderMultiplayerResult(rows) {
@@ -147,14 +152,15 @@ test("the multiplayer lobby offers confirmed leave and initially disables the ho
   assert.match(host, /Deltagere \(0\)/);
   assert.doesNotMatch(host, /Session ID|Venter på, at værten starter quizzen/);
   assert.match(host, /<button[^>]*disabled[^>]*>Start quiz<\/button>/);
-  assert.match(host, /Vi venter på flere <span[^>]*>spillere/);
+  assert.match(host, /Genopretter forbindelsen/);
   assert.match(host, /<button[^>]*aria-haspopup="dialog"[^>]*>.*Forlad rum<\/button>/);
   assert.match(host, /<dialog[^>]*>[\s\S]*Forlade rummet\?/);
   assert.doesNotMatch(participant, />Start quiz<\/button>/);
   assert.doesNotMatch(participant, /Vi venter på flere/);
   assert.match(participant, /📝<\/span><span>10 spørgsmål<\/span>.*⚡<\/span><span>Tænk hurtigt!/u);
-  assert.match(participant, /<div class="[^"]*lobbyStart[^"]*"><p[^>]*>Venter på, at værten starter quizzen…/);
-  assert.match(participant, /<button[^>]*aria-haspopup="dialog"[^>]*disabled/);
+  assert.doesNotMatch(participant, /Venter på, at værten starter quizzen…/);
+  assert.match(participant, /<button[^>]*aria-haspopup="dialog"[^>]*>.*Forlad rum<\/button>/);
+  assert.match(participant, /Genopretter forbindelsen/);
   assert.match(participant, /<dialog[^>]*>[\s\S]*Forlade rummet\?/);
   assert.doesNotMatch(host + participant, /Forlad quiz/);
 });
@@ -212,6 +218,54 @@ function renderFeedback(props) {
     ...props,
   }));
 }
+
+test("server snapshots restore a registered answer without restarting the current deadline", () => {
+  const state = readGame("QUESTION", {
+    question: { ...feedbackQuestion, id: 8 }, progress: { current: 2, total: 5 },
+    serverTime: 50_000, answerStart: 35_000, deadline: 65_000,
+    selectedAnswerId: 2, answerRegistered: true,
+    feedback: { correct: false, correctAnswerId: 1, nextAction: "NEXT_QUESTION" },
+  }, 45_000);
+  assert.deepEqual(state.timing, { duration: 30_000, startTime: -10_000, endTime: 20_000 });
+  const page = renderFeedback(state);
+  assert.match(page, /Milano, dit forkerte svar/);
+  assert.doesNotMatch(page, /Du nåede ikke at svare!/);
+  assert.equal(state.nextLabel, "Næste");
+});
+
+test("a restored active question does not contain feedback or an unregistered selection", () => {
+  const state = readGame("QUESTION", {
+    question: { ...feedbackQuestion, id: 8 }, progress: { current: 2, total: 5 },
+    serverTime: 50_000, answerStart: 35_000, deadline: 65_000, answerRegistered: false,
+  }, 45_000);
+  assert.equal(state.feedback, undefined);
+  assert.equal(state.selectedAnswerId, undefined);
+  assert.equal(state.answerRegistered, false);
+});
+
+test("a registered answer locks the available options even if its local selection was replaced", () => {
+  const page = renderFeedback({ timing: multiplayerTiming, answerRegistered: true });
+  assert.equal(page.match(/<button[^>]*disabled/g)?.length, 3);
+  assert.match(page, /Dit svar er registreret/);
+});
+
+test("connection notices use server status, preserve the hourglass and offer the solo choice", () => {
+  const wait = renderToStaticMarkup(createElement(ConnectionNotice, { connected: true,
+    presence: { hostDeadline: performance.now() + 60_000 } }));
+  assert.match(wait, /Værten har mistet forbindelsen/);
+  assert.match(wait, /hourglass\.svg/);
+  assert.match(wait, /60 s/);
+  const transfer = renderToStaticMarkup(createElement(ConnectionNotice, { connected: true,
+    presence: { newHost: "Freja" } }));
+  assert.match(transfer, /Freja er ny vært/);
+  assert.doesNotMatch(transfer, /<button/);
+  const solo = renderToStaticMarkup(createElement(ConnectionNotice, { connected: true,
+    presence: { soloChoice: true, newHost: "Freja" } }));
+  assert.match(solo, /Freja er ny vært/);
+  assert.match(solo, /Fortsæt alene/);
+  assert.match(solo, /Afslut quiz/);
+  assert.equal(renderToStaticMarkup(createElement(ConnectionNotice, { connected: true })), "");
+});
 
 test("correct singleplayer feedback keeps the question and answers, and shows points and the next action", () => {
   const page = renderFeedback({
@@ -472,8 +526,8 @@ test("the multiplayer leave dialog describes what happens to the other players",
   };
   const participant = renderToStaticMarkup(createElement(QuestionScreen, { ...props, leaveRole: "participant" }));
   const host = renderToStaticMarkup(createElement(QuestionScreen, { ...props, leaveRole: "host" }));
-  assert.match(participant, /Forlade quizzen\?.*Quizzen fortsætter, hvis mindst to spillere bliver tilbage\..*>Forlad quiz<\/span><\/span><\/button>/);
-  assert.match(host, /Afbryde quiz\?.*afsluttes quizzen for alle deltagere\..*>Afbryd quiz<\/span><\/span><\/button>/);
+  assert.match(participant, /Forlade quizzen\?.*De øvrige spillere kan fortsætte quizzen\..*>Forlad quiz<\/span><\/span><\/button>/);
+  assert.match(host, /Forlade quizzen\?.*overtager en anden tilsluttet spiller værtsrollen\..*>Forlad quiz<\/span><\/span><\/button>/);
 });
 
 test("the singleplayer result shows the exact point share as a bar and the separate correct-answer count", () => {

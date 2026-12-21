@@ -21,7 +21,18 @@ export default function GoogleSignIn({ clientId, onLogin }) {
     const container = target.parentElement;
     let active = true;
     let submitting = false;
+    let readyTimer;
     target.inert = true;
+
+    function revealButton(event) {
+      if (event.target.tagName !== "IFRAME") return;
+      clearTimeout(readyTimer);
+      readyTimer = setTimeout(() => {
+        if (!active) return;
+        target.inert = false;
+        container.classList.add(screen.googleButtonReady);
+      }, 120);
+    }
 
     async function receive({ credential }) {
       if (!active || submitting) return;
@@ -45,13 +56,16 @@ export default function GoogleSignIn({ clientId, onLogin }) {
         if (!active) return;
         if (status !== 200 || !data?.nonce) throw new Error("Google challenge unavailable");
         google.initialize({ client_id: clientId, ux_mode: "popup", nonce: data.nonce, callback: receive });
+        // Google can show a temporary button before its iframe has finished loading.
+        target.addEventListener("load", revealButton, true);
+        readyTimer = setTimeout(() => {
+          if (active) setFeedback({ restart: true, message: unavailable });
+        }, 10_000);
         google.renderButton(target, {
           type: "standard", theme: "outline", size: "medium", shape: "rectangular",
           text: "signin_with", locale: "da", logo_alignment: "left",
           width: Math.min(400, Math.floor(target.clientWidth)),
         });
-        target.inert = false;
-        container.classList.add(screen.googleButtonReady);
       } catch {
         if (active) setFeedback({ restart: true, message: unavailable });
       }
@@ -60,6 +74,8 @@ export default function GoogleSignIn({ clientId, onLogin }) {
     renderButton();
     return () => {
       active = false;
+      clearTimeout(readyTimer);
+      target.removeEventListener("load", revealButton, true);
       container.classList.remove(screen.googleButtonReady);
       target.inert = true;
       target.replaceChildren();

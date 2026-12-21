@@ -77,7 +77,7 @@ test("clean URLs and ordinary fragments are preserved; legacy links cannot redir
 test("the app waits for session restoration before showing account choices", () => {
   const page = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(App)));
   assert.match(page, /role="status">Indlæser/);
-  assert.doesNotMatch(page, /Spil som gæst|Log på/);
+  assert.doesNotMatch(page, /Spil som gæst|Log ind/);
 });
 
 test("registration asks for the display name and password confirmation", () => {
@@ -192,11 +192,17 @@ test("the home page retains quiz notices", () => {
 for (const action of ["opret", "deltag"]) {
   test(`all account choices keep the ${action} route`, () => {
     const page = renderRoute(`/${action}`);
-    const heading = action === "opret" ? "Hvordan vil du spille?" : "Deltag i quiz";
+    const heading = action === "opret" ? "NY QUIZ" : "DELTAG";
     assert.ok(page.includes(`<h1>${heading}</h1>`));
+    assert.match(page, /aria-label="Tilbage"[^>]*>.*>Tilbage<\/span><\/span><\/a>/);
     assert.match(page, new RegExp(`href="/${action}/spil"[^>]*>(?:(?!</a>).)*>Spil som gæst</span></span></a>`));
-    assert.match(page, new RegExp(`href="/${action}/log-ind"[^>]*>(?:(?!</a>).)*>Log på</span></span></a>`));
+    assert.match(page, new RegExp(`href="/${action}/log-ind"[^>]*>(?:(?!</a>).)*>Log ind</span></span></a>`));
     assert.match(page, new RegExp(`href="/${action}/registrer"[^>]*>(?:(?!</a>).)*>Opret bruger</span></span></a>`));
+    assert.match(page, />Log ind<.*>Spil som gæst<.*>eller<.*>Opret bruger</);
+    assert.match(page, new RegExp(`href="/${action}/spil"[^>]*><span[^>]*><span[^>]*>Spil som gæst</span>`));
+    if (vite.config.env.VITE_GOOGLE_CLIENT_ID) {
+      assert.match(page, /googleButtonContent.*>Log ind</);
+    }
     assertBackLink(page, "/");
 
     for (const accountPath of ["log-ind", "registrer"]) {
@@ -207,17 +213,18 @@ for (const action of ["opret", "deltag"]) {
 
 test("the create route offers two unselected mode buttons without a next button", () => {
   const create = renderRoute("/opret/spil");
-  assert.match(create, /Trin 1 af 4/);
+  assert.match(create, /Trin <span[^>]*>1\/4<\/span>/);
   assert.match(create, /Hvem spiller med\?/);
   assert.equal((create.match(/<button[^>]*class="[^"]*modeCard[^"]*"/g) ?? []).length, 2);
   assert.doesNotMatch(create, /data-selected=/);
   assert.match(create, /<img[^>]*singleplayer\.svg[^>]*\/><span[^>]*>Bare mig<\/span><\/span><\/button>/);
   assert.match(create, /<img[^>]*group\.svg[^>]*\/><span[^>]*>Vi er flere<\/span><\/span><\/button>/);
-  assert.match(create, /<a[^>]*href="\/"[^>]*>.*?<span[^>]*>Til forsiden<\/span><\/span><\/a>/);
+  assert.match(create, /<a[^>]*href="\/"[^>]*>.*?<span[^>]*>Tilbage<\/span><\/span><\/a>/);
+  assert.match(create, /<form[^>]*>.*class="[^"]*navigation[^"]*"><a[^>]*href="\/"/);
   assert.doesNotMatch(create, /type="(?:radio|submit)"|Næste|Dit spillernavn|Antal spørgsmål|Log af|Rumkode/);
 });
 
-test("difficulty cards retain checkboxes and show one to five decorative coins", () => {
+test("difficulty cards retain checkboxes and show five filled or empty coin slots", () => {
   const page = renderToStaticMarkup(createElement(Options, {
     name: "difficulty", label: "Sværhedsgrader", options: difficulties,
     selected: ["MEDIUM"], multiple: true, showDifficulty: true,
@@ -226,7 +233,8 @@ test("difficulty cards retain checkboxes and show one to five decorative coins",
   assert.equal(cards.length, 5);
   cards.forEach((card, index) => {
     assert.match(card, /type="checkbox"/);
-    assert.equal((card.match(/<img[^>]*point\.svg[^>]*\/>/g) ?? []).length, index + 1);
+    assert.equal((card.match(/<img[^>]*coin-active\.svg[^>]*\/>/g) ?? []).length, index + 1);
+    assert.equal((card.match(/<img[^>]*coin-inactive\.svg[^>]*\/>/g) ?? []).length, 4 - index);
     assert.match(card, /class="[^"]*checkmark[^"]*"[^>]*><img[^>]*correct\.svg/);
     assert.equal(card.includes('checked=""'), index === 2);
   });
@@ -234,13 +242,26 @@ test("difficulty cards retain checkboxes and show one to five decorative coins",
 
 test("point mode cards retain their radio values and share the selected card badge", () => {
   const page = renderToStaticMarkup(createElement(Options, {
-    name: "scoring-mode", label: "Pointmodel", options: scoringModes, selected: "CLASSIC",
+    name: "scoring-mode", label: "Pointmodel", options: scoringModes, selected: "SPEED_BONUS",
   }));
-  assert.match(page, /<img[^>]*classic\.svg[^>]*\/><span[^>]*>Stille og roligt/);
-  assert.match(page, /<img[^>]*speed\.svg[^>]*\/><span[^>]*>Tænk hurtigt!/);
-  assert.match(page, /type="radio"[^>]*checked=""[^>]*value="CLASSIC"/);
-  assert.match(page, /type="radio"[^>]*value="SPEED_BONUS"/);
+  assert.match(page, /<img[^>]*classic\.svg[^>]*\/><span[^>]*>Ingen tidsbonus<\/span>/);
+  assert.match(page, /<img[^>]*speed\.svg[^>]*\/><span[^>]*>Hurtigere svar = flere point<\/span>/);
+  assert.match(page, /type="radio"[^>]*checked=""[^>]*value="SPEED_BONUS"/);
+  assert.match(page, /type="radio"[^>]*value="CLASSIC"/);
+  assert.ok(page.indexOf('value="SPEED_BONUS"') < page.indexOf('value="CLASSIC"'));
   assert.equal((page.match(/class="[^"]*checkmark[^"]*"/g) ?? []).length, 2);
+});
+
+test("disabled question order keeps both choices and the selected value visible", () => {
+  const page = renderToStaticMarkup(createElement(Options, {
+    name: "question-order", label: "Spørgsmålsrækkefølge", disabled: true,
+    options: [{ value: "ASCENDING", label: "Tiltagende\nsværhedsgrad" }, { value: "RANDOM", label: "Tilfældig\nsværhedsgrad" }],
+    selected: "ASCENDING",
+  }));
+  assert.match(page, /<fieldset[^>]*disabled=""/);
+  assert.match(page, /value="ASCENDING"/);
+  assert.match(page, /value="RANDOM"/);
+  assert.match(page, /checked=""[^>]*value="ASCENDING"/);
 });
 
 test("category icons match the supplied names and unknown names use the default icon", async () => {
@@ -268,15 +289,14 @@ test("the join route still requests a room code", () => {
   assert.doesNotMatch(join, /Antal spørgsmål/);
 });
 
-test("registered players see their account name in a closed profile menu with a logout action", () => {
+test("registered players can configure a quiz without a profile menu or logout action", () => {
   const page = renderToStaticMarkup(
     createElement(MemoryRouter, null, createElement(QuizConfiguration, {
       user: { displayName: "Quizbruger" },
     })),
   );
-  assert.match(page, /<details[^>]*><summary>.*?<span>Quizbruger<\/span>.*?<\/summary><div[^>]*><button[^>]*type="button">.*?>Log af<\/span><\/span><\/button><\/div><\/details>/);
-  assert.match(page, /<a[^>]*href="\/"[^>]*>.*?<span[^>]*>Til forsiden<\/span><\/span><\/a>/);
-  assert.doesNotMatch(page, /<details[^>]*\bopen\b|Logget på som|Dit spillernavn|id="username"|Test JWT/);
+  assert.match(page, /<a[^>]*href="\/"[^>]*>.*?<span[^>]*>Tilbage<\/span><\/span><\/a>/);
+  assert.doesNotMatch(page, /<details|Quizbruger|Log af|Logget på som|Dit spillernavn|id="username"|Test JWT/);
 });
 
 test("registered players can log out from the join route", () => {

@@ -143,9 +143,9 @@
 .prominent .editIcon { width: 1.85rem; height: 1.85rem; font-size: 1.25rem; }
 
 dialog.dialog {
-  width: min(calc(100% - .5rem), 47rem);
+  width: min(calc(var(--safe-viewport-width) - .5rem), 47rem);
   max-width: none;
-  max-height: calc(100dvh - 1rem);
+  max-height: calc(var(--safe-viewport-height) - 1rem);
   padding: 0;
   overflow: hidden;
 }
@@ -207,7 +207,7 @@ dialog.dialog[open] {
 }
 
 @media (min-width: 59rem) {
-  dialog.dialog { width: min(calc(100% - .5rem), 57rem); }
+  dialog.dialog { width: min(calc(var(--safe-viewport-width) - .5rem), 57rem); }
   .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 

@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import DifficultyIcon from "./DifficultyIcon";
 import LeaveQuizButton from "./LeaveQuizButton";
 import DisplayNameField from "./DisplayNameField";
-import { AvatarImage } from "./Avatar";
 import QuestionProgress from "./QuestionProgress";
 import Button from "./Button";
 import Icon from "./Icon";
@@ -12,59 +11,21 @@ import styles from "./QuizConfiguration.module.css";
 import { difficulties, isMultiplayerNameValid, scoringModes } from "./quizSettings";
 import { requestCategories } from "./quizData";
 
-const steps = ["Hvem spiller med?", "Hvor quizsulten er du?", "Hvor skarp er du?", "Hvad ved du noget om?"];
+const steps = ["Hvem spiller med?", "Hvor quizsulten er du?", "Vælg én eller flere sværhedsgrader", "Vælg én eller flere kategorier"];
 const modes = [
   { value: "singleplayer", label: "Bare mig", icon: "singleplayer" },
   { value: "multiplayer", label: "Vi er flere", icon: "group" },
 ];
 const questionCounts = [5, 10, 15, 20].map((count) => ({ value: count, label: String(count), description: "spørgsmål" }));
+const questionOrderSelectionEnabled = false;
 const questionOrders = [
-  { value: "ASCENDING", label: "Stigende", description: "rækkefølge", icon: "ascending" },
-  { value: "RANDOM", label: "Tilfældig", description: "rækkefølge", icon: "shuffle" },
+  { value: "ASCENDING", label: "Tiltagende\nsværhedsgrad", icon: "ascending" },
+  { value: "RANDOM", label: "Tilfældig\nsværhedsgrad", icon: "shuffle" },
 ];
 
-function ProfileMenu({ displayName, avatarId, onLogout, disabled }) {
-  const menuRef = useRef(null);
-
-  useEffect(() => {
-    const menu = menuRef.current;
-
-    function closeOutside(event) {
-      if (menu.open && !menu.contains(event.target)) menu.open = false;
-    }
-
-    function closeOnEscape(event) {
-      if (event.key !== "Escape" || !menu.open) return;
-      const focusInside = menu.contains(document.activeElement);
-      menu.open = false;
-      if (focusInside) menu.firstElementChild.focus();
-    }
-
-    document.addEventListener("click", closeOutside);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("click", closeOutside);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, []);
-
+export function Options({ name, label, options, selected, onChange, multiple = false, showDifficulty = false, className = "", disabled = false }) {
   return (
-    <details className={styles.profileMenu} ref={menuRef}>
-      <summary>
-        {avatarId ? <AvatarImage avatarId={avatarId} /> : <Icon name="profile" />}
-        <span>{displayName}</span>
-        <Icon name="down" />
-      </summary>
-      <div className={styles.profileDropdown}>
-        <Button variant="secondary" icon="logout" onClick={onLogout} disabled={disabled}>Log af</Button>
-      </div>
-    </details>
-  );
-}
-
-export function Options({ name, label, options, selected, onChange, multiple = false, showDifficulty = false, className = "" }) {
-  return (
-    <fieldset className={`${styles.options} ${className}`}>
+    <fieldset className={`${styles.options} ${className}`} disabled={disabled}>
       <legend className={styles.srOnly}>{label}</legend>
       {options.map(({ value, label: optionLabel, description, icon, category }, index) => (
         <label className={`${theme.surface} ${theme.choice} ${styles.option}`} key={value}>
@@ -82,7 +43,9 @@ export function Options({ name, label, options, selected, onChange, multiple = f
           </span>
           {showDifficulty && (
             <span className={styles.coins} aria-hidden="true">
-              {Array.from({ length: index + 1 }, (_, coinIndex) => <Icon name="point" key={coinIndex} />)}
+              {Array.from({ length: difficulties.length }, (_, coinIndex) => (
+                <Icon name={coinIndex <= index ? "coin-active" : "coin-inactive"} key={coinIndex} />
+              ))}
             </span>
           )}
           <span className={styles.checkmark} aria-hidden="true">
@@ -99,8 +62,7 @@ function SelectionActions({ options, selected, onChange, showCount = false }) {
 
   return (
     <div className={styles.selectionActions}>
-      {showCount ? <span aria-live="polite">{selected.length} af {options.length} valgt</span>
-        : <span className={styles.selectionHint}><Icon name="point" />Jo sværere, jo flere point</span>}
+      {showCount && <span aria-live="polite"><span className={styles.selectionCount}>{selected.length} af {options.length}</span> valgt</span>}
       <Button variant="secondary" className={styles.selectAll}
         onClick={() => onChange(allSelected ? [] : options.map(({ value }) => value))}>
         {allSelected ? "Fravælg alle" : "Vælg alle"}
@@ -116,14 +78,14 @@ function focusStepHeading(heading) {
   }
 }
 
-function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay = false, onLeave, onPreview, preview, connectionNotice }) {
+function QuizConfiguration({ user, error, submitting, onStart, replay = false, onLeave, onPreview, preview, connectionNotice }) {
   const [step, setStep] = useState(0);
   const [settings, setSettings] = useState({
     mode: null,
     guestName: "",
     guestAvatarId: null,
     numberOfQuestions: null,
-    scoringMode: "CLASSIC",
+    scoringMode: "SPEED_BONUS",
     questionOrder: "ASCENDING",
     difficultyLevels: [],
     categoryIds: [],
@@ -185,10 +147,6 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay 
     else setStep(step - 1);
   }
 
-  async function logout() {
-    if (await onLogout()) setStep(0);
-  }
-
   function toggleSetting(name, value) {
     setSettings((previous) => ({
       ...previous,
@@ -220,13 +178,9 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay 
   return (
     <>
       <header className={styles.configurationHeader}>
-        <div className={styles.toolbar}>
-          {step === 0 && !replay && (
-            <Button className={styles.homeLink} variant="secondary" to="/" icon="back">Til forsiden</Button>
-          )}
-          {replay ? <LeaveQuizButton onLeave={onLeave} role="host" inRoom />
-            : user && <ProfileMenu displayName={user.displayName} avatarId={user.avatarId} onLogout={logout} disabled={submitting} />}
-        </div>
+        {replay && <div className={styles.toolbar}>
+          <LeaveQuizButton onLeave={onLeave} role="host" inRoom />
+        </div>}
         <QuestionProgress progress={{ current: stepIndex + 1, total: steps.length }} label="Trin" />
       </header>
       <form
@@ -239,7 +193,7 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay 
         {step === 0 && (
           <div className={styles.modeChoices}>
             {modes.filter(({ value }) => !replay || value === "multiplayer").map(({ value, label, icon }) => (
-              <Button key={value} variant="answer" className={styles.modeCard} icon={icon}
+              <Button key={value} variant="answer" className={`${styles.modeCard} ${value === "multiplayer" ? styles.multiplayerMode : ""}`} icon={icon}
                 onClick={() => chooseMode(value)}>{label}</Button>
             ))}
           </div>
@@ -255,34 +209,32 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay 
         )}
         {step === 1 && (
           <>
-            <Options name="question-count" label="Antal spørgsmål" className={styles.questionCounts}
-              options={questionCounts}
-              selected={settings.numberOfQuestions} onChange={(value) => changeSetting("numberOfQuestions", value)} />
             {multiplayer && (
               <Options name="scoring-mode" label="Pointmodel" options={scoringModes} selected={settings.scoringMode}
                 onChange={(value) => changeSetting("scoringMode", value)} className={styles.scoringModes} />
             )}
+            <Options name="question-count" label="Antal spørgsmål" className={styles.questionCounts}
+              options={questionCounts}
+              selected={settings.numberOfQuestions} onChange={(value) => changeSetting("numberOfQuestions", value)} />
           </>
         )}
         {step === 2 && (
           <>
-            <p className={styles.instructions}>Vælg én eller flere sværhedsgrader.</p>
             <div className={styles.selectionGroup}>
+              {questionOrderSelectionEnabled && (
+                <Options name="question-order" label="Spørgsmålsrækkefølge" className={styles.questionOrderOptions}
+                  options={questionOrders} selected={settings.questionOrder} disabled={settings.difficultyLevels.length < 2}
+                  onChange={(value) => changeSetting("questionOrder", value)} />
+              )}
               <SelectionActions options={difficulties} selected={settings.difficultyLevels}
                 onChange={(value) => changeSetting("difficultyLevels", value)} />
               <Options name="difficulty" label="Sværhedsgrader" options={difficulties} selected={settings.difficultyLevels}
                 onChange={(value) => toggleSetting("difficultyLevels", value)} multiple showDifficulty className={styles.difficultyOptions} />
-              {settings.difficultyLevels.length >= 2 && (
-                <Options name="question-order" label="Spørgsmålsrækkefølge" className={styles.questionOrderOptions}
-                  options={questionOrders} selected={settings.questionOrder}
-                  onChange={(value) => changeSetting("questionOrder", value)} />
-              )}
             </div>
           </>
         )}
         {finalStep && (
           <>
-            <p className={styles.instructions}>Vælg én eller flere kategorier.</p>
             {categories === "error" ? (
               <>
                 <p className={screen.error} role="alert">Kategorierne kunne ikke hentes.</p>
@@ -310,9 +262,14 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay 
           </p>
         )}
         {error && <p className={screen.error} role="alert">{error}</p>}
+        {step === 0 && !replay && (
+          <div className={styles.navigation}>
+            <Button className={styles.backLink} variant="secondary" to="/" icon="back" aria-label="Tilbage">Tilbage</Button>
+          </div>
+        )}
         {step !== 0 && (
           <div className={styles.navigation}>
-            <Button variant="secondary" icon="back" onClick={goBack} disabled={submitting}>Forrige</Button>
+            <Button className={styles.backLink} variant="secondary" icon="back" onClick={goBack} disabled={submitting} aria-label="Tilbage">Tilbage</Button>
             <Button type="submit" disabled={!canSubmit} icon={!finalStep || multiplayer ? "next" : undefined}>
               {finalStep ? (replay ? "Til venterum" : multiplayer ? "Opret rum" : "Start quiz") : guestNameStep ? "Fortsæt" : "Næste"}
             </Button>

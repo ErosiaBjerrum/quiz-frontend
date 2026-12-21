@@ -179,7 +179,7 @@ function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
   };
 
   return action === "opret"
-    ? <QuizConfiguration {...accountProps}
+    ? <QuizConfiguration user={user} error={error} submitting={submitting}
         onStart={(settings, multiplayer) => enterQuiz(multiplayer ? "/rooms" : "", settings)} />
     : <JoinScreen {...accountProps} onJoinRoom={(settings) => enterQuiz("/rooms/join", settings)} />;
 }

@@ -26,7 +26,7 @@ function QuestionProgress({ progress: { current, total }, totalScore, label = "S
   return (
     <div className={styles.progress}>
       <div className={styles.labels}>
-        <p id={labelId}>{label} {current} af {total}</p>
+        <p id={labelId}>{label} <span className={styles.counterNumber}>{current}/{total}</span></p>
         {totalScore != null && <p className={styles.score}>{totalScore} point</p>}
       </div>
       <progress className={styles.bar} aria-labelledby={labelId} value={current} max={total} />

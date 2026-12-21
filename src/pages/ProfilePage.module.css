@@ -1,5 +1,7 @@
+:global(:root):has(.profile) { background: #b68afa; }
+
 :global(.screen-area):has(> .profile) {
-  height: 100dvh;
+  height: var(--safe-viewport-height);
   grid-template-rows: minmax(0, 1fr);
   padding: clamp(12px, 3vw, 28px);
   padding-inline: clamp(24px, 6vw, 56px);

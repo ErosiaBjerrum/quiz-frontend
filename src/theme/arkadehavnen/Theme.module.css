@@ -165,7 +165,7 @@
   --accent: var(--color-text);
   --screen-width: 35rem;
   --screen-gap: var(--flow-gap);
-  min-height: 100svh;
+  min-height: var(--safe-small-viewport-height);
   padding: clamp(12px, 3svh, 30px) clamp(12px, 4vw, 32px);
   background: var(--quiz-background);
   background-attachment: fixed;

@@ -1,5 +1,39 @@
+:global(.screen-area) > main.choicePanel {
+  padding-bottom: calc(var(--flow-panel-padding) + var(--flow-card-gap));
+}
+
+.choicePanel > h1 {
+  font-size: calc(var(--flow-heading-font-size) * 1.08);
+}
+
 .choiceActions {
   gap: var(--flow-card-gap);
+}
+
+.choiceActions > a,
+.choiceActions > .googleDivider {
+  width: 80%;
+  justify-self: center;
+}
+
+.choiceActions > div:first-child + a {
+  margin-top: -8px;
+}
+
+.choiceActions > a {
+  display: grid;
+  place-items: center;
+  min-height: max(calc(var(--touch-size) * 1.2), 2.436em);
+  padding-inline: .5em;
+  margin-bottom: 3px;
+}
+
+.choiceActions > .registerChoice {
+  --surface-rim: color-mix(in srgb, var(--color-text) 90%, white);
+  width: 64%;
+  min-height: max(var(--touch-size), 1.9488em);
+  padding-block: .4em;
+  color: var(--color-muted);
 }
 
 .googleDivider {

@@ -19,7 +19,7 @@
   flex-direction: column;
   gap: 0;
   width: min(92%, var(--quiz-width));
-  min-height: 100svh;
+  min-height: var(--safe-small-viewport-height);
   padding: clamp(10px, 2.2svh, 32px) 0 max(16px, 5svh);
   border: 0;
   line-height: 1.05;

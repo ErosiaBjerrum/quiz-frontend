@@ -17,3 +17,13 @@
 }
 .back > span { gap: 0; }
 .back img { width: 1.4em; height: 1.4em; }
+
+.back.labeled {
+  width: auto;
+  min-height: var(--touch-size);
+  padding: .6em .8em;
+  font-size: calc(var(--flow-action-font-size) * .8);
+}
+
+.labeled > span { gap: var(--space-inline); }
+.labeled > span > span { font-size: 1.2em; }

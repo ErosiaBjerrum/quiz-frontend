@@ -37,7 +37,7 @@ function AccountScreen({ user, onLogin, register = false }) {
       <BackButton to=".." />
       <main className={`${theme.surface} ${theme.panel}`}>
       <form className={screen.form} onSubmit={submitCredentials}>
-        <h2>{register ? "Opret bruger" : "Log på"}</h2>
+        <h2>{register ? "Opret bruger" : "Log ind"}</h2>
 
         <label htmlFor="email">E-mailadresse</label>
         <input id="email" name="email" type="email" autoComplete="email" required />
@@ -55,7 +55,7 @@ function AccountScreen({ user, onLogin, register = false }) {
         </>}
 
         {error && <p className={screen.error} role="alert">{error}</p>}
-        <Button type="submit" disabled={submitting}>{register ? "Opret bruger" : "Log på"}</Button>
+        <Button type="submit" disabled={submitting}>{register ? "Opret bruger" : "Log ind"}</Button>
       </form>
       </main>
     </>

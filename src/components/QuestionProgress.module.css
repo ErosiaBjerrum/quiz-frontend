@@ -34,6 +34,11 @@
   gap: .25rem .75rem;
 }
 
+.counterNumber {
+  font-size: 1.4em;
+  white-space: nowrap;
+}
+
 .score {
   margin-inline-start: auto;
   color: var(--ink);
@@ -59,7 +64,7 @@
 }
 
 :global(.quiz-flow) .bar:not(.meter .bar) {
-  height: var(--quiz-progress-height);
+  height: calc(var(--quiz-progress-height) * 1.2);
   border: var(--surface-edge) solid var(--color-text);
   border-radius: 0;
   background: var(--color-progress-track);

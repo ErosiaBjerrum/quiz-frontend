@@ -192,7 +192,7 @@ export function LobbyWaitingRoom({ roomCode, participants, numberOfQuestions, sc
               </span>
               <span className={screen.lobbyInfo}>
                 <Icon className={screen.lobbyInfoIcon} name={scoring.icon} />
-                <span>{scoring.label}</span>
+                <span>{scoring.lobbyLabel ?? scoring.label}</span>
               </span>
             </p>
           )}

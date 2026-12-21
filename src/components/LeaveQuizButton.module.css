@@ -17,8 +17,8 @@
 }
 
 .dialog {
-  width: min(calc(100% - 2rem), 24rem);
-  max-height: calc(100% - 2rem);
+  width: min(calc(var(--safe-viewport-width) - 2rem), 24rem);
+  max-height: calc(var(--safe-viewport-height) - 2rem);
   padding: 2.2rem clamp(1rem, 3vw, 1.5rem) 1.3rem;
   border: 1px solid var(--border);
   border-radius: 1.25rem;
@@ -100,8 +100,8 @@
 }
 
 .gameDialog {
-  width: min(var(--dialog-width), 92%);
-  max-height: calc(100% - 2rem);
+  width: min(var(--dialog-width), calc(var(--safe-viewport-width) * .92));
+  max-height: calc(var(--safe-viewport-height) - 2rem);
   padding: var(--dialog-padding);
   font-family: var(--font-family);
   font-size: var(--dialog-font-size);

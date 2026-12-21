@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" shape-rendering="geometricPrecision">
+  <title>Tom møntplads</title>
+  <circle cx="16" cy="16" r="16" fill="#A99F90"/>
+  <circle cx="16" cy="16" r="14.4" fill="#DCD3C5"/>
+  <circle cx="16" cy="16.65" r="13.75" fill="#EEE6DC"/>
+</svg>

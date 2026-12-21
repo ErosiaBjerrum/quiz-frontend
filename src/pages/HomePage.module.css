@@ -2,6 +2,8 @@
   scrollbar-gutter: auto;
 }
 
+:global(:root):has(.home) { background: #b68afa; }
+
 :global(.screen-area):has(> .home) {
   padding: 0;
   align-items: start;
@@ -13,7 +15,7 @@
   isolation: isolate;
   overflow: hidden;
   width: 100%;
-  height: 100dvh;
+  height: var(--safe-viewport-height);
   min-height: 480px;
   padding: 0;
   border: 0;
@@ -23,7 +25,7 @@
 
 .accountBar {
   position: absolute;
-  inset: max(2.6%, env(safe-area-inset-top)) 4% auto;
+  inset: 2.6% 4% auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -141,6 +143,8 @@
   --hero-icon-width: 39.1%;
 }
 
+.actions > a > span > span { font-size: 1.1em; }
+
 .actions > :last-child {
   --hero-icon-width: 38%;
 }
@@ -176,5 +180,5 @@
 }
 
 @media (max-height: 540px) {
-  .accountBar { top: max(1%, env(safe-area-inset-top)); }
+  .accountBar { top: 1%; }
 }

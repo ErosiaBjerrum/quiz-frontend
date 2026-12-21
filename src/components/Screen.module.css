@@ -21,7 +21,7 @@
   position: relative;
   isolation: isolate;
   justify-self: center;
-  width: min(100%, 480px);
+  width: min(80%, 384px);
   height: calc(var(--touch-size) * 1.2);
   margin-top: -4px;
   overflow: hidden;

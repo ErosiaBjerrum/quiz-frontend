@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 const root = new URL("../", import.meta.url);
 
-test("BornQuiz declares a standalone app with correctly sized installation icons", async () => {
+test("BornQuiz declares a fullscreen app with correctly sized installation icons", async () => {
   const html = await readFile(new URL("index.html", root), "utf8");
   const manifest = JSON.parse(await readFile(new URL("public/manifest.webmanifest", root), "utf8"));
 
@@ -12,7 +12,8 @@ test("BornQuiz declares a standalone app with correctly sized installation icons
   assert.match(html, /viewport-fit=cover/);
   assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="\/app-icon-180\.png"/);
   assert.equal(manifest.name, "BornQuiz");
-  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.display, "fullscreen");
+  assert.equal(manifest.id, "/");
   assert.equal(manifest.start_url, "/");
   assert.equal(manifest.scope, "/");
 

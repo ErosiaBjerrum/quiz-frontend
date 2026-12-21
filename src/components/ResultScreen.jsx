@@ -2,6 +2,9 @@ import screen from "./Screen.module.css";
 import progress from "./QuestionProgress.module.css";
 import styles from "./ResultScreen.module.css";
 import { getSingleplayerResult } from "./singleplayerResults.js";
+import Button from "./Button";
+import Icon from "./Icon";
+import { theme } from "../theme";
 
 function ResultScreen({ result, correctCount, onRestart }) {
   const { score, maxScore, totalQuestions } = result;
@@ -10,14 +13,11 @@ function ResultScreen({ result, correctCount, onRestart }) {
   return (
     <main className={styles.result}>
       <header className={styles.heading}>
-        <div className={styles.trophy} aria-hidden="true">
-          <span className={styles.cup} />
-          <span className={styles.stem} />
-        </div>
+        <Icon name="trophy" className={styles.trophy} />
         <h2>Quiz gennemført!</h2>
       </header>
 
-      <div className={styles.outcome}>
+      <div className={`${theme.surface} ${theme.panel} ${styles.outcome}`}>
         <img src={illustration} alt={description} width="240" height="184" />
         <h3>{title}</h3>
       </div>
@@ -25,12 +25,12 @@ function ResultScreen({ result, correctCount, onRestart }) {
       <div className={styles.points}>
         <progress className={`${progress.bar} ${styles.bar}`} value={pointShare} max={1} aria-label="Andel af mulige point" />
         <p className={styles.correctCount}>
-          <span aria-hidden="true">✓</span>
+          <Icon name="correct" />
           {correctCount} af {totalQuestions} rigtige
         </p>
       </div>
 
-      <button className={screen.compactActions} onClick={onRestart}>Til forsiden</button>
+      <Button className={screen.compactActions} icon="home" onClick={onRestart}>Til forsiden</Button>
     </main>
   );
 }

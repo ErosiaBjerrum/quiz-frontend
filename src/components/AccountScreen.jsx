@@ -3,6 +3,8 @@ import { Navigate } from "react-router";
 import { postAuth } from "../auth";
 import BackButton from "./BackButton";
 import DisplayNameField from "./DisplayNameField";
+import Button from "./Button";
+import { theme } from "../theme";
 import screen from "./Screen.module.css";
 
 function AccountScreen({ user, onLogin, register = false }) {
@@ -33,9 +35,9 @@ function AccountScreen({ user, onLogin, register = false }) {
   return (
     <>
       <BackButton to=".." />
-      <main>
+      <main className={`${theme.surface} ${theme.panel}`}>
       <form className={screen.form} onSubmit={submitCredentials}>
-        <h2>{register ? "Opret bruger" : "Log ind"}</h2>
+        <h2>{register ? "Opret bruger" : "Log på"}</h2>
 
         <label htmlFor="email">E-mailadresse</label>
         <input id="email" name="email" type="email" autoComplete="email" required />
@@ -53,7 +55,7 @@ function AccountScreen({ user, onLogin, register = false }) {
         </>}
 
         {error && <p className={screen.error} role="alert">{error}</p>}
-        <button type="submit" disabled={submitting}>{register ? "Opret bruger" : "Log ind"}</button>
+        <Button type="submit" disabled={submitting}>{register ? "Opret bruger" : "Log på"}</Button>
       </form>
       </main>
     </>

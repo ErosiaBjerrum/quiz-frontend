@@ -14,5 +14,5 @@ export const themeAssets = {
   mobileBackground,
   desktopBackground,
   icons: { ...icons, incorrect: icons.close },
-  categoryIcon: name => name === "Geografi" ? icons.geografi : getCategoryIcon(name),
+  categoryIcon: getCategoryIcon,
 };

@@ -1,10 +1,16 @@
-import result from "./ResultScreen.module.css";
 import screen from "./Screen.module.css";
 import styles from "./MultiplayerLeaderboard.module.css";
 import { PlayerName } from "./Avatar";
 import LeaveQuizButton from "./LeaveQuizButton";
+import Icon from "./Icon";
+import Button from "./Button";
+import { theme } from "../theme";
 
-const medals = ["guld", "sølv", "bronze"];
+const medals = [
+  { name: "guld", icon: "medal-gold" },
+  { name: "sølv", icon: "medal-silver" },
+  { name: "bronze", icon: "medal-bronze" },
+];
 const pointFormat = new Intl.NumberFormat("da-DK");
 
 function MultiplayerLeaderboard({ players, progress, error, onContinue, onHome, onReplay, onAcceptReplay, onDeclineReplay,
@@ -14,22 +20,21 @@ function MultiplayerLeaderboard({ players, progress, error, onContinue, onHome, 
   return (
     <main className={`${styles.leaderboard} ${isFinal ? styles.final : styles.intermediate}`}>
       <header className={styles.heading}>
-        <div className={result.trophy} aria-hidden="true">
-          <span className={result.cup} />
-          <span className={result.stem} />
-        </div>
-        <h2 className={isFinal ? styles.visuallyHidden : undefined}>{isFinal ? "Slutstilling" : "Pointtavle"}</h2>
+        <Icon name="trophy" className={styles.trophy} />
+        <h2>{isFinal ? "Slutstilling" : "Pointtavle"}</h2>
         {!isFinal && <p>Stilling efter {progress.current}/{progress.total} spørgsmål</p>}
       </header>
+      {error && <p className={screen.error} role="alert">{error}</p>}
+      {connectionNotice}
 
       {isFinal ? (
         <ol className={styles.standings} role="list">
           {players.map(({ name, score, rank, avatarId }) => {
             const medal = medals[rank - 1];
             return (
-              <li key={name} data-rank={rank} data-medal={medal}>
-                <span className={styles.medal} aria-hidden="true"><span>{rank}</span></span>
-                <span className={styles.visuallyHidden}>{rank}. plads{medal && `, ${medal}`}</span>
+              <li key={name} className={theme.surface} data-rank={rank} data-medal={medal?.name}>
+                <span className={styles.medal} aria-hidden="true">{medal && <Icon name={medal.icon} />}<span>{rank}</span></span>
+                <span className={styles.visuallyHidden}>{rank}. plads{medal && `, ${medal.name}`}</span>
                 <strong><PlayerName name={name} avatarId={avatarId} /></strong>
                 <span className={styles.finalScore}>{pointFormat.format(score)} point</span>
               </li>
@@ -52,28 +57,25 @@ function MultiplayerLeaderboard({ players, progress, error, onContinue, onHome, 
           </tbody>
         </table>
       )}
-      {error && <p className={screen.error} role="alert">{error}</p>}
-      {connectionNotice}
-
       {isFinal ? (
         onAcceptReplay ? (
           <div className={styles.replayActions}>
             <h3>Spil igen?</h3>
             <div className={styles.replayChoices}>
-              <button onClick={onAcceptReplay} disabled={actionsDisabled}>Ja</button>
-              <button className={screen.secondary} onClick={onDeclineReplay} disabled={actionsDisabled}>Nej</button>
+              <Button onClick={onAcceptReplay} disabled={actionsDisabled}>Ja</Button>
+              <Button variant="secondary" onClick={onDeclineReplay} disabled={actionsDisabled}>Nej</Button>
             </div>
           </div>
         ) : (
           <>
-            {onReplay && <button className={styles.home} onClick={onReplay} disabled={actionsDisabled}>Spil igen</button>}
-            <button className={`${styles.home} ${onReplay ? screen.secondary : ""}`} onClick={onHome}>Til forsiden</button>
+            {onReplay && <Button className={styles.home} onClick={onReplay} disabled={actionsDisabled}>Spil igen</Button>}
+            <Button className={styles.home} variant={onReplay ? "secondary" : "primary"} onClick={onHome}>Til forsiden</Button>
           </>
         )
       ) : onContinue && !soloChoice ? (
-        <button onClick={onContinue} disabled={actionsDisabled}>Fortsæt quizzen</button>
+        <Button onClick={onContinue} disabled={actionsDisabled}>Fortsæt quizzen</Button>
       ) : !waitingForHost && !soloChoice && (
-        <p className={styles.waiting} role="status">Venter på, at værten fortsætter quizzen…</p>
+        <p className={styles.waiting} role="status"><Icon name="hourglass" className={theme.waitingIcon} />Venter på, at værten fortsætter quizzen…</p>
       )}
       {!isFinal && onHome && <LeaveQuizButton onLeave={onHome} role={leaveRole ?? "participant"} />}
     </main>

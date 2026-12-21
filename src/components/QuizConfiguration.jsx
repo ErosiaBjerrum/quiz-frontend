@@ -1,48 +1,27 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
 import DifficultyIcon from "./DifficultyIcon";
 import LeaveQuizButton from "./LeaveQuizButton";
 import DisplayNameField from "./DisplayNameField";
 import { AvatarImage } from "./Avatar";
 import QuestionProgress from "./QuestionProgress";
-import { getCategoryIcon } from "./categoryIcons";
-import singleplayer from "../assets/icons/singleplayer.svg";
-import multiplayerIllustration from "../assets/icons/multiplayer.svg";
-import ascendingIcon from "../assets/icons/ascending.svg";
-import shuffleIcon from "../assets/icons/shuffle.svg";
+import Button from "./Button";
+import Icon from "./Icon";
+import { theme } from "../theme";
 import screen from "./Screen.module.css";
 import styles from "./QuizConfiguration.module.css";
-import { difficulties, isMultiplayerNameValid, multiplayerNameError, scoringModes } from "./quizSettings";
+import { difficulties, isMultiplayerNameValid, scoringModes } from "./quizSettings";
 import { requestCategories } from "./quizData";
 
 const steps = ["Hvem spiller med?", "Hvor quizsulten er du?", "Hvor skarp er du?", "Hvad ved du noget om?"];
 const modes = [
-  { value: "singleplayer", label: "Bare mig", illustration: singleplayer },
-  { value: "multiplayer", label: "Vi er flere", illustration: multiplayerIllustration },
+  { value: "singleplayer", label: "Bare mig", icon: "singleplayer" },
+  { value: "multiplayer", label: "Vi er flere", icon: "group" },
 ];
 const questionCounts = [5, 10, 15, 20].map((count) => ({ value: count, label: String(count), description: "spørgsmål" }));
 const questionOrders = [
-  { value: "ASCENDING", label: "Stigende", description: "rækkefølge", icon: ascendingIcon },
-  { value: "RANDOM", label: "Tilfældig", description: "rækkefølge", icon: shuffleIcon },
+  { value: "ASCENDING", label: "Stigende", description: "rækkefølge", icon: "ascending" },
+  { value: "RANDOM", label: "Tilfældig", description: "rækkefølge", icon: "shuffle" },
 ];
-function PlayerIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
-      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="7" r="3" />
-      <path d="M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2" />
-    </svg>
-  );
-}
-
-function Arrow({ right = false }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
-      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={right ? "M5 12h14m-7-7 7 7-7 7" : "M19 12H5m7-7-7 7 7 7"} />
-    </svg>
-  );
-}
 
 function ProfileMenu({ displayName, avatarId, onLogout, disabled }) {
   const menuRef = useRef(null);
@@ -72,15 +51,12 @@ function ProfileMenu({ displayName, avatarId, onLogout, disabled }) {
   return (
     <details className={styles.profileMenu} ref={menuRef}>
       <summary>
-        {avatarId ? <AvatarImage avatarId={avatarId} /> : <PlayerIcon />}
+        {avatarId ? <AvatarImage avatarId={avatarId} /> : <Icon name="profile" />}
         <span>{displayName}</span>
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"
-          strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="m4 6 4 4 4-4" />
-        </svg>
+        <Icon name="down" />
       </summary>
       <div className={styles.profileDropdown}>
-        <button type="button" onClick={onLogout} disabled={disabled}>Log af</button>
+        <Button variant="secondary" icon="logout" onClick={onLogout} disabled={disabled}>Log af</Button>
       </div>
     </details>
   );
@@ -90,8 +66,8 @@ export function Options({ name, label, options, selected, onChange, multiple = f
   return (
     <fieldset className={`${styles.options} ${className}`}>
       <legend className={styles.srOnly}>{label}</legend>
-      {options.map(({ value, label: optionLabel, description, icon, emoji }, index) => (
-        <label className={styles.option} key={value}>
+      {options.map(({ value, label: optionLabel, description, icon, category }, index) => (
+        <label className={`${theme.surface} ${theme.choice} ${styles.option}`} key={value}>
           <input
             type={multiple ? "checkbox" : "radio"}
             name={name}
@@ -101,17 +77,16 @@ export function Options({ name, label, options, selected, onChange, multiple = f
           />
           {showDifficulty && <DifficultyIcon level={index + 1} className={styles.optionIcon} />}
           <span className={styles.optionContent}>
-            {icon && <img className={styles.categoryIcon} src={icon} alt="" />}
-            <span className={styles.optionLabel}>{emoji && <><span className={styles.scoringEmoji} aria-hidden="true">{emoji}</span>{" "}</>}{optionLabel}{description && <span className={styles.optionDescription}>{description}</span>}</span>
+            {(icon || category) && <Icon name={icon} category={category} className={styles.categoryIcon} />}
+            <span className={styles.optionLabel}>{optionLabel}{description && <span className={styles.optionDescription}>{description}</span>}</span>
           </span>
           {showDifficulty && (
             <span className={styles.coins} aria-hidden="true">
-              {Array.from({ length: index + 1 }, (_, coinIndex) => <span key={coinIndex}>🪙</span>)}
+              {Array.from({ length: index + 1 }, (_, coinIndex) => <Icon name="point" key={coinIndex} />)}
             </span>
           )}
           <span className={styles.checkmark} aria-hidden="true">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2"
-              strokeLinecap="round" strokeLinejoin="round"><path d="m4 8 3 3 5-6" /></svg>
+            <Icon name="correct" />
           </span>
         </label>
       ))}
@@ -125,11 +100,11 @@ function SelectionActions({ options, selected, onChange, showCount = false }) {
   return (
     <div className={styles.selectionActions}>
       {showCount ? <span aria-live="polite">{selected.length} af {options.length} valgt</span>
-        : <span>🪙 Jo sværere, jo flere point</span>}
-      <button className={styles.selectAll} type="button"
+        : <span className={styles.selectionHint}><Icon name="point" />Jo sværere, jo flere point</span>}
+      <Button variant="secondary" className={styles.selectAll}
         onClick={() => onChange(allSelected ? [] : options.map(({ value }) => value))}>
         {allSelected ? "Fravælg alle" : "Vælg alle"}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -163,7 +138,6 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay 
   const needsGuestName = multiplayer && !user && !replay;
   const username = needsGuestName ? settings.guestName.trim() : "Gæst";
   const nameInvalid = needsGuestName && !isMultiplayerNameValid(username);
-  const showNameError = nameInvalid && settings.guestName.length > 0;
   const finalStep = step === steps.length - 1;
   const validSteps = [
     settings.mode !== null && !nameInvalid,
@@ -188,7 +162,7 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay 
     const controller = new AbortController();
     requestCategories(controller.signal).then(data => {
       if (!controller.signal.aborted) {
-        setCategories(data ? data.map(({ id, name }) => ({ value: id, label: name, icon: getCategoryIcon(name) }))
+        setCategories(data ? data.map(({ id, name }) => ({ value: id, label: name, category: name }))
           .sort((a, b) => a.label.localeCompare(b.label, "da")) : "error");
       }
     });
@@ -248,9 +222,7 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay 
       <header className={styles.configurationHeader}>
         <div className={styles.toolbar}>
           {step === 0 && !replay && (
-            <Link className={`button ${styles.previous} ${styles.homeLink}`} to="/">
-              <Arrow /><span>Til forsiden</span>
-            </Link>
+            <Button className={styles.homeLink} variant="secondary" to="/" icon="back">Til forsiden</Button>
           )}
           {replay ? <LeaveQuizButton onLeave={onLeave} role="host" inRoom />
             : user && <ProfileMenu displayName={user.displayName} avatarId={user.avatarId} onLogout={logout} disabled={submitting} />}
@@ -258,31 +230,27 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay 
         <QuestionProgress progress={{ current: stepIndex + 1, total: steps.length }} label="Trin" />
       </header>
       <form
-        className={styles.configuration}
+        className={`${styles.configuration}${finalStep ? ` ${styles.categoryStep}` : ""}`}
         onSubmit={submit}
         aria-labelledby="configuration-title"
       >
         <h2 key={step} id="configuration-title" ref={focusStepHeading} tabIndex={-1}>{title}</h2>
+        {connectionNotice}
         {step === 0 && (
           <div className={styles.modeChoices}>
-            {modes.filter(({ value }) => !replay || value === "multiplayer").map(({ value, label, illustration }) => (
-              <button key={value} type="button" className={styles.modeCard}
-                onClick={() => chooseMode(value)}>
-                <img src={illustration} alt="" />
-                {label}
-              </button>
+            {modes.filter(({ value }) => !replay || value === "multiplayer").map(({ value, label, icon }) => (
+              <Button key={value} variant="answer" className={styles.modeCard} icon={icon}
+                onClick={() => chooseMode(value)}>{label}</Button>
             ))}
           </div>
         )}
         {guestNameStep && (
           <>
-            <div className={`${screen.field} ${styles.guestName}`}>
+            <div className={`${theme.surface} ${theme.panel} ${screen.field} ${styles.guestName}`}>
               <DisplayNameField id="username" name="username" label="Dit spillernavn" value={settings.guestName}
-                describedBy={showNameError ? "player-name-error" : undefined}
                 onChange={(event) => changeSetting("guestName", event.target.value)} avatarId={settings.guestAvatarId}
                 onAvatarChange={(id) => changeSetting("guestAvatarId", id)} />
             </div>
-            {showNameError && <p id="player-name-error" className={screen.error}>{multiplayerNameError}</p>}
           </>
         )}
         {step === 1 && (
@@ -318,7 +286,7 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay 
             {categories === "error" ? (
               <>
                 <p className={screen.error} role="alert">Kategorierne kunne ikke hentes.</p>
-                <button className={`${screen.secondary} ${styles.retry}`} type="button" onClick={() => setCategories(null)}>Prøv igen</button>
+                <Button variant="secondary" className={styles.retry} onClick={() => setCategories(null)}>Prøv igen</Button>
               </>
             ) : categoriesLoading ? (
               <p className={styles.help} role="status">Henter kategorier…</p>
@@ -342,16 +310,12 @@ function QuizConfiguration({ user, error, submitting, onStart, onLogout, replay 
           </p>
         )}
         {error && <p className={screen.error} role="alert">{error}</p>}
-        {connectionNotice}
         {step !== 0 && (
           <div className={styles.navigation}>
-            <button type="button" className={styles.previous} onClick={goBack} disabled={submitting}>
-              <Arrow /><span>Forrige</span>
-            </button>
-            <button type="submit" disabled={!canSubmit}>
-              <span>{finalStep ? (replay ? "Til venterum" : multiplayer ? "Opret rum" : "Start quiz") : guestNameStep ? "Fortsæt" : "Næste"}</span>
-              {(!finalStep || multiplayer) && <Arrow right />}
-            </button>
+            <Button variant="secondary" icon="back" onClick={goBack} disabled={submitting}>Forrige</Button>
+            <Button type="submit" disabled={!canSubmit} icon={!finalStep || multiplayer ? "next" : undefined}>
+              {finalStep ? (replay ? "Til venterum" : multiplayer ? "Opret rum" : "Start quiz") : guestNameStep ? "Fortsæt" : "Næste"}
+            </Button>
           </div>
         )}
       </form>

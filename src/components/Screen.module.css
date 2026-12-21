@@ -17,6 +17,46 @@
   gap: .3rem;
 }
 
+.googleButton {
+  position: relative;
+  isolation: isolate;
+  justify-self: center;
+  width: min(100%, 480px);
+  height: calc(var(--touch-size) * 1.2);
+  margin-top: -4px;
+  overflow: hidden;
+}
+
+.googleButtonContent {
+  position: relative;
+  isolation: isolate;
+  width: calc(100% / 1.2);
+  height: var(--touch-size);
+  margin-inline: auto;
+  padding-top: 4px;
+  transform: scale(1.2);
+  transform-origin: top center;
+}
+
+.googleButton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--color-card);
+  opacity: 1;
+  pointer-events: none;
+}
+
+.googleButtonReady::after {
+  opacity: 0;
+  transition: opacity 220ms ease-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .googleButtonReady::after { transition: none; }
+}
+
 .secondary {
   --button-fill: var(--secondary-fill);
   --button-border: var(--secondary-border);
@@ -58,228 +98,151 @@
   height: 100%;
 }
 
+:global(.quiz-flow) .form { gap: .55em; }
+:global(.quiz-flow) .form > :is(h2, button) { margin-top: .2em; }
+:global(.quiz-flow) .form > label + input { margin-top: -.25em; }
+:global(.quiz-flow) .form > button { font-size: var(--flow-action-font-size); }
+:global(.quiz-flow) :is(.signedIn, .error) {
+  padding: .5em .6em;
+  border: 2px solid var(--color-text);
+  border-radius: 0;
+  background: var(--color-name-surface);
+  color: var(--color-text);
+  font-size: var(--flow-small-font-size);
+}
+:global(.quiz-flow) .error { background: var(--color-incorrect-light); color: var(--color-leave); }
+.roomCodeInput { text-align: center; letter-spacing: .12em; }
+
 :global(.screen-area):has(> main.lobby) {
   grid-template-rows: auto auto;
   align-content: start;
   align-items: start;
-  row-gap: calc(clamp(.65rem, 2vh, 1.15rem) + 11svh);
-  padding-block: clamp(1rem, 2.5svh, 2rem);
+  row-gap: var(--flow-gap);
 }
-
 .lobbyToolbar {
   display: flex;
   justify-content: flex-end;
-  width: 100%;
+  width: var(--flow-wide-width);
 }
-
-.lobby {
-  --screen-width: 32rem;
-  --screen-gap: clamp(1.65rem, 4vw, 2.25rem);
-  --lobby-action-width: min(100%, 15rem);
-  padding-block: 0 1rem;
-  font-size: 1.5rem;
+:global(.screen-area) > .lobby {
+  width: var(--flow-wide-width);
+  padding: 0 0 12px;
   text-align: center;
 }
-
-.lobby h2 {
-  font-size: clamp(2.7rem, 7.5vw, 4.05rem);
-}
-
-.lobby h3 {
-  font-size: 1.5rem;
-}
-
-.lobbyRoom,
-.lobbyParticipants,
-.lobbyStart {
-  display: grid;
-  gap: .65rem;
-}
-
-.lobbyRoom {
-  justify-items: center;
-  color: var(--muted);
-}
-
+.lobbyRoom, .lobbyParticipants, .lobbyStart { display: grid; gap: var(--flow-card-gap); }
+.lobbyRoom { justify-items: center; color: var(--color-text); }
 .roomCode {
   display: grid;
-  gap: .4rem;
+  justify-items: center;
+  gap: .35em;
   max-width: 100%;
-  color: var(--secondary-ink);
-  font-weight: 650;
+  color: var(--color-text);
 }
-
-.quizInterrupted {
-  text-align: center;
-}
-
 .roomCode strong {
-  font-size: clamp(2.6rem, 10vw, 3.8rem);
-  line-height: 1.05;
-  font-variant-numeric: tabular-nums;
+  display: flex;
+  justify-content: center;
+  gap: clamp(4px, 1vw, 8px);
+  max-width: 100%;
+  font-size: clamp(32px, 9vw, 58px);
+  line-height: 1;
   white-space: nowrap;
   user-select: all;
 }
-
 .roomCode strong span {
-  display: inline-block;
-  min-width: 1.15em;
-  padding: .15em .2em;
-  border: 1px solid var(--border);
-  border-radius: .65rem;
-  background: var(--surface);
-  text-align: center;
+  display: grid;
+  place-items: center;
+  min-width: .9em;
+  padding: .1em .13em;
+  border: 3px solid var(--color-text);
+  background: var(--color-primary-light);
+  box-shadow: inset 0 -3px var(--color-primary-shade), 0 3px var(--color-text);
+  clip-path: var(--name-corner);
 }
-
-.roomCode strong span + span {
-  margin-inline-start: .35rem;
-}
-
 .lobbySummary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   width: 100%;
-  gap: .65rem;
-  color: var(--ink);
-  font-weight: 650;
-  text-wrap: balance;
+  gap: var(--flow-card-gap);
+  color: var(--color-text);
 }
-
 .lobbyInfo {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  justify-items: center;
+  display: flex;
   align-items: center;
-  gap: .4rem;
+  justify-content: center;
+  gap: .4em;
   min-width: 0;
-  padding: .75rem .45rem;
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  background: #ffffffa6;
-  font-size: clamp(1.15rem, 4.5vw, 1.5rem);
-  line-height: 1.25;
+  padding: .35em;
+  border: 2px solid var(--color-text);
+  clip-path: var(--name-corner);
+  background: var(--color-name-surface);
+  font-size: var(--flow-small-font-size);
+  line-height: 1.05;
   text-align: center;
 }
-
-.lobbyInfoIcon {
-  font-size: 2.5rem;
-  line-height: 1.2;
-}
-
-.lobbyWaiting {
-  color: var(--muted);
-  text-wrap: balance;
-}
-
-.waitingPhrase {
-  white-space: nowrap;
-}
-
-.waitingDots {
-  display: inline-flex;
-  white-space: nowrap;
-}
-
-.waitingDots > span {
-  animation: waitingDot 1.4s ease-in-out infinite;
-}
-
-.waitingDots > span:nth-child(2) {
-  animation-delay: .2s;
-}
-
-.waitingDots > span:nth-child(3) {
-  animation-delay: .4s;
-}
-
+.lobbyInfoIcon { font-size: 1.5em; }
+.lobbyWaiting { color: var(--color-text); text-wrap: balance; }
+.waitingPhrase { white-space: nowrap; }
+.waitingDots { display: inline-flex; white-space: nowrap; }
+.waitingDots > span { animation: waitingDot 1.4s ease-in-out infinite; }
+.waitingDots > span:nth-child(2) { animation-delay: .2s; }
+.waitingDots > span:nth-child(3) { animation-delay: .4s; }
 @keyframes waitingDot {
   0%, 60%, 100% { opacity: .4; }
   30% { opacity: 1; }
 }
-
-.lobbyStart {
-  min-height: 3.4rem;
-  align-items: center;
-}
-
+.lobbyStart { align-items: center; }
 .lobbyStart > button {
   justify-self: center;
-  width: var(--lobby-action-width);
-  font-size: 1.5rem;
-  line-height: 1.2;
-  padding: .65rem .45rem;
+  width: min(100%, 12em);
+  font-size: var(--flow-action-font-size);
 }
-
-.lobbyStart > button:disabled {
-  box-shadow: 0 4px 0 #dce1db;
-}
-
 .players {
   display: grid;
-  gap: .65rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: var(--flow-card-gap);
   margin: 0;
   padding: 0;
-  justify-self: center;
-  justify-items: center;
-  width: var(--lobby-action-width);
   list-style: none;
 }
-
 .players > li {
+  --surface-fill: var(--color-answer);
+  --surface-shade: var(--color-answer-shade);
   display: flex;
   min-width: 0;
-  min-height: 2.75rem;
-  width: 100%;
-  max-width: 100%;
+  min-height: var(--flow-control-height);
   align-items: center;
   justify-content: center;
-  gap: .5rem;
-  padding: .4rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  background: var(--surface);
-  font-weight: 650;
-  line-height: 1.15;
+  gap: .25em;
+  padding: .45em .5em;
+  line-height: 1.05;
   overflow-wrap: anywhere;
   animation: playerArrival 240ms ease-out both;
 }
-
 .players > li:first-child {
-  background: #fff3d4;
-  border-color: #e4d3a7;
+  --surface-fill: var(--color-primary-light);
+  --surface-shade: var(--color-primary-shade);
 }
-
-.players > li > span {
-  min-width: 0;
-}
-
-.players > .pendingPlayer {
-  flex-direction: column;
-  gap: .3rem;
-  color: var(--muted);
-}
-
-.pendingAnswer {
-  font-size: .9rem;
-  font-weight: 500;
-}
-
-.hostCrown {
-  flex: none;
-  width: 1.35rem;
-  height: 1.35rem;
-  color: #9a671d;
-  fill: #ffca42;
-}
+.players > li > span { min-width: 0; }
+.players > .pendingPlayer { flex-direction: column; gap: .3em; color: var(--color-muted); }
+.pendingAnswer { display: flex; align-items: center; gap: .2em; font-size: var(--flow-small-font-size); }
+.hostCrown { width: 1.15em; height: 1.15em; }
+.quizInterrupted { justify-items: center; text-align: center; }
+.interruptedIcon { width: 2.4em; height: 2.4em; }
 
 @keyframes playerArrival {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
+@media (max-width: 365px) {
+  .players { grid-template-columns: minmax(0, 1fr); }
+  .lobbyInfo { flex-direction: column; }
+}
+@media (min-width: 768px) and (min-height: 700px) and (max-height: 1099px) {
+  :global(.screen-area) > .lobby { --screen-gap: 14px; }
+  .lobbyRoom { --flow-card-gap: 10px; padding: 18px; }
+  .players > li { padding-block: .32em; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .players > li,
-  .waitingDots > span {
-    animation: none;
-  }
+  .players > li, .waitingDots > span { animation: none; }
 }

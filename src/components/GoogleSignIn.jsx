@@ -3,6 +3,7 @@ import { postAuth } from "../auth";
 import { loadGoogleIdentity } from "../googleIdentity";
 import DisplayNameField from "./DisplayNameField";
 import screen from "./Screen.module.css";
+import Button from "./Button";
 
 const unavailable = "Google-login er ikke tilgængeligt lige nu. Du kan stadig spille som gæst eller logge ind med e-mail.";
 const messageFrom = ({ status, data }, fallback) => status >= 500 ? fallback : data?.title ?? data?.msg ?? fallback;
@@ -17,8 +18,10 @@ export default function GoogleSignIn({ clientId, onLogin }) {
   useEffect(() => {
     if (registrationId || restart) return;
     const target = button.current;
+    const container = target.parentElement;
     let active = true;
     let submitting = false;
+    target.inert = true;
 
     async function receive({ credential }) {
       if (!active || submitting) return;
@@ -43,9 +46,12 @@ export default function GoogleSignIn({ clientId, onLogin }) {
         if (status !== 200 || !data?.nonce) throw new Error("Google challenge unavailable");
         google.initialize({ client_id: clientId, ux_mode: "popup", nonce: data.nonce, callback: receive });
         google.renderButton(target, {
-          theme: "outline", size: "large", text: "continue_with", locale: "da",
-          width: Math.floor(target.clientWidth),
+          type: "standard", theme: "outline", size: "medium", shape: "rectangular",
+          text: "signin_with", locale: "da", logo_alignment: "left",
+          width: Math.min(400, Math.floor(target.clientWidth)),
         });
+        target.inert = false;
+        container.classList.add(screen.googleButtonReady);
       } catch {
         if (active) setFeedback({ restart: true, message: unavailable });
       }
@@ -54,6 +60,8 @@ export default function GoogleSignIn({ clientId, onLogin }) {
     renderButton();
     return () => {
       active = false;
+      container.classList.remove(screen.googleButtonReady);
+      target.inert = true;
       target.replaceChildren();
     };
   }, [clientId, onLogin, registrationId, restart]);
@@ -82,13 +90,17 @@ export default function GoogleSignIn({ clientId, onLogin }) {
         ? <form className={screen.form} onSubmit={register}>
             <h2>Vælg dit visningsnavn</h2>
             <DisplayNameField disabled={saving} />
-            <button type="submit" disabled={saving}>Fortsæt med Google</button>
+            <Button type="submit" disabled={saving}>Fortsæt med Google</Button>
           </form>
-        : <div ref={button} />}
+        : !restart && (
+          <div className={screen.googleButton}>
+            <div ref={button} className={screen.googleButtonContent} inert />
+          </div>
+        )}
       {feedback && <p className={screen.error} role="alert">{feedback.message}</p>}
-      {restart && <button type="button" className={screen.secondary} onClick={() => setFeedback(null)}>
+      {restart && <Button variant="secondary" onClick={() => setFeedback(null)}>
         Prøv Google-login igen
-      </button>}
+      </Button>}
     </>
   );
 }

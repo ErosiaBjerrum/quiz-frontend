@@ -205,7 +205,7 @@
 .questionFooter {
   display: grid;
   gap: .35em;
-  color: var(--color-on-dark);
+  color: var(--color-text);
   font-size: var(--quiz-footer-font-size);
   padding: clamp(12px, 2svh, 28px) 0 8px;
   line-height: 1.1;
@@ -246,7 +246,6 @@
   align-items: baseline;
   justify-content: center;
   gap: .25em;
-  text-shadow: var(--text-shadow);
 }
 
 .roundFeedback strong { font-weight: inherit; }
@@ -259,12 +258,11 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.feedbackCorrect { color: var(--color-correct); }
-.feedbackIncorrect { color: var(--color-incorrect); }
+.feedbackCorrect { color: var(--color-timer-normal); }
+.feedbackIncorrect { color: var(--color-leave); }
 
 .answerStatus, .hostWaiting, .missedAnswers, .error {
   text-align: center;
-  text-shadow: var(--text-shadow);
 }
 
 .answerStatus[aria-hidden="true"], .questionFeedback[aria-hidden="true"] { visibility: hidden; }
@@ -293,4 +291,4 @@
   font-size: var(--quiz-wait-font-size);
 }
 
-.error { color: var(--color-incorrect-light); }
+.error { color: var(--color-leave); }

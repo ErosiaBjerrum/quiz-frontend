@@ -13,12 +13,13 @@ const vite = await createServer({
 });
 after(() => vite.close());
 
-const { default: App, AppRoutes } = await vite.ssrLoadModule("/src/App.jsx");
+const { default: App, AppRoutes, ApplicationScreen } = await vite.ssrLoadModule("/src/App.jsx");
 const { default: QuizConfiguration, Options } = await vite.ssrLoadModule("/src/components/QuizConfiguration.jsx");
 const { getCategoryIcon } = await vite.ssrLoadModule("/src/components/categoryIcons.js");
 const { difficulties, scoringModes } = await vite.ssrLoadModule("/src/components/quizSettings.js");
 const { default: JoinScreen } = await vite.ssrLoadModule("/src/components/JoinScreen.jsx");
 const { default: Button } = await vite.ssrLoadModule("/src/components/Button.jsx");
+const { themeAssets } = await vite.ssrLoadModule("/src/theme/index.js");
 
 function renderRoute(path, session) {
   return renderToStaticMarkup(
@@ -31,6 +32,18 @@ function assertBackLink(page, destination) {
   assert.equal(links.length, 1);
   assert.ok(links[0].includes(`href="${destination}"`));
 }
+
+test("the quiz theme is scoped to the create and join routes", () => {
+  for (const path of ["/opret", "/opret/spil", "/deltag/registrer", "/deltag/spil"]) {
+    const page = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(ApplicationScreen)));
+    assert.match(page, /class="screen-area quiz-flow [^"]+"/);
+  }
+  for (const path of ["/", "/min-profil", "/administration"]) {
+    const page = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(ApplicationScreen)));
+    assert.match(page, /class="screen-area"/);
+    assert.doesNotMatch(page, /quiz-flow/);
+  }
+});
 
 test("legacy hash links replace the current history entry with the equivalent clean URL", () => {
   const origin = "https://quiz.example.test";
@@ -71,6 +84,9 @@ test("registration asks for the display name and password confirmation", () => {
   const registration = renderRoute("/deltag/registrer");
   assert.match(registration, /name="email"/);
   assert.match(registration, /name="displayName"/);
+  assert.match(registration, /<input[^>]*id="display-name"[^>]*maxLength="15"/i);
+  assert.match(registration, />0\/15<\/span>/);
+  assert.match(registration, /placeholder="Skriv dit navn her"/);
   assert.match(registration, /name="passwordConfirmation"/);
   assert.doesNotMatch(renderRoute("/deltag/log-ind"), /name="displayName"|name="passwordConfirmation"/);
 });
@@ -78,8 +94,8 @@ test("registration asks for the display name and password confirmation", () => {
 test("the home page links to both quiz flows", () => {
   const page = renderRoute("/");
   assert.match(page, /<h1[^>]*><img[^>]*alt="BornQuiz"[^>]*\/><\/h1>/);
-  assert.match(page, /href="\/opret"[^>]*>.*?Opret quiz<\/span><\/span><\/a>/);
-  assert.match(page, /href="\/deltag"[^>]*>.*?Deltag i quiz<\/span><\/span><\/a>/);
+  assert.match(page, /href="\/opret"[^>]*>.*?Ny quiz<\/span><\/span><\/a>/);
+  assert.match(page, /href="\/deltag"[^>]*>.*?Deltag<\/span><\/span><\/a>/);
   assert.match(page, /<picture><source media="\(min-aspect-ratio: 1\/1\)"[^>]*Arkadehavnen-desktop\.webp/);
   assert.match(page, /arkadehavnen-mobil\.webp/);
   assert.doesNotMatch(page, /aria-label="Konto"/);
@@ -104,19 +120,33 @@ test("the profile is linked and rendered only for a signed-in user", () => {
   assert.match(home, /href="\/min-profil"[^>]*>.*?Æble Ø<\/span><\/a>/);
   assert.match(home, /arcade\/profile\.svg/);
   const profile = renderRoute("/min-profil", session);
-  assert.match(profile, /aria-label="Rediger visningsnavn: Æble Ø"/);
+  assert.match(profile, /<input[^>]*id="display-name"[^>]*aria-label="Visningsnavn"[^>]*value="Æble Ø"/);
+  assert.match(profile, /<input[^>]*id="display-name"[^>]*maxLength="15"/i);
+  assert.match(profile, /id="profile-name-count"[^>]*>6\/15<\/span>/);
+  assert.match(profile, /placeholder="Skriv dit navn her"/);
+  assert.match(profile, /<input[^>]*id="display-name"[^>]*\/><img[^>]*arcade\/edit\.svg[^>]*alt=""[^>]*\/><\/h1>/);
   assert.doesNotMatch(profile, /Gem ændringer|<button[^>]*type="submit"/);
-  assert.ok(profile.indexOf('aria-label="Vælg avatar"') < profile.indexOf('aria-label="Rediger visningsnavn:'));
-  assert.ok(profile.indexOf('aria-label="Rediger visningsnavn:') < profile.indexOf('aria-label="Kontooplysninger"'));
+  assert.ok(profile.indexOf('aria-label="Vælg avatar"') < profile.indexOf('aria-label="Visningsnavn"'));
+  assert.ok(profile.indexOf('aria-label="Visningsnavn"') < profile.indexOf('aria-label="Kontooplysninger"'));
   assert.doesNotMatch(profile, />Kontooplysninger<\/h2>/);
-  assert.doesNotMatch(profile, /id="display-name"|Gemt|Loginmetode|Kaldenavn/);
+  assert.doesNotMatch(profile, /Gemt|Loginmetode|Kaldenavn/);
   assert.match(profile, /Mail<\/dt>/);
   assert.match(profile, /spiller@example\.test/);
   assert.match(profile, /1\. januar 2026/);
   assert.doesNotMatch(profile, /E-mail og adgangskode/);
   assert.match(profile, /Log af/);
   assert.match(profile, /Slet konto permanent/);
-  assert.match(profile, /Tilbage/);
+  assert.match(profile, /href="\/"[^>]*><img[^>]*arcade\/back\.svg[^>]*\/><span>Tilbage<\/span><\/a>/);
+  assert.ok(profile.indexOf('href="/"') < profile.indexOf('aria-label="Vælg avatar"'));
+  assert.match(profile, /arcade\/mail\.svg/);
+  assert.match(profile, /arcade\/calendar\.svg/);
+  assert.match(profile, /arcade\/plus\.svg/);
+  const withAvatar = renderRoute("/min-profil", { user: { ...session.user, avatarId: "avatar-12" } });
+  assert.match(withAvatar, /arcade\/refresh\.svg/);
+  assert.match(withAvatar, /arcade\/edit\.svg/);
+  const blankName = renderRoute("/min-profil", { user: { ...session.user, displayName: "   " } });
+  assert.match(blankName, /<button[^>]*disabled=""[^>]*><img[^>]*arcade\/back\.svg[^>]*\/><span>Tilbage<\/span><\/button>/);
+  assert.doesNotMatch(blankName, /href="\/"/);
   session.user.loginMethod = "google";
   assert.doesNotMatch(renderRoute("/min-profil", session), />Google<\/dd>/);
 });
@@ -138,7 +168,10 @@ test("administration is linked and rendered only for an administrator", () => {
   assert.doesNotMatch(renderRoute("/"), /Administration/);
   assert.doesNotMatch(renderRoute("/", regular), /Administration/);
   assert.doesNotMatch(renderRoute("/administration", regular), /Opret spørgsmål/);
-  assert.match(renderRoute("/", admin), /href="\/administration"[^>]*>.*?Administration<\/span><\/a>/);
+  const home = renderRoute("/", admin);
+  const administrationLink = home.match(/<a[^>]*href="\/administration"[^>]*>.*?<\/a>/)?.[0] ?? "";
+  assert.match(administrationLink, /aria-label="Administration"/);
+  assert.match(administrationLink, /><img[^>]*arcade\/settings\.svg[^>]*\/><\/a>$/);
   const administration = renderRoute("/administration", admin);
   assert.match(administration, /Opret spørgsmål/);
   assert.match(administration, /Importér spørgsmål/);
@@ -161,9 +194,9 @@ for (const action of ["opret", "deltag"]) {
     const page = renderRoute(`/${action}`);
     const heading = action === "opret" ? "Hvordan vil du spille?" : "Deltag i quiz";
     assert.ok(page.includes(`<h1>${heading}</h1>`));
-    assert.match(page, new RegExp(`href="/${action}/spil"[^>]*>Spil som gæst</a>`));
-    assert.match(page, new RegExp(`href="/${action}/log-ind"[^>]*>Log på</a>`));
-    assert.match(page, new RegExp(`href="/${action}/registrer"[^>]*>Opret bruger</a>`));
+    assert.match(page, new RegExp(`href="/${action}/spil"[^>]*>(?:(?!</a>).)*>Spil som gæst</span></span></a>`));
+    assert.match(page, new RegExp(`href="/${action}/log-ind"[^>]*>(?:(?!</a>).)*>Log på</span></span></a>`));
+    assert.match(page, new RegExp(`href="/${action}/registrer"[^>]*>(?:(?!</a>).)*>Opret bruger</span></span></a>`));
     assertBackLink(page, "/");
 
     for (const accountPath of ["log-ind", "registrer"]) {
@@ -178,9 +211,9 @@ test("the create route offers two unselected mode buttons without a next button"
   assert.match(create, /Hvem spiller med\?/);
   assert.equal((create.match(/<button[^>]*class="[^"]*modeCard[^"]*"/g) ?? []).length, 2);
   assert.doesNotMatch(create, /data-selected=/);
-  assert.match(create, /<img[^>]*\/>Bare mig<\/button>/);
-  assert.match(create, /<img[^>]*\/>Vi er flere<\/button>/);
-  assert.match(create, /<a[^>]*href="\/"[^>]*>.*?<span>Til forsiden<\/span><\/a>/);
+  assert.match(create, /<img[^>]*singleplayer\.svg[^>]*\/><span[^>]*>Bare mig<\/span><\/span><\/button>/);
+  assert.match(create, /<img[^>]*group\.svg[^>]*\/><span[^>]*>Vi er flere<\/span><\/span><\/button>/);
+  assert.match(create, /<a[^>]*href="\/"[^>]*>.*?<span[^>]*>Til forsiden<\/span><\/span><\/a>/);
   assert.doesNotMatch(create, /type="(?:radio|submit)"|Næste|Dit spillernavn|Antal spørgsmål|Log af|Rumkode/);
 });
 
@@ -193,8 +226,8 @@ test("difficulty cards retain checkboxes and show one to five decorative coins",
   assert.equal(cards.length, 5);
   cards.forEach((card, index) => {
     assert.match(card, /type="checkbox"/);
-    assert.equal((card.match(/🪙/gu) ?? []).length, index + 1);
-    assert.match(card, /class="[^"]*checkmark[^"]*"[^>]*><svg/);
+    assert.equal((card.match(/<img[^>]*point\.svg[^>]*\/>/g) ?? []).length, index + 1);
+    assert.match(card, /class="[^"]*checkmark[^"]*"[^>]*><img[^>]*correct\.svg/);
     assert.equal(card.includes('checked=""'), index === 2);
   });
 });
@@ -203,8 +236,8 @@ test("point mode cards retain their radio values and share the selected card bad
   const page = renderToStaticMarkup(createElement(Options, {
     name: "scoring-mode", label: "Pointmodel", options: scoringModes, selected: "CLASSIC",
   }));
-  assert.match(page, /🐢<\/span> Stille og roligt/u);
-  assert.match(page, /⚡<\/span> Tænk hurtigt!/u);
+  assert.match(page, /<img[^>]*classic\.svg[^>]*\/><span[^>]*>Stille og roligt/);
+  assert.match(page, /<img[^>]*speed\.svg[^>]*\/><span[^>]*>Tænk hurtigt!/);
   assert.match(page, /type="radio"[^>]*checked=""[^>]*value="CLASSIC"/);
   assert.match(page, /type="radio"[^>]*value="SPEED_BONUS"/);
   assert.equal((page.match(/class="[^"]*checkmark[^"]*"/g) ?? []).length, 2);
@@ -220,6 +253,7 @@ test("category icons match the supplied names and unknown names use the default 
   for (const [name, filename] of Object.entries(icons)) {
     const icon = await vite.ssrLoadModule(`/src/assets/icons/${filename}.svg`);
     assert.equal(getCategoryIcon(name), icon.default);
+    assert.equal(themeAssets.categoryIcon(name), icon.default);
   }
 });
 
@@ -227,6 +261,9 @@ test("the join route still requests a room code", () => {
   const join = renderRoute("/deltag/spil");
   assert.match(join, /Rumkode/);
   assert.match(join, /Deltag i multiplayer/);
+  assert.match(join, /<input[^>]*id="username"[^>]*maxLength="15"/i);
+  assert.match(join, />0\/15<\/span>/);
+  assert.doesNotMatch(join, /Spillernavnet skal være mellem/);
   assertBackLink(join, "/deltag");
   assert.doesNotMatch(join, /Antal spørgsmål/);
 });
@@ -237,8 +274,8 @@ test("registered players see their account name in a closed profile menu with a 
       user: { displayName: "Quizbruger" },
     })),
   );
-  assert.match(page, /<details[^>]*><summary>.*?<span>Quizbruger<\/span>.*?<\/summary><div[^>]*><button type="button">Log af<\/button><\/div><\/details>/);
-  assert.match(page, /<a[^>]*href="\/"[^>]*>.*?<span>Til forsiden<\/span><\/a>/);
+  assert.match(page, /<details[^>]*><summary>.*?<span>Quizbruger<\/span>.*?<\/summary><div[^>]*><button[^>]*type="button">.*?>Log af<\/span><\/span><\/button><\/div><\/details>/);
+  assert.match(page, /<a[^>]*href="\/"[^>]*>.*?<span[^>]*>Til forsiden<\/span><\/span><\/a>/);
   assert.doesNotMatch(page, /<details[^>]*\bopen\b|Logget på som|Dit spillernavn|id="username"|Test JWT/);
 });
 
@@ -249,7 +286,7 @@ test("registered players can log out from the join route", () => {
     })),
   );
   assert.match(page, /Logget på som: Quizbruger/);
-  assert.match(page, /<button[^>]*type="button">Log af<\/button>/);
+  assert.match(page, /<button[^>]*type="button">(?:(?!<\/button>).)*>Log af<\/span><\/span><\/button>/);
   assertBackLink(page, "/");
   assert.doesNotMatch(page, /Test JWT|id="username"/);
 });
@@ -258,7 +295,7 @@ test("returning to a marked singleplayer route without a session shows the inter
   const page = renderRoute("/opret/spil?aktiv=1");
   assert.match(page, /<h2>Quizzen er afbrudt<\/h2>/);
   assert.match(page, /role="alert"[^>]*>Quizzen blev afbrudt, da du forlod eller genindlæste siden\./);
-  assert.match(page, />Til forsiden<\/button>/);
+  assert.match(page, />Til forsiden<\/span><\/span><\/button>/);
   assert.doesNotMatch(page, /Hvem spiller med\?/);
 });
 

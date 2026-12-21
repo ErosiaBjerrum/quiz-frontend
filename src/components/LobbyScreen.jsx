@@ -12,6 +12,9 @@ import dialogStyles from "./LeaveQuizButton.module.css";
 import useWakeLock from "./useWakeLock";
 import useQuizConnection from "./useQuizConnection";
 import ConnectionNotice from "./ConnectionNotice";
+import Button from "./Button";
+import Icon from "./Icon";
+import { theme } from "../theme";
 
 function LobbyScreen({ room: initialRoom, onLeave }) {
   const { room, game, setGame, presence, connected, sendCommand, leaveRoom } = useQuizConnection(initialRoom);
@@ -92,7 +95,7 @@ function LobbyScreen({ room: initialRoom, onLeave }) {
   if (game.type === "COUNTDOWN") {
     return (
       <div className={countdownStyles.countdown} role="status">
-        <span key={game.seconds}>{game.seconds}</span>
+        <div className={countdownStyles.countdownNumber}><span key={game.seconds}>{game.seconds}</span></div>
         <div className={countdownStyles.connectionNotice}>{notice}</div>
       </div>
     );
@@ -147,14 +150,14 @@ function ReplayStartDialog({ names, onCancel, onConfirm }) {
   }, []);
 
   return (
-    <dialog ref={dialog} className={`${dialogStyles.dialog} ${dialogStyles.roomDialog}`}
+    <dialog ref={dialog} className={`${dialogStyles.gameDialog} ${theme.dialog}`}
       aria-labelledby={titleId} aria-describedby={descriptionId} onClose={onCancel}>
       <h2 id={titleId}>Ikke alle har svaret endnu</h2>
       <p id={descriptionId}>{new Intl.ListFormat("da").format(names)} har endnu ikke svaret på invitationen.</p>
       <p>Vil du starte quizzen uden dem?</p>
-      <div className={dialogStyles.actions}>
-        <button className={screen.secondary} onClick={onCancel} autoFocus>Vent</button>
-        <button onClick={onConfirm}>Start alligevel</button>
+      <div className={dialogStyles.gameActions}>
+        <Button variant="secondary" onClick={onCancel} autoFocus>Vent</Button>
+        <Button onClick={onConfirm}>Start alligevel</Button>
       </div>
     </dialog>
   );
@@ -176,7 +179,7 @@ export function LobbyWaitingRoom({ roomCode, participants, numberOfQuestions, sc
 
       <main className={screen.lobby}>
         <h2>Er alle klar?</h2>
-        <div className={screen.lobbyRoom}>
+        <div className={`${theme.surface} ${theme.panel} ${screen.lobbyRoom}`}>
           <p className={screen.roomCode}>Rumkode <strong>{String(roomCode ?? "").split("").map((digit, index) => (
             <span key={index}>{digit}</span>
           ))}</strong></p>
@@ -184,29 +187,27 @@ export function LobbyWaitingRoom({ roomCode, participants, numberOfQuestions, sc
           {!configuring && Number.isInteger(numberOfQuestions) && numberOfQuestions > 0 && scoring && (
             <p className={screen.lobbySummary}>
               <span className={screen.lobbyInfo}>
-                <span className={screen.lobbyInfoIcon} aria-hidden="true">📝</span>
+                <Icon className={screen.lobbyInfoIcon} name="question" />
                 <span>{numberOfQuestions} spørgsmål</span>
               </span>
               <span className={screen.lobbyInfo}>
-                <span className={screen.lobbyInfoIcon} aria-hidden="true">{scoring.emoji}</span>
+                <Icon className={screen.lobbyInfoIcon} name={scoring.icon} />
                 <span>{scoring.label}</span>
               </span>
             </p>
           )}
         </div>
 
+        {connectionNotice}
         <div className={screen.lobbyParticipants}>
           <h3>Deltagere ({participants.length})</h3>
           <ul className={screen.players} role="list">
             {participants.map((participant, index) => (
-              <li key={participant} className={pendingNames.includes(participant) ? screen.pendingPlayer : undefined}>
+              <li key={participant} className={`${theme.surface} ${pendingNames.includes(participant) ? screen.pendingPlayer : ""}`}>
                 <span><PlayerName name={participant} avatarId={avatarIds?.[participant]} /></span>
-                {pendingNames.includes(participant) && <span className={screen.pendingAnswer}>⏳ Afventer svar</span>}
+                {pendingNames.includes(participant) && <span className={screen.pendingAnswer}><Icon name="hourglass" />Afventer svar</span>}
                 {index === 0 && !connecting && hostPresent && (
-                  <svg className={screen.hostCrown} viewBox="0 0 24 24" stroke="currentColor"
-                    strokeWidth="2" strokeLinejoin="round" role="img" aria-label="Vært">
-                    <path d="M3 7l4 4 5-6 5 6 4-4-2 12H5z" />
-                  </svg>
+                  <Icon name="crown" className={screen.hostCrown} label="Vært" />
                 )}
               </li>
             ))}
@@ -216,7 +217,7 @@ export function LobbyWaitingRoom({ roomCode, participants, numberOfQuestions, sc
         <div className={screen.lobbyStart}>
           {isHost ? (
             <>
-              <button onClick={onStart} disabled={!canStart}>Start quiz</button>
+              <Button onClick={onStart} disabled={!canStart}>Start quiz</Button>
               {!connecting && !canStart && participants.length < 2 && (
                 <p className={screen.lobbyWaiting}>Vi venter på flere <span className={screen.waitingPhrase}>spillere <span className={screen.waitingDots} aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></span></p>
               )}
@@ -225,7 +226,6 @@ export function LobbyWaitingRoom({ roomCode, participants, numberOfQuestions, sc
             <p className={screen.lobbyWaiting}>{configuring ? "Værten gør en ny quiz klar …" : "Venter på, at værten starter quizzen…"}</p>
           )}
           {error && <p className={screen.error} role="alert">{error}</p>}
-          {connectionNotice}
         </div>
       </main>
       {confirmation?.length > 0 && (

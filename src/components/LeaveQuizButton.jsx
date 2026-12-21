@@ -1,5 +1,4 @@
 import { useId, useRef } from "react";
-import screen from "./Screen.module.css";
 import styles from "./LeaveQuizButton.module.css";
 import Icon from "./Icon";
 import Button from "./Button";
@@ -56,42 +55,24 @@ function LeaveQuizButton({ onLeave, role = "singleplayer", disabled = false, inR
 
   return (
     <>
-      <button ref={leaveButton} type="button" className={game ? styles.gameLeaveButton : styles.leaveButton} aria-haspopup="dialog"
+      <button ref={leaveButton} type="button" className={`${styles.gameLeaveButton}${game ? "" : ` ${styles.flowLeaveButton}`}`} aria-haspopup="dialog"
         onClick={openDialog} disabled={disabled}>
-        {game ? <Icon name="logout" /> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-          strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 4h7a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-7" />
-          <path d="M3 12h11m-4-4 4 4-4 4" />
-        </svg>}
+        <Icon name="logout" />
         {inRoom ? "Forlad rum" : "Forlad quiz"}
       </button>
-      <dialog
-        ref={dialog}
-        className={game ? `${styles.gameDialog} ${theme.dialog}`
-          : `${styles.dialog}${inRoom ? ` ${styles.roomDialog}` : ""}`}
+      <dialog ref={dialog} className={`${styles.gameDialog} ${theme.dialog}`}
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        onClose={() => leaveButton.current?.focus({ preventScroll: true })}
-      >
-        <button type="button" className={game ? styles.gameCloseButton : styles.closeButton} aria-label="Luk dialog" onClick={closeDialog}>
-          {game ? <Icon name="close" /> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-            strokeLinecap="round" aria-hidden="true">
-            <path d="m6 6 12 12M18 6 6 18" />
-          </svg>}
+        onClose={() => leaveButton.current?.focus({ preventScroll: true })}>
+        <button type="button" className={styles.gameCloseButton} aria-label="Luk dialog" onClick={closeDialog}>
+          <Icon name="close" />
         </button>
         <h2 id={titleId}>{copy.title}</h2>
         <p id={descriptionId}>{copy.description}</p>
-        {game ? (
-          <div className={styles.gameActions}>
-            <Button ref={stayButton} onClick={closeDialog}>Bliv</Button>
-            <Button variant="secondary" onClick={onLeave}>{copy.confirm}</Button>
-          </div>
-        ) : (
-          <div className={styles.actions}>
-            <button ref={stayButton} type="button" className={screen.secondary} onClick={closeDialog}>Bliv</button>
-            <button type="button" onClick={onLeave}>{copy.confirm}</button>
-          </div>
-        )}
+        <div className={styles.gameActions}>
+          <Button ref={stayButton} onClick={closeDialog}>Bliv</Button>
+          <Button variant="secondary" onClick={onLeave}>{copy.confirm}</Button>
+        </div>
       </dialog>
     </>
   );

@@ -1,17 +1,20 @@
-:global(.screen-area):has(> .entry) {
-  align-items: start;
-}
+:global(.screen-area):has(> .entry) { align-items: start; }
 
-.entry {
-  --screen-gap: 1.75rem;
-  grid-template-rows: minmax(8rem, auto) auto;
-  align-items: end;
+:global(.screen-area) > .entry {
+  width: var(--flow-width);
+  gap: var(--flow-gap);
   justify-items: center;
-  margin-block-start: clamp(0rem, 40svh - 12rem, 7rem);
+  align-self: center;
+  margin-block-end: clamp(12px, 8svh, 80px);
+  text-align: center;
 }
 
 .actionGroup {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  width: min(63%, 13.5rem);
+  width: min(100%, 14em);
+}
+
+.actionGroup > button, .actionGroup > a {
+  font-size: var(--flow-action-font-size);
 }

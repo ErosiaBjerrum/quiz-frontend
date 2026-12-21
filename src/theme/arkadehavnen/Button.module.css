@@ -69,6 +69,7 @@
 }
 
 .hero {
+  aspect-ratio: 1;
   padding: 0;
 }
 
@@ -103,15 +104,15 @@
   content: "";
   position: absolute;
   inset: var(--hero-edge);
-  background: linear-gradient(var(--surface-light) 9%, var(--surface-fill) 9% 89%, var(--surface-shade) 89%);
+  background: var(--surface-fill);
   z-index: -1;
 }
 
 .hero .icon {
   position: absolute;
-  top: 48%;
-  left: 17%;
-  width: var(--hero-icon-width, 16%);
+  top: 35%;
+  left: 50%;
+  width: var(--hero-icon-width, 34%);
   height: auto;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
@@ -119,15 +120,15 @@
 
 .hero .content:has(.icon) .label {
   position: absolute;
-  left: 29%;
-  right: 4%;
-  top: 49%;
+  left: 5%;
+  right: 5%;
+  top: 73%;
   transform: translateY(-50%);
 }
 
 .hero .label {
   line-height: 1;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .button:is(:hover, :active, :disabled) {
@@ -138,14 +139,15 @@
 
 @media (hover: hover) {
   .hero:not(:disabled):hover .content {
-    filter: var(--button-hover-filter);
+    translate: 0 calc(-1 * var(--hero-depth));
+    filter: brightness(1.2);
   }
 
   .button:not(.hero):not(:disabled):hover { filter: var(--button-hover-filter); }
 }
 
 .hero:not(:disabled):active .content {
-  translate: 0 10%;
+  translate: 0 var(--hero-depth);
   filter: var(--button-pressed-filter);
 }
 
@@ -184,6 +186,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hero .content, .button:not(.hero), .answer::before, .answer::after { transition: none; }
+  .hero:not(:disabled):hover .content,
   .hero:not(:disabled):active .content,
   .button:not(.hero):not(:disabled):active { translate: none; }
 }

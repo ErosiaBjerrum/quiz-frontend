@@ -1,39 +1,19 @@
 :global(.screen-area):has(> .back) {
   grid-template-rows: auto 1fr;
-  row-gap: .75rem;
+  align-items: start;
+  row-gap: var(--flow-gap);
 }
 
 :global(.screen-area) > .back {
   align-self: start;
+  justify-self: start;
+  margin-inline-start: max(0px, calc((100% - var(--flow-width)) / 2));
 }
 
 .back {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  justify-self: start;
-  width: 2.75rem;
-  min-height: 2.75rem;
-  padding: 0;
-  border: 0;
-  border-radius: .65rem;
-  background: transparent;
-  color: var(--muted);
-  box-shadow: none;
+  width: var(--flow-control-height);
+  min-height: var(--flow-control-height);
+  padding: .25em;
 }
-
-.back:not(:disabled):is(:hover, :active) {
-  background: var(--tint);
-  color: var(--accent);
-  box-shadow: none;
-  transform: none;
-}
-
-.back:disabled {
-  opacity: .55;
-}
-
-.back svg {
-  width: 1.4rem;
-  height: 1.4rem;
-}
+.back > span { gap: 0; }
+.back img { width: 1.4em; height: 1.4em; }

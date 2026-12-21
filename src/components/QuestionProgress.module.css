@@ -53,6 +53,23 @@
   background: var(--primary-fill);
 }
 
+:global(.quiz-flow) .progress {
+  color: var(--color-text);
+  font: var(--flow-font-size)/1.1 var(--font-family);
+}
+
+:global(.quiz-flow) .bar:not(.meter .bar) {
+  height: var(--quiz-progress-height);
+  border: var(--surface-edge) solid var(--color-text);
+  border-radius: 0;
+  background: var(--color-progress-track);
+  box-shadow: var(--quiz-progress-shadow);
+  accent-color: var(--color-progress-fill);
+}
+:global(.quiz-flow) .bar:not(.meter .bar)::-webkit-progress-bar { background: var(--color-progress-track); }
+:global(.quiz-flow) .bar:not(.meter .bar)::-webkit-progress-value { background: var(--color-progress-fill); border-radius: 0; }
+:global(.quiz-flow) .bar:not(.meter .bar)::-moz-progress-bar { background: var(--color-progress-fill); border-radius: 0; }
+
 .gameProgress {
   display: grid;
   gap: 4px;

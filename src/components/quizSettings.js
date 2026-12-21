@@ -1,4 +1,3 @@
-export const multiplayerNameError = "Spillernavnet skal være mellem 1 og 15 tegn.";
 export const accountAlreadyInRoomError = "Din konto deltager allerede i dette quizrum.";
 
 export function isMultiplayerNameValid(name) {
@@ -15,6 +14,6 @@ export const difficulties = [
 ];
 
 export const scoringModes = [
-  { value: "CLASSIC", emoji: "🐢", label: "Stille og roligt", description: "Point efter sværhedsgrad." },
-  { value: "SPEED_BONUS", emoji: "⚡", label: "Tænk hurtigt!", description: "Hurtigere rigtige svar giver flere point." },
+  { value: "CLASSIC", icon: "classic", label: "Stille og roligt", description: "Point efter sværhedsgrad." },
+  { value: "SPEED_BONUS", icon: "speed", label: "Tænk hurtigt!", description: "Hurtigere rigtige svar giver flere point." },
 ];

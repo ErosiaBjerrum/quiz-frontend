@@ -1,31 +1,18 @@
 .choiceActions {
-  gap: .65rem;
-  width: min(100%, 13.5rem);
+  gap: var(--flow-card-gap);
 }
 
-.back {
-  justify-self: start;
-  display: inline-flex;
-  width: fit-content;
-  min-height: 2.75rem;
+.googleDivider {
+  display: flex;
   align-items: center;
-  gap: .55rem;
-  padding: .3rem .1rem;
-  color: var(--muted);
-  font-size: .9rem;
-  font-weight: 650;
-  text-decoration: none;
+  gap: .7em;
+  font-size: var(--flow-small-font-size);
+  color: var(--color-muted);
 }
 
-.back::before {
-  width: .45em;
-  height: .45em;
-  border: solid currentColor;
-  border-width: 0 0 2px 2px;
-  transform: rotate(45deg);
+.googleDivider::before, .googleDivider::after {
   content: "";
-}
-
-.back:hover {
-  color: var(--accent);
+  flex: 1;
+  height: 1px;
+  background: var(--color-name-border);
 }

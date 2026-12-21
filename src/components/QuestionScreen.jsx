@@ -3,7 +3,6 @@ import styles from "./QuestionScreen.module.css";
 import QuestionProgress from "./QuestionProgress";
 import QuestionTimer from "./QuestionTimer";
 import LeaveQuizButton from "./LeaveQuizButton";
-import Scene from "./Scene";
 import Button from "./Button";
 import Icon from "./Icon";
 import { theme, DifficultyIndicator } from "../theme";
@@ -63,7 +62,6 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
 
   return (
     <main className={`${theme.theme} ${styles.questionPage} ${timing ? styles.multiplayerQuestion : ""}`}>
-      <Scene fixed />
       <QuestionProgress progress={progress} totalScore={totalScore} variant="game">
         {onLeave && <LeaveQuizButton onLeave={onLeave} role={leaveRole} variant="game" />}
       </QuestionProgress>

@@ -1,284 +1,311 @@
-﻿:global(.screen-area):has(> .profile) {
-  padding: 0;
-  align-items: start;
-  background:
-    radial-gradient(ellipse at 18% 18%, #fff0c8, transparent 56%),
-    radial-gradient(ellipse at 92% 24%, #d7f6e8, transparent 62%),
-    #faf0e6;
+:global(.screen-area):has(> .profile) {
+  height: 100dvh;
+  grid-template-rows: minmax(0, 1fr);
+  padding: clamp(12px, 3vw, 28px);
+  padding-inline: clamp(24px, 6vw, 56px);
+  padding-top: calc(clamp(12px, 3vw, 28px) + 5dvh);
+  padding-bottom: calc(clamp(12px, 3vw, 28px) + 25dvh);
+  align-items: safe center;
 }
 
 :global(body):has(.profile) {
   scrollbar-gutter: auto;
-  scrollbar-width: none;
 }
 
 :global(.screen-area) > .profile {
-  --profile-ink: #0c225b;
-  --profile-blue: #31568b;
-  --profile-line: #dce0e7;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  width: min(100%, 34rem);
-  min-height: 100svh;
-  padding: 0 0 50px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  width: min(100%, 544px);
+  padding: 0;
   border: 0;
-  gap: 0;
-  color: var(--profile-ink);
+  gap: clamp(20px, 4vw, 28px);
+  color: var(--color-text);
+  font: clamp(20px, 4.8vw, 28px)/1.15 var(--font-family);
+  --flow-font-size: clamp(22px, 4.8vw, 29px);
+  --flow-heading-font-size: clamp(30px, 6vw, 44px);
+  --focus: var(--color-text);
 }
 
-.hero {
+.profile > picture > img {
+  position: fixed;
+}
+
+.profile .card {
+  container-type: inline-size;
   display: grid;
-  gap: .25rem;
-  padding: 1rem 1.4rem 1.5rem;
+  width: 100%;
+  min-width: 0;
+  padding: clamp(16px, 5vw, 32px);
+  --surface-fill: var(--color-card);
+  --surface-edge: 3px;
+  --surface-depth: 5px;
+  --surface-shadow: inset 0 3px var(--color-card-light);
 }
 
 .identity {
-  --portrait-size: clamp(7.475rem, 36.8vw, 9.2rem);
-  position: relative;
   display: grid;
-  grid-template-columns: var(--portrait-size) minmax(0, 1fr);
-  align-items: center;
-  justify-self: end;
-  width: calc(100% + .6rem);
-  min-height: 10.4rem;
-  gap: .9rem;
+  justify-items: center;
+  gap: clamp(16px, 4cqw, 26px);
 }
 
 .portrait {
-  position: relative;
+  display: grid;
+  justify-items: center;
+  padding-top: .15em;
 }
 
-.profile .portrait > button[aria-haspopup="dialog"] > span:first-child {
-  width: var(--portrait-size);
-}
-
-.profile .portrait > button[aria-haspopup="dialog"] > span:first-child > span {
-  width: 1.4rem;
-  height: 1.4rem;
-  font-size: 1rem;
-  background: #5854e8;
-}
-
-.profile .portrait > button[aria-label="Vælg avatar"] {
-  max-width: 100%;
-}
-
-.profile .portrait > button[aria-label="Vælg avatar"] > span:last-child {
-  font-size: 1.428rem;
-}
-
-.profile .portrait > button[aria-label="Vælg avatar"] > span:first-child > span {
-  width: 1.82rem;
-  height: 1.82rem;
-  right: 14.65%;
-  bottom: 14.65%;
-  transform: translate(50%, 50%);
-  font-size: 0;
-}
-
-.profile .portrait > button[aria-label="Vælg avatar"] > span:first-child > span::before,
-.profile .portrait > button[aria-label="Vælg avatar"] > span:first-child > span::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: .9rem;
-  height: .16rem;
-  border-radius: .08rem;
-  background: white;
-}
-
-.profile .portrait > button[aria-label="Vælg avatar"] > span:first-child > span::after {
-  transform: rotate(90deg);
-}
-
-.profile .portrait > button[aria-haspopup="dialog"] > span:first-child:has(img) > span {
-  right: 15%;
-  bottom: 1%;
-  font-size: 0;
-}
-
-.profile .portrait > button[aria-haspopup="dialog"] > span:first-child:has(img) > span::before {
-  content: "";
-  width: .9rem;
-  height: .9rem;
-  background: white;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m3 17 12-12 4 4L7 21l-5 1zM17 3l1-1a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3l-1 1z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-
-.identity::before,
-.identity::after,
-.portrait::before {
-  content: "";
-  position: absolute;
-  width: .75rem;
+.profile .portrait .avatarFrame {
+  width: clamp(97px, 30cqw, 155px);
   aspect-ratio: 1;
-  background: #ffca64;
-  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
-  pointer-events: none;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  clip-path: none;
+  box-shadow: none;
+  --surface-fill: var(--color-gold);
+  --surface-edge: clamp(2px, .7cqw, 4px);
+  --surface-depth: 0px;
+  --surface-corner: var(--hero-corner);
+  --surface-shadow: none;
 }
 
-.identity::before { top: 2rem; left: 1.4rem; }
-.identity::after { bottom: 1.1rem; left: 57%; width: .6rem; }
-.portrait::before { top: 1.2rem; left: -.1rem; background: white; width: .65rem; }
+.profile .portrait .avatarFrame > img {
+  width: 95%;
+  height: 95%;
+  object-fit: contain;
+}
+
+.profile .avatarFrame > span {
+  right: 2%;
+  bottom: 2%;
+  display: grid;
+  place-items: center;
+  width: clamp(26px, 7cqw, 37px);
+  height: auto;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.avatarFrame > span > img {
+  width: 78%;
+  height: 78%;
+}
+
+.nameField {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.nameCounter {
+  color: var(--color-muted);
+  font-size: .75em;
+  line-height: 1;
+  visibility: hidden;
+}
+
+.nameField:has(input:focus, input[aria-invalid="true"]) .nameCounter { visibility: visible; }
 
 .profile .name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .28em;
+  width: 100%;
   min-width: 0;
-  text-align: left;
-  font-size: clamp(1.8rem, 10vw, 2.5rem);
-  font-weight: 750;
-  line-height: 1.1;
-  letter-spacing: -.025em;
+  font: clamp(28px, 7.7cqw, 44px)/1.05 var(--font-family);
+  text-align: center;
 }
 
-.editName {
-  display: flex;
-  max-width: 100%;
-  min-height: 2.75rem;
-  justify-content: flex-start;
-  align-items: center;
-  gap: .4rem;
+.profile .nameIndicator {
+  width: .6em;
+  height: .6em;
+}
+
+@media (hover: hover) {
+  .portrait > button:not(:disabled):hover { filter: brightness(1.09); }
+}
+
+.profile .portrait > button:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+  box-shadow: var(--focus-shadow);
+}
+
+.name input {
+  field-sizing: content;
+  width: auto;
+  max-width: calc(100% - .88em);
+  min-width: 1ch;
+  min-height: calc(var(--touch-size) * 1.1);
   padding: 0;
   border: 0;
-  border-radius: .35rem;
+  border-radius: 0;
+  outline: none;
   background: transparent;
   box-shadow: none;
   color: inherit;
   font: inherit;
-  text-align: left;
-  letter-spacing: inherit;
+  font-size: 1.265em;
+  text-align: center;
 }
 
-.editName span { min-width: 0; overflow-wrap: anywhere; }
-.editName svg { flex: 0 0 1.4rem; width: 1.4rem; color: #5854e8; }
-.editName:is(:hover, :active) { background: transparent; transform: none; box-shadow: none; }
-
-@media (hover: hover) {
-  .editName:not(:disabled):hover { color: #354cd1; }
-
-  .profile .portrait > button[aria-haspopup="dialog"]:not(:disabled):hover {
-    filter: brightness(1.05);
-    transform: scale(1.035);
-  }
+.name input::placeholder {
+  color: var(--color-muted);
+  opacity: .75;
+  font-size: .7em;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .editName { transition: color 160ms ease; }
-  .profile .portrait > button[aria-haspopup="dialog"] {
-    transition: filter 160ms ease, transform 160ms ease;
-  }
-}
+.name input:focus::placeholder { opacity: 0; }
 
-@media (prefers-reduced-motion: reduce) {
-  .profile .portrait > button[aria-haspopup="dialog"]:not(:disabled):hover {
-    transform: none;
-  }
-}
-
-.name input {
-  font: inherit;
-  line-height: 1.35;
-  letter-spacing: inherit;
-  color: inherit;
-  min-height: 3.75rem;
-  padding: .35rem .35rem;
-  border: 2px solid #5854e8;
-  border-radius: .5rem;
-  background: #ffffffa8;
-}
-
-.name input:focus {
-  outline: none;
-  border-color: #354cd1;
-}
+.identity > p { font-size: .75em; }
 
 .account {
+  min-width: 0;
+  display: grid;
+  gap: clamp(12px, 3cqw, 20px);
+  margin-top: clamp(18px, 5cqw, 30px);
+}
+
+.divider {
   display: flex;
-  flex-direction: column;
-  padding: 2.15rem 1.35rem 1.15rem;
-  border-radius: 2rem;
-  background: linear-gradient(145deg, #fbf8f6, #f8f5f6);
-  font-size: 1.5rem;
+  align-items: center;
+  gap: .55em;
+}
+
+.divider::before, .divider::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: var(--color-name-border);
+}
+
+.divider span {
+  width: .35em;
+  height: .35em;
+  background: var(--color-gold-shade);
+  transform: rotate(45deg);
 }
 
 .details { margin: 0; }
-
 .details > div {
   position: relative;
-  padding: .75rem .25rem .8rem 3.2rem;
-  border-bottom: 1px solid var(--profile-line);
+  min-width: 0;
+  padding: .65em 0 .65em clamp(36px, 11cqw, 60px);
+  border-bottom: 2px solid var(--color-name-border);
 }
-
-.details > div:last-child { border-bottom-color: transparent; }
+.details > div:last-child { border-bottom: 0; }
 
 .details dt {
-  color: var(--profile-blue);
-  font-size: 1.41rem;
-  line-height: 1.25;
+  color: #355d62;
+  font-size: .78em;
+  line-height: 1.15;
 }
 
-.details svg, .actions svg {
-  flex: 0 0 2.24rem;
-  width: 2.24rem;
-  height: 2.24rem;
-  color: var(--profile-blue);
-}
-
-.details svg {
+.details dt img {
   position: absolute;
-  left: .3rem;
+  left: 0;
   top: 50%;
+  width: 1.45em;
+  height: 1.45em;
   transform: translateY(-50%);
+  font-size: clamp(20px, 5.3cqw, 34px);
 }
 
 .details dd {
-  margin: .08rem 0 0;
-  font-size: clamp(1.5rem, 6.75vw, 1.71rem);
-  font-weight: 750;
-  line-height: 1.3;
+  margin: .22em 0 0;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
 .actions {
   display: grid;
-  margin-top: 3.15rem;
-  border-top: 1px solid transparent;
+  width: 90%;
+  justify-self: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 3cqw, 18px);
 }
 
-.actions button {
-  justify-content: flex-start;
-  min-height: 4.25rem;
-  gap: .9rem;
-  padding: .6rem .25rem;
+.actions > button {
+  min-height: var(--touch-size);
+  padding: .55em .25em;
+  font-size: clamp(19px, 4.7cqw, 28px);
+  --space-inline: .3em;
+}
+
+.actions img, .homeLink img { width: 1.3em; height: 1.3em; }
+
+.profile .logout, .profile .deleteAccount {
+  --surface-shadow: none;
+  --surface-depth: 0px;
+}
+
+.profile .logout {
+  --surface-fill: #d3eeea;
+  --surface-rim: #aad1c9;
+  color: #24554f;
+}
+
+.profile .deleteAccount {
+  --surface-fill: #f7d8d8;
+  --surface-rim: #e3b4b8;
+  color: var(--color-leave);
+}
+
+.profile .homeLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-inline);
+  justify-self: start;
+  min-height: var(--touch-size);
+  padding: .6em .8em;
   border: 0;
   border-radius: 0;
-  background: transparent;
+  background: none;
   box-shadow: none;
-  color: var(--profile-blue);
-  font-size: 1.56rem;
-  font-weight: 750;
-  text-align: left;
+  font: inherit;
+  font-size: 1.1em;
+  translate: 0 -.3em;
+  --surface-fill: var(--color-primary);
+  --surface-light: var(--color-primary-light);
+  --surface-shade: var(--color-primary-shade);
+  --surface-depth: 3px;
+  color: var(--color-text);
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: filter var(--button-transition);
 }
 
-.actions button + button { border-top: 1px solid var(--profile-line); }
-.actions button:is(:hover, :active) { background: #31568b08; transform: none; box-shadow: none; }
-.actions button:disabled { opacity: .55; cursor: not-allowed; }
-.actions .deleteAccount, .actions .deleteAccount svg { color: #bc2044; }
+.homeLink span { font-size: 1.2em; }
 
-.homeLink {
-  align-self: center;
-  width: 60%;
-  margin-top: 35px;
-  font-size: clamp(1.1rem, 5vw, 1.725rem);
+@media (hover: hover) {
+  .profile .homeLink:not(:disabled):hover { filter: var(--button-hover-filter); }
 }
 
-.homeLink svg {
-  flex: 0 0 1em;
-  width: 1em;
-  height: 1em;
+.profile .homeLink:disabled { opacity: .55; cursor: not-allowed; }
+
+@media (prefers-reduced-motion: reduce) {
+  .profile .homeLink { transition: none; }
 }
 
-@media (min-width: 48rem) {
-  .hero, .account { padding-inline: 2rem; }
+.profile .homeLink:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+
+.profile .confirmation {
+  color: var(--color-text);
+  background: var(--color-card);
+  border-color: var(--color-primary-shade);
+  font: var(--flow-font-size)/1.2 var(--font-family);
+}
+
+.confirmation h2 {
+  color: var(--color-text);
+  font: var(--flow-heading-font-size)/1.1 var(--font-family);
 }

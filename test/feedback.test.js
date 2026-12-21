@@ -26,11 +26,15 @@ test("the neutral avatar catalog contains exactly 36 optional choices", () => {
   assert.deepEqual(avatarIds.slice(0, 5), ["avatar-35", "avatar-17", "avatar-29", "avatar-16", "avatar-01"]);
   const empty = renderToStaticMarkup(createElement(DisplayNameField, { prominent: true }));
   assert.match(empty, /aria-label="Vælg avatar"/);
+  assert.match(empty, /maxLength="15"/i);
+  assert.match(empty, />0\/15<\/span>/);
   assert.doesNotMatch(empty, /name="avatarId"/);
   const selected = renderToStaticMarkup(createElement(DisplayNameField, { defaultValue: "Peter", avatarId: "avatar-36" }));
   assert.match(selected, /aria-label="Skift avatar"/);
   assert.match(selected, /name="avatarId" value="avatar-36"/);
   assert.match(selected, /avatar-36\.webp/);
+  assert.match(selected, />5\/15<\/span>/);
+  assert.doesNotMatch(selected, /Fjern avatar/);
 });
 
 test("lobby, both scoreboards and replay invitation show selected avatars without empty image slots", () => {
@@ -67,12 +71,12 @@ test("the multiplayer leaderboard displays server ranks and only offers the host
   assert.match(host, /data-rank="2">2<\/span><\/td><th scope="row">Lea<\/th><td>12\.500/);
   assert.match(host, /data-rank="3">3<\/span><\/td><th scope="row">Peter<\/th><td>900/);
   assert.ok(host.indexOf("Anders") < host.indexOf("Freja") && host.indexOf("Lea") < host.indexOf("Peter"));
-  assert.match(host, /<button[^>]*>Fortsæt quizzen<\/button>/);
+  assert.match(host, /<button[^>]*>(?:(?!<\/button>).)*>Fortsæt quizzen<\/span><\/span><\/button>/);
   assert.match(guest, /Venter på, at værten fortsætter quizzen…/);
   assert.doesNotMatch(guest, /<button/);
   const activeGuest = renderToStaticMarkup(createElement(MultiplayerLeaderboard, { players, progress, onHome() {}, leaveRole: "participant" }));
   assert.match(activeGuest, /aria-haspopup="dialog"[^>]*>.*Forlad quiz<\/button>/);
-  assert.doesNotMatch(activeGuest, />Fortsæt quizzen<\/button>/);
+  assert.doesNotMatch(activeGuest, />Fortsæt quizzen<\/span><\/span><\/button>/);
 });
 
 function renderMultiplayerResult(rows) {
@@ -83,9 +87,9 @@ function renderMultiplayerResult(rows) {
 test("the multiplayer result shows one row per player and offers only the home button", () => {
   const page = renderMultiplayerResult([["Anders", 14, 1], ["Pedro", 11, 2]]);
   assert.match(page, /<h2[^>]*>Slutstilling<\/h2>/);
-  assert.match(page, /<li data-rank="1" data-medal="guld">[^]*?<strong>Anders<\/strong><span[^>]*>14 point/);
-  assert.match(page, /<li data-rank="2" data-medal="sølv">[^]*?<strong>Pedro<\/strong><span[^>]*>11 point/);
-  assert.match(page, /<button[^>]*>Til forsiden<\/button>/);
+  assert.match(page, /<li[^>]*data-rank="1" data-medal="guld">[^]*?<strong>Anders<\/strong><span[^>]*>14 point/);
+  assert.match(page, /<li[^>]*data-rank="2" data-medal="sølv">[^]*?<strong>Pedro<\/strong><span[^>]*>11 point/);
+  assert.match(page, /<button[^>]*>(?:(?!<\/button>).)*>Til forsiden<\/span><\/span><\/button>/);
   assert.equal(page.match(/<button\b/g)?.length, 1);
   assert.doesNotMatch(page, /data-rank="3"|<table|Antal spørgsmål|Dine point|Stilling efter|Fortsæt quizzen/);
 });
@@ -93,16 +97,16 @@ test("the multiplayer result shows one row per player and offers only the home b
 test("the final leaderboard offers the host a replay and lets invited participants answer", () => {
   const players = [{ name: "Vært", rank: 1, score: 10 }, { name: "Peter", rank: 2, score: 8 }];
   const host = renderToStaticMarkup(createElement(MultiplayerLeaderboard, { players, onReplay() {} }));
-  assert.match(host, />Spil igen<\/button>/);
-  assert.match(host, />Til forsiden<\/button>/);
-  assert.doesNotMatch(host, />Ja<\/button>|>Nej<\/button>/);
+  assert.match(host, />Spil igen<\/span><\/span><\/button>/);
+  assert.match(host, />Til forsiden<\/span><\/span><\/button>/);
+  assert.doesNotMatch(host, />(?:Ja|Nej)<\/span><\/span><\/button>/);
   const guest = renderToStaticMarkup(createElement(MultiplayerLeaderboard, {
     players, onAcceptReplay() {}, onDeclineReplay() {},
   }));
   assert.match(guest, /<h3>Spil igen\?<\/h3>/);
-  assert.match(guest, />Ja<\/button>/);
-  assert.match(guest, />Nej<\/button>/);
-  assert.doesNotMatch(guest, />Spil igen<\/button>/);
+  assert.match(guest, />Ja<\/span><\/span><\/button>/);
+  assert.match(guest, />Nej<\/span><\/span><\/button>/);
+  assert.doesNotMatch(guest, />Spil igen<\/span><\/span><\/button>/);
 });
 
 test("the result gives tied players the same medal and ranks distinct scores consecutively", () => {
@@ -122,7 +126,7 @@ test("the result gives tied players the same medal and ranks distinct scores con
 test("a third distinct score earns bronze and a third player tied for second earns silver", () => {
   const leaders = [["Gertrud", 15, 1], ["Værtus", 6, 2], ["Egon", 6, 2]];
   const bronze = renderMultiplayerResult([...leaders, ["Gunnar", 3, 3]]);
-  assert.match(bronze, /<li data-rank="3" data-medal="bronze">.*<strong>Gunnar<\/strong>/);
+  assert.match(bronze, /<li[^>]*data-rank="3" data-medal="bronze">.*<strong>Gunnar<\/strong>/);
 
   const silver = renderMultiplayerResult([...leaders, ["Gunnar", 6, 2]]);
   assert.equal(silver.match(/data-rank="2" data-medal="sølv"/g)?.length, 3);
@@ -147,17 +151,17 @@ test("the multiplayer lobby offers confirmed leave and initially disables the ho
 
   assert.match(host, /<h2>Er alle klar\?<\/h2>/);
   assert.match(host, /Rumkode <strong><span>0<\/span><span>1<\/span><span>2<\/span><span>3<\/span><\/strong>/);
-  assert.match(host, /📝<\/span><span>10 spørgsmål<\/span>.*⚡<\/span><span>Tænk hurtigt!/u);
+  assert.match(host, /<img[^>]*question\.svg[^>]*\/><span>10 spørgsmål<\/span>.*<img[^>]*speed\.svg[^>]*\/><span>Tænk hurtigt!/);
   assert.match(host, /Del koden med de andre/);
   assert.match(host, /Deltagere \(0\)/);
   assert.doesNotMatch(host, /Session ID|Venter på, at værten starter quizzen/);
-  assert.match(host, /<button[^>]*disabled[^>]*>Start quiz<\/button>/);
+  assert.match(host, /<button[^>]*disabled[^>]*>(?:(?!<\/button>).)*>Start quiz<\/span><\/span><\/button>/);
   assert.match(host, /Genopretter forbindelsen/);
   assert.match(host, /<button[^>]*aria-haspopup="dialog"[^>]*>.*Forlad rum<\/button>/);
   assert.match(host, /<dialog[^>]*>[\s\S]*Forlade rummet\?/);
-  assert.doesNotMatch(participant, />Start quiz<\/button>/);
+  assert.doesNotMatch(participant, />Start quiz<\/span><\/span><\/button>/);
   assert.doesNotMatch(participant, /Vi venter på flere/);
-  assert.match(participant, /📝<\/span><span>10 spørgsmål<\/span>.*⚡<\/span><span>Tænk hurtigt!/u);
+  assert.match(participant, /<img[^>]*question\.svg[^>]*\/><span>10 spørgsmål<\/span>.*<img[^>]*speed\.svg[^>]*\/><span>Tænk hurtigt!/);
   assert.doesNotMatch(participant, /Venter på, at værten starter quizzen…/);
   assert.match(participant, /<button[^>]*aria-haspopup="dialog"[^>]*>.*Forlad rum<\/button>/);
   assert.match(participant, /Genopretter forbindelsen/);
@@ -169,18 +173,18 @@ test("lobby shows the correct waiting state and enables start only when allowed 
   const props = { roomCode: "0123", isHost: true, participants: ["Anders", "Freja"], numberOfQuestions: 5, scoringMode: "CLASSIC" };
   const ready = renderToStaticMarkup(createElement(LobbyWaitingRoom, { ...props, canStart: true }));
   assert.match(ready, /Deltagere \(2\)/);
-  assert.match(ready, /📝<\/span><span>5 spørgsmål<\/span>.*🐢<\/span><span>Stille og roligt/u);
-  assert.match(ready, /<li><span>Anders<\/span><svg[^>]*aria-label="Vært"/);
-  assert.match(ready, /<button>Start quiz<\/button>/);
+  assert.match(ready, /<img[^>]*question\.svg[^>]*\/><span>5 spørgsmål<\/span>.*<img[^>]*classic\.svg[^>]*\/><span>Stille og roligt/);
+  assert.match(ready, /<li[^>]*><span>Anders<\/span><img[^>]*crown\.svg[^>]*alt="Vært"/);
+  assert.match(ready, /<button(?:(?!disabled)[^>])*?>(?:(?!<\/button>).)*>Start quiz<\/span><\/span><\/button>/);
   assert.doesNotMatch(ready, /Vi venter på flere/);
   const waiting = renderToStaticMarkup(createElement(LobbyWaitingRoom, { ...props, canStart: false }));
-  assert.match(waiting, /<button disabled="">Start quiz<\/button>/);
+  assert.match(waiting, /<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*>Start quiz<\/span><\/span><\/button>/);
   assert.doesNotMatch(waiting, /Vi venter på flere/);
   const participant = renderToStaticMarkup(createElement(LobbyWaitingRoom, { ...props, isHost: false, canStart: true }));
-  assert.match(participant, /📝<\/span><span>5 spørgsmål<\/span>.*🐢<\/span><span>Stille og roligt/u);
+  assert.match(participant, /<img[^>]*question\.svg[^>]*\/><span>5 spørgsmål<\/span>.*<img[^>]*classic\.svg[^>]*\/><span>Stille og roligt/);
   assert.match(participant, /Deltagere \(2\)/);
   assert.match(participant, /Venter på, at værten starter quizzen…/);
-  assert.doesNotMatch(participant, /Start quiz<\/button>/);
+  assert.doesNotMatch(participant, /Start quiz<\/span><\/span><\/button>/);
 });
 
 test("the replay lobby identifies unanswered invitations and displays the start confirmation", () => {
@@ -192,15 +196,15 @@ test("the replay lobby identifies unanswered invitations and displays the start 
     ...props, isHost: true, canStart: true, confirmation: props.pendingNames,
   }));
   assert.equal((host.match(/Afventer svar/g) ?? []).length, 2);
-  assert.match(host, /<button>Start quiz<\/button>/);
+  assert.match(host, /<button(?:(?!disabled)[^>])*?>(?:(?!<\/button>).)*>Start quiz<\/span><\/span><\/button>/);
   assert.match(host, /Ikke alle har svaret endnu/);
   assert.match(host, /Peter og Freja har endnu ikke svaret på invitationen\./);
-  assert.match(host, />Vent<\/button>/);
-  assert.match(host, />Start alligevel<\/button>/);
+  assert.match(host, />Vent<\/span><\/span><\/button>/);
+  assert.match(host, />Start alligevel<\/span><\/span><\/button>/);
 
   const participant = renderToStaticMarkup(createElement(LobbyWaitingRoom, { ...props, configuring: true }));
   assert.match(participant, /Værten gør en ny quiz klar …/);
-  assert.doesNotMatch(participant, /5 spørgsmål|Start quiz<\/button>/);
+  assert.doesNotMatch(participant, /5 spørgsmål|Start quiz<\/span><\/span><\/button>/);
 });
 
 const feedbackQuestion = {
@@ -456,7 +460,7 @@ test("the question screen shows progress for the question being answered", () =>
   }));
   assert.match(page, /Spørgsmål <span[^>]*>3\/5.*<progress[^>]*value="3"[^>]*max="5".*<h2>Hovedstaden i Italien/);
   assert.match(page, /Svær<\/span>.*point\.svg[^>]*\/><span>5 point<\/span>.*<h2>Hovedstaden i Italien/);
-  assert.match(page, /questionCategoryIcon[^>]*arcade\/geografi\.svg[^>]*>\s*<span>Geografi<\/span>/);
+  assert.match(page, /questionCategoryIcon[^>]*icons\/geography\.svg[^>]*>\s*<span>Geografi<\/span>/);
   assert.doesNotMatch(page, /class="[^"]*timerSpace/);
   assert.doesNotMatch(page, /role="timer"/);
   const difficulty = page.match(/class="[^"]*difficultyIndicator[^"]*" aria-hidden="true"[^>]*>.*?<\/span>/)[0];
@@ -539,7 +543,7 @@ test("the singleplayer result shows the exact point share as a bar and the separ
   assert.match(page, /<progress[^>]*value="0\.42857142857142855"[^>]*max="1"/);
   assert.match(page, /2 af 5 rigtige/);
   assert.doesNotMatch(page, /Din score|>\s*\d+\s?%/);
-  assert.match(page, /<button[^>]*>Til forsiden<\/button>/);
+  assert.match(page, /<button[^>]*>(?:(?!<\/button>).)*>Til forsiden<\/span><\/span><\/button>/);
   assert.equal(page.match(/<button\b/g)?.length, 1);
 });
 

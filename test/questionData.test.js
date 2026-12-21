@@ -245,6 +245,6 @@ test("the interruption screen announces its error and offers only a route home",
     onHome() {},
   }));
   assert.match(page, /role="alert">Svaret kunne ikke bekræftes/);
-  assert.match(page, /<button[^>]*>Til forsiden<\/button>/);
+  assert.match(page, /<button[^>]*>(?:(?!<\/button>).)*>Til forsiden<\/span><\/span><\/button>/);
   assert.equal(page.match(/<button\b/g)?.length, 1);
 });

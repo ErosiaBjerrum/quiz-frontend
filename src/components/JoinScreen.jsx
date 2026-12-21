@@ -2,8 +2,10 @@ import { useState } from "react";
 import BackButton from "./BackButton";
 import DisplayNameField from "./DisplayNameField";
 import { PlayerName } from "./Avatar";
+import Button from "./Button";
+import { theme } from "../theme";
 import screen from "./Screen.module.css";
-import { isMultiplayerNameValid, multiplayerNameError } from "./quizSettings";
+import { isMultiplayerNameValid } from "./quizSettings";
 
 function JoinScreen({ onJoinRoom, onLogout, user, error, submitting }) {
   const [guestName, setGuestName] = useState("");
@@ -23,7 +25,7 @@ function JoinScreen({ onJoinRoom, onLogout, user, error, submitting }) {
   return (
     <>
       <BackButton to={user ? "/" : ".."} />
-      <form className={screen.form} onSubmit={handleSubmit}>
+      <form className={`${theme.surface} ${theme.panel} ${screen.form}`} onSubmit={handleSubmit}>
         <h2>Deltag i quiz</h2>
 
         {user && (
@@ -32,13 +34,13 @@ function JoinScreen({ onJoinRoom, onLogout, user, error, submitting }) {
         {!user && (
           <DisplayNameField id="username" name="username" label="Dit navn" value={guestName}
             onChange={(event) => setGuestName(event.target.value)} avatarId={avatarId} onAvatarChange={setAvatarId}
-            describedBy={nameInvalid ? "player-name-error" : undefined} disabled={submitting} />
+            disabled={submitting} />
         )}
-        {nameInvalid && <p id="player-name-error" className={screen.error}>{multiplayerNameError}</p>}
 
         <label htmlFor="room-code">Rumkode</label>
         <input
           id="room-code"
+          className={screen.roomCodeInput}
           value={roomCode}
           onChange={(e) => setRoomCode(e.target.value)}
           required
@@ -46,12 +48,12 @@ function JoinScreen({ onJoinRoom, onLogout, user, error, submitting }) {
 
         {error && <p className={screen.error} role="alert">{error}</p>}
 
-        <button type="submit" disabled={!canSubmit}>
+        <Button type="submit" disabled={!canSubmit} icon="join">
           Deltag i multiplayer
-        </button>
+        </Button>
 
         {user && (
-          <button className={screen.secondary} type="button" onClick={onLogout}>Log af</button>
+          <Button variant="secondary" onClick={onLogout} icon="logout">Log af</Button>
         )}
       </form>
     </>

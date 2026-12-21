@@ -1,22 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import AvatarPicker from "../components/AvatarPicker";
+import Button from "../components/Button";
+import Icon from "../components/Icon";
+import Scene from "../components/Scene";
+import { theme } from "../theme";
 import dialogStyles from "../components/LeaveQuizButton.module.css";
 import screen from "../components/Screen.module.css";
 import styles from "./ProfilePage.module.css";
 import { isMultiplayerNameValid } from "../components/quizSettings";
 
 const memberDate = new Intl.DateTimeFormat("da-DK", { dateStyle: "long", timeZone: "Europe/Copenhagen" });
-function ProfileIcon({ type }) {
-  const paths = {
-    mail: <><rect x="2" y="5" width="20" height="14" rx="2" /><path d="m3 7 9 7 9-7" /></>,
-    calendar: <><rect x="2" y="4" width="20" height="18" rx="2" /><path d="M7 2v4m10-4v4M2 9h20M7 13h.1m4.9 0h.1m4.9 0h.1M7 17h.1m4.9 0h.1m4.9 0h.1" /></>,
-    logout: <><path d="M14 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-1M10 12h12m-5-5 5 5-5 5" /></>,
-    trash: <><path d="M3 6h18M9 6V3h6v3M5 6l1 14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-14M10 10v8m4-8v8" /></>,
-  };
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[type]}</svg>;
-}
-
 function ProfilePage({ user, onChangeProfile, onLogout }) {
   const navigate = useNavigate();
   const dialog = useRef(null);
@@ -24,19 +18,11 @@ function ProfilePage({ user, onChangeProfile, onLogout }) {
   const [avatarId, setAvatarId] = useState(user.avatarId ?? null);
   const [pending, setPending] = useState(false);
   const [saving, setSaving] = useState(0);
-  const [editing, setEditing] = useState(false);
-  const nameInput = useRef(null);
   const [errors, setErrors] = useState({});
   const confirmed = useRef({ displayName: user.displayName, avatarId: user.avatarId ?? null });
   const latest = useRef({});
   const saveQueue = useRef(Promise.resolve());
-
-  useEffect(() => {
-    if (editing) {
-      nameInput.current.focus();
-      nameInput.current.select();
-    }
-  }, [editing]);
+  const nameValid = isMultiplayerNameValid(displayName);
 
   function setError(field, message) {
     setErrors(previous => ({ ...previous, [field]: message }));
@@ -77,12 +63,8 @@ function ProfilePage({ user, onChangeProfile, onLogout }) {
 
   function saveName(value) {
     const name = value.trim();
-    if (!isMultiplayerNameValid(name)) {
-      setError("displayName", "Visningsnavnet skal være mellem 1 og 15 tegn.");
-      return;
-    }
+    if (!isMultiplayerNameValid(name)) return;
     setDisplayName(name);
-    setEditing(false);
     setError("displayName", null);
     saveField("displayName", name);
   }
@@ -112,66 +94,66 @@ function ProfilePage({ user, onChangeProfile, onLogout }) {
     );
   }
 
+  const backClassName = `${theme.surface} ${styles.homeLink}`;
+  const backContent = <><Icon name="back" /><span>Tilbage</span></>;
+
   return (
-    <main className={styles.profile}>
-      <header className={styles.hero}>
-        <div className={styles.identity}>
+    <main className={`${theme.theme} ${styles.profile}`}>
+      <Scene />
+      {nameValid ? <Link to="/" className={backClassName}>{backContent}</Link>
+        : <button type="button" className={backClassName} disabled>{backContent}</button>}
+      <div className={`${theme.surface} ${styles.card}`}>
+        <header className={styles.identity}>
           <div className={styles.portrait}>
-            <AvatarPicker avatarId={avatarId} onChange={saveAvatar} disabled={pending} prominent />
+            <AvatarPicker avatarId={avatarId} onChange={saveAvatar} disabled={pending} prominent themed changeIcon="refresh"
+              fieldClassName={`${theme.surface} ${styles.avatarFrame}`} />
           </div>
-          <h1 className={styles.name}>
-            {editing ? <input ref={nameInput} id="display-name" aria-label="Visningsnavn" value={displayName}
-              aria-invalid={Boolean(errors.displayName)} aria-describedby={errors.displayName ? "profile-name-error" : undefined}
-              onChange={event => {
-                setDisplayName(event.target.value);
-                setError("displayName", null);
-              }} onBlur={event => saveName(event.target.value)} onKeyDown={event => {
-                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  saveName(event.currentTarget.value);
-                }
-              }} /> :
-              <button type="button" className={styles.editName} disabled={pending}
-                aria-label={`Rediger visningsnavn: ${displayName}`} onClick={() => setEditing(true)}>
-                <span>{displayName}</span>
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m3 17 12-12 4 4L7 21l-5 1zM17 3l1-1a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3l-1 1z" /></svg>
-              </button>}
-          </h1>
-        </div>
-        {errors.displayName && <p id="profile-name-error" role="alert" className={screen.error}>{errors.displayName}</p>}
-        {errors.avatarId && <p role="alert" className={screen.error}>{errors.avatarId}</p>}
-      </header>
+          <div className={styles.nameField}>
+            <h1 className={styles.name} aria-label={displayName}>
+              <input id="display-name" aria-label="Visningsnavn" value={displayName} maxLength={15}
+                placeholder="Skriv dit navn her" size={displayName.length || 18} disabled={pending} required
+                aria-invalid={!nameValid || Boolean(errors.displayName)}
+                aria-describedby={errors.displayName ? "profile-name-count profile-name-error" : "profile-name-count"}
+                onChange={event => {
+                  setDisplayName(event.target.value);
+                  setError("displayName", null);
+                }} onBlur={event => saveName(event.target.value)} onKeyDown={event => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    event.currentTarget.blur();
+                  }
+                }} />
+              <Icon name="edit" className={styles.nameIndicator} />
+            </h1>
+            <span id="profile-name-count" className={styles.nameCounter}>{displayName.length}/15</span>
+          </div>
+          {errors.displayName && <p id="profile-name-error" role="alert" className={screen.error}>{errors.displayName}</p>}
+          {errors.avatarId && <p role="alert" className={screen.error}>{errors.avatarId}</p>}
+        </header>
 
-      <section className={styles.account} aria-label="Kontooplysninger">
-        <dl className={styles.details}>
-          <div><dt><ProfileIcon type="mail" />Mail</dt><dd>{user.email}</dd></div>
-          <div><dt><ProfileIcon type="calendar" />Medlem siden</dt><dd>{memberDate.format(new Date(user.createdAt))}</dd></div>
-        </dl>
-        {errors.action && <p role="alert" className={screen.error}>{errors.action}</p>}
-        <div className={styles.actions}>
-          <button type="button" disabled={pending || saving > 0}
-            onClick={() => perform(onLogout, "Kunne ikke logge ud. Prøv igen.", () => navigate("/", { replace: true }))}>
-            <ProfileIcon type="logout" />Log af
-          </button>
-          <button type="button" className={styles.deleteAccount} disabled={pending || saving > 0} aria-haspopup="dialog"
-            onClick={() => dialog.current.showModal()}><ProfileIcon type="trash" />Slet konto</button>
-        </div>
-      </section>
+        <section className={styles.account} aria-label="Kontooplysninger">
+          <div className={styles.divider} aria-hidden="true"><span /></div>
+          <dl className={styles.details}>
+            <div><dt><Icon name="mail" />Mail</dt><dd>{user.email}</dd></div>
+            <div><dt><Icon name="calendar" />Medlem siden</dt><dd>{memberDate.format(new Date(user.createdAt))}</dd></div>
+          </dl>
+          {errors.action && <p role="alert" className={screen.error}>{errors.action}</p>}
+          <div className={styles.actions}>
+            <Button icon="logout" variant="secondary" className={styles.logout} disabled={pending || saving > 0}
+              onClick={() => perform(onLogout, "Kunne ikke logge ud. Prøv igen.", () => navigate("/", { replace: true }))}>Log af</Button>
+            <Button icon="delete" variant="answer" className={styles.deleteAccount} disabled={pending || saving > 0} aria-haspopup="dialog"
+              onClick={() => dialog.current.showModal()}>Slet konto</Button>
+          </div>
+        </section>
+      </div>
 
-      <Link className={`button ${styles.homeLink}`} to="/">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12 2 1 11h3v11h6v-7h4v7h6V11h3z" />
-        </svg>
-        Tilbage
-      </Link>
-
-      <dialog ref={dialog} className={dialogStyles.dialog}
+      <dialog ref={dialog} className={`${dialogStyles.dialog} ${theme.dialog} ${styles.confirmation}`}
         aria-labelledby="delete-title" aria-describedby="delete-description">
         <h2 id="delete-title">Slet din konto?</h2>
         <p id="delete-description">Din konto slettes permanent, og du bliver logget ud på alle enheder.</p>
         <div className={dialogStyles.actions}>
-          <button type="button" className={screen.secondary} onClick={() => dialog.current.close()}>Annuller</button>
-          <button type="button" onClick={deleteAccount}>Slet konto permanent</button>
+          <Button variant="secondary" onClick={() => dialog.current.close()}>Annuller</Button>
+          <Button variant="answer" className={styles.deleteAccount} onClick={deleteAccount}>Slet konto permanent</Button>
         </div>
       </dialog>
     </main>

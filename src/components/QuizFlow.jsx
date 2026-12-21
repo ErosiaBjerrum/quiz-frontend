@@ -9,13 +9,13 @@ import LobbyScreen from "./LobbyScreen";
 import QuizInterrupted from "./QuizInterrupted";
 import { isId, isRound } from "./questionData";
 import { isFeedback, postQuiz } from "./quizData";
-import { accountAlreadyInRoomError, multiplayerNameError } from "./quizSettings";
+import { accountAlreadyInRoomError } from "./quizSettings";
 import useWakeLock from "./useWakeLock";
 import { loadQuizRoom, saveQuizRoom, clearQuizRoom } from "./quizRoomStorage";
 
 const setupErrors = {
   NOT_ENOUGH_QUESTIONS: "Der er ikke nok spørgsmål til dine valg. Prøv færre spørgsmål eller et bredere filter.",
-  INVALID_PLAYER_NAME: multiplayerNameError,
+  INVALID_PLAYER_NAME: "Spillernavnet er ugyldigt.",
   ROOM_NOT_FOUND: "Rumkoden blev ikke fundet. Tjek koden, og prøv igen.",
   ROOM_ALREADY_STARTED: "Quizzen er allerede startet.",
   PLAYER_NAME_TAKEN: "Spillernavnet er allerede i brug i rummet.",

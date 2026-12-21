@@ -3,26 +3,32 @@
   inset: 0;
   z-index: 1;
   display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: radial-gradient(ellipse at center, var(--ink), #080b19 72%);
-  color: var(--surface);
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  overflow-y: auto;
+  background: var(--quiz-background);
+  color: var(--color-text);
   font-size: clamp(8rem, 42vmin, 25rem);
-  font-weight: 750;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
-.countdown > span {
+.countdownNumber {
+  display: grid;
+  place-items: center;
+  min-height: min(46vmin, 100%);
+}
+.countdownNumber > span {
   animation: shrink-countdown 1s linear both;
+  text-shadow: 3px 4px var(--color-primary-light);
 }
 
 .connectionNotice {
-  position: absolute;
-  bottom: 1.5rem;
-  width: min(92%, 32rem);
+  width: min(92%, var(--flow-width));
   line-height: 1.15;
+  margin-bottom: 1.5rem;
 }
+.connectionNotice:empty { display: none; }
 
 @keyframes shrink-countdown {
   from { transform: scale(1.7); }
@@ -30,7 +36,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .countdown > span {
-    animation: none;
-  }
+  .countdownNumber > span { animation: none; }
 }

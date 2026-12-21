@@ -9,12 +9,21 @@ import UserChoicePage from "./pages/UserChoicePage";
 import AdminPage from "./admin/AdminPage";
 import screen from "./components/Screen.module.css";
 import { loadQuizRoom } from "./components/quizRoomStorage";
+import { theme } from "./theme";
+import Button from "./components/Button";
+
+export function ApplicationScreen() {
+  const { pathname } = useLocation();
+  const quiz = /^\/(opret|deltag)(\/|$)/.test(pathname);
+  return <div className={`screen-area${quiz ? ` quiz-flow ${theme.theme} ${theme.quizFlow}` : ""}`}><App /></div>;
+}
 
 function App() {
   const [session, setSession] = useState(undefined);
   const restoration = useRef(null);
   const restoring = session === undefined;
   const { pathname } = useLocation();
+  const quizRoute = /^\/(opret|deltag)(\/|$)/.test(pathname);
   const quizAction = /^\/(opret|deltag)\/spil\/?$/.exec(pathname)?.[1];
   const resumingQuiz = quizAction && loadQuizRoom(quizAction);
 
@@ -66,15 +75,18 @@ function App() {
   }
 
   if (restoring && !resumingQuiz) return <p role="status">Indlæser BornQuiz …</p>;
-  if (session === "error" && !resumingQuiz) return (
-    <main>
-      <p className={screen.error} role="alert">Dit login kunne ikke gendannes lige nu.</p>
-      <button onClick={() => {
-        restoration.current = null;
-        setSession(undefined);
-      }}>Prøv igen</button>
-    </main>
-  );
+  if (session === "error" && !resumingQuiz) {
+    function retry() {
+      restoration.current = null;
+      setSession(undefined);
+    }
+    return (
+      <main className={quizRoute ? `${theme.surface} ${theme.panel}` : undefined}>
+        <p className={screen.error} role="alert">Dit login kunne ikke gendannes lige nu.</p>
+        {quizRoute ? <Button onClick={retry}>Prøv igen</Button> : <button onClick={retry}>Prøv igen</button>}
+      </main>
+    );
+  }
   return <AppRoutes session={session} onLogin={setSession} renewSession={renewSession}
     onLogout={logout} onChangeProfile={changeProfile} />;
 }

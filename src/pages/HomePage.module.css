@@ -46,11 +46,30 @@
   min-width: 0;
 }
 
-.profile span {
+.profile > span:last-child {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.profile .avatarFrame {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.3em;
+  height: 2.3em;
+  transition: filter var(--button-transition);
+  --surface-fill: var(--color-gold);
+  --surface-edge: .09em;
+  --surface-depth: 0px;
+  --surface-shadow: none;
+  --surface-corner: polygon(
+    0 22%, 4% 22%, 4% 12%, 10% 12%, 10% 6%, 18% 6%, 18% 0,
+    82% 0, 82% 6%, 90% 6%, 90% 12%, 96% 12%, 96% 22%, 100% 22%,
+    100% 78%, 96% 78%, 96% 88%, 90% 88%, 90% 94%, 82% 94%, 82% 100%,
+    18% 100%, 18% 94%, 10% 94%, 10% 88%, 4% 88%, 4% 78%, 0 78%
+  );
 }
 
 .profile .avatar {
@@ -63,11 +82,14 @@
 
 .admin {
   flex: none;
+  min-width: var(--touch-size);
+  justify-content: center;
 }
 
 .admin img {
-  width: 1.3em;
-  height: 1.3em;
+  width: 1.95em;
+  height: 1.95em;
+  transition: filter var(--button-transition);
 }
 
 .accountBar a:focus-visible {
@@ -78,11 +100,19 @@
 
 @media (hover: hover) {
   .accountBar a:hover { text-decoration: underline; }
+  .profile:hover .avatarFrame,
+  .admin:hover img {
+    filter: brightness(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile .avatarFrame, .admin img { transition: none; }
 }
 
 .title {
   position: absolute;
-  top: 14%;
+  top: calc(14% + 5dvh);
   left: 50%;
   width: min(91%, 46cqh);
   transform: translateX(-50%);
@@ -96,20 +126,23 @@
 
 .actions {
   position: absolute;
-  bottom: max(11%, env(safe-area-inset-bottom));
+  top: max(62%, calc(48% + 27cqw));
   left: 50%;
   display: grid;
-  grid-template-rows: repeat(2, 1fr);
-  gap: 10%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5%;
   width: min(89%, 46cqh);
-  height: min(25%, 52cqw);
   transform: translateX(-50%);
   font-size: var(--home-action-font-size);
   line-height: 1;
 }
 
+.actions > :first-child {
+  --hero-icon-width: 39.1%;
+}
+
 .actions > :last-child {
-  --hero-icon-width: 23%;
+  --hero-icon-width: 38%;
 }
 
 .notices {
@@ -129,17 +162,15 @@
 
 @media (min-aspect-ratio: 1/1) {
   .title {
-    top: 11%;
+    top: calc(11% + 5dvh);
     width: min(55%, 74cqh);
   }
 
-  .actions { bottom: max(9%, 60px); height: 22%; width: 44cqh; }
+  .actions { top: 75%; width: 44cqh; }
 }
 
 @media (max-height: 650px) {
   .actions {
-    bottom: 9%;
-    height: 22%;
     width: min(84%, 43cqh);
   }
 }

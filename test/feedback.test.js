@@ -440,7 +440,8 @@ test("the speed presentation shows the category and begins revealing difficulty 
   assert.match(category, /<p class="[^"]*questionCategory[^"]*"><img[^>]*src="[^"]+"[^>]*alt=""[^>]*\/><span>Natur<\/span><\/p>/);
   assert.doesNotMatch(category.match(categoryMarkup)[0], /textReveal|presentationHidden|aria-hidden="true"/);
   assert.doesNotMatch(category, /class="[^"]*difficulty[^"]*presentationHidden/);
-  assert.match(category, /<span class="[^"]*textReveal[^"]*" style="--reveal-end:0%;--reveal-width:[\d.]+%">Middel<\/span>/);
+  const initialDifficultyReveal = category.match(/<span class="[^"]*textReveal[^"]*" style="--reveal-end:([\d.]+)%;--reveal-width:[\d.]+%">Middel<\/span>/);
+  assert.ok(Number(initialDifficultyReveal?.[1]) > 0);
   assert.match(category, /<h2><span class="[^"]*presentationHidden[^"]*" aria-hidden="true">Hovedstaden i Italien/);
   assert.match(category, /class="[^"]*answers[^"]*presentationHidden/);
   assert.doesNotMatch(category, /role="timer"/);
@@ -448,7 +449,7 @@ test("the speed presentation shows the category and begins revealing difficulty 
 
   now = 300;
   assert.equal(render().match(categoryMarkup)[0], category.match(categoryMarkup)[0]);
-  assert.match(render(), /<span class="[^"]*textReveal[^"]*" style="--reveal-end:[\d.]+%;--reveal-width:[\d.]+%">Middel<\/span>/);
+  assert.ok(Number(render().match(/--reveal-end:([\d.]+)%/)?.[1]) > Number(initialDifficultyReveal[1]));
   now = 900;
   assert.match(render(), /<span>Middel<\/span>/);
   assert.match(render(), /<h2><span class="[^"]*presentationHidden[^" ]*" aria-hidden="true">Hovedstaden i Italien/);

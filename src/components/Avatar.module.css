@@ -252,6 +252,9 @@ dialog.dialog[open] {
   color: var(--color-text);
   font-size: 1.35rem;
 }
+.themedPicker .avatarField:has(> .image) > .editIcon {
+  background: var(--avatar-edit-background, var(--color-name-surface));
+}
 .joinNameField .nameRow {
   align-items: center;
   gap: clamp(12px, 4vw, 28px);

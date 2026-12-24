@@ -5,7 +5,10 @@
   padding: clamp(4px, 2svh, 24px) 0 12px;
 }
 :global(.screen-area) > .intermediate { padding-top: 0; }
-:global(.screen-area) > .final { padding-top: calc(clamp(4px, 2svh, 24px) + 10svh); }
+:global(.screen-area) > .final {
+  container-type: inline-size;
+  padding-top: calc(clamp(4px, 2svh, 24px) + 10svh);
+}
 
 .heading {
   display: grid;
@@ -25,7 +28,7 @@
 
 .standings {
   display: grid;
-  gap: calc(var(--flow-gap) * .8);
+  gap: calc(var(--flow-gap) * .6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -35,7 +38,7 @@
 .standings > li {
   --surface-fill: var(--color-card);
   --surface-light: var(--color-card-light);
-  --surface-shade: var(--color-card-shade);
+  --surface-shade: transparent;
   --surface-rim: var(--color-standings-rim);
   --surface-depth: 0px;
   display: grid;
@@ -89,10 +92,10 @@
   gap: .4em;
   margin-top: .4em;
   color: var(--color-standings-replay);
-  font-size: calc(var(--flow-font-size) * 2.07);
+  font-size: min(calc(var(--flow-font-size) * 2.07), 6.5cqw);
 }
 .replayHint > img {
-  font-size: calc(var(--flow-font-size) * 1.5);
+  font-size: min(calc(var(--flow-font-size) * 1.5), 8cqw);
 }
 .leaderboard > button:not([aria-haspopup]), .replayChoices > button { font-size: var(--flow-action-font-size); }
 .final > button:not([aria-haspopup]), .final .replayChoices > button { font-size: calc(var(--flow-action-font-size) * 1.5); }

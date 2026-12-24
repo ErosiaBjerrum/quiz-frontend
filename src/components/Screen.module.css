@@ -163,8 +163,8 @@
 }
 .lobbySummary {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: 90%;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  width: 100%;
   gap: calc(var(--flow-card-gap) * .9);
   color: var(--color-text);
 }
@@ -172,9 +172,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: .4em;
+  gap: .25em;
   min-width: 0;
-  padding: .59em .35em;
+  padding: .59em .22em;
   border: 2px solid var(--color-frame);
   clip-path: var(--name-corner);
   background: var(--color-name-surface);
@@ -214,13 +214,13 @@
   --surface-shade: var(--color-answer-shade);
   display: flex;
   min-width: 0;
-  min-height: max(calc(var(--flow-control-height) * 1.872), 3.384em);
+  min-height: max(calc(var(--flow-control-height) * 1.4976), 2.7072em);
   font-size: 1.3em;
   align-items: center;
   justify-content: flex-start;
   text-align: left;
   gap: .25em;
-  padding: .45em .5em;
+  padding: .11em .5em;
   line-height: 1.05;
   overflow-wrap: anywhere;
   animation: playerArrival 240ms ease-out both;
@@ -258,8 +258,8 @@
   :global(.screen-area) > .lobby { --screen-gap: 14px; }
   .lobbyRoom { --flow-card-gap: 10px; padding: 18px; }
   .players > li {
-    min-height: max(calc(var(--flow-control-height) * 1.872), 3.012em);
-    padding-block: .32em;
+    min-height: max(calc(var(--flow-control-height) * 1.4976), 2.4096em);
+    padding-block: .02em;
   }
 }
 @media (prefers-reduced-motion: reduce) {

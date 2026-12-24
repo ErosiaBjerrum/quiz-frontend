@@ -70,7 +70,10 @@
 .modeCard img { width: var(--mode-icon-size); height: auto; aspect-ratio: 1; }
 .multiplayerMode img { width: calc(var(--mode-icon-size) * 1.2); }
 
-.guestName { gap: .45em; }
+.guestName {
+  --avatar-edit-background: transparent;
+  gap: .45em;
+}
 
 .options, .selectionGroup {
   min-width: 0;

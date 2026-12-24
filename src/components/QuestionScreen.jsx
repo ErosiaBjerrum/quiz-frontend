@@ -10,14 +10,15 @@ import { difficulties } from "./quizSettings";
 import { deadlinePassedMessage } from "./quizData";
 import { API_URL } from "../backendConfig";
 
-function RevealedText({ text, elapsed, characterMillis = 1 }) {
+function RevealedText({ text, elapsed, characterMillis = 1, visibleFromStart = false }) {
   const length = Array.from(text).length;
   const duration = length * characterMillis;
   if (elapsed >= duration) return text;
   if (elapsed < 0) return <span className={styles.presentationHidden} aria-hidden="true">{text}</span>;
 
   const fadeWidth = Math.min(100, 500 / length);
-  const revealEnd = elapsed / duration * (100 + fadeWidth);
+  const initialReveal = visibleFromStart ? 100 / length + fadeWidth / 2 : 0;
+  const revealEnd = initialReveal + elapsed / duration * (100 + fadeWidth - initialReveal);
   return (
     <span className={theme.textReveal}
       style={{ "--reveal-end": `${revealEnd}%`, "--reveal-width": `${fadeWidth}%` }}>
@@ -31,8 +32,6 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
   const [now, setNow] = useState(() => performance.now());
   const presenting = Boolean(presentation && !feedback && now < timing.startTime);
   const elapsed = presenting ? now - (timing.startTime - presentation.duration) : Infinity;
-  const difficultyElapsed = Math.max(0, elapsed) - (presentation?.difficultyOffset ?? 0);
-  const difficultyVisible = difficultyElapsed >= 0;
   const questionVisible = elapsed >= (presentation?.questionOffset ?? 0);
   const { current } = progress;
 
@@ -86,11 +85,11 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
           )}
           <div className={styles.questionMeta}>
             {difficultyIndex >= 0 && (
-              <p className={`${styles.difficulty} ${difficultyVisible ? "" : styles.presentationHidden}`}>
+              <p className={styles.difficulty}>
                 <span className={styles.questionDetail}>
                   <DifficultyIndicator level={difficultyIndex + 1} />
                   <span><RevealedText text={presentation?.difficultyLabel ?? difficulties[difficultyIndex].label}
-                    elapsed={difficultyElapsed} characterMillis={presentation?.metadataCharacterMillis} /></span>
+                    elapsed={Math.max(0, elapsed)} characterMillis={presentation?.metadataCharacterMillis} visibleFromStart /></span>
                 </span>
                 {!timing && (
                   <span className={`${styles.questionDetail} ${styles.questionPoints}`}>

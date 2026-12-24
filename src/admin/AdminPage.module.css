@@ -1,37 +1,13 @@
 
-.admin {
-  --screen-width: 90rem;
-  --screen-panel-padding: clamp(1rem, 3vw, 2rem);
-  align-self: start;
-}
-
-:global(html):has(.admin) {
-  height: auto;
-  overflow: visible;
-}
-
-:global(body):has(.admin) {
-  height: auto;
-  min-height: 100vh;
-  overflow: visible;
-  scrollbar-gutter: auto;
-  scrollbar-color: auto;
-}
-
-@media (min-width: 48rem) {
-  :global(.screen-area) > .admin {
-    border: 1px solid #fff;
-    border-radius: var(--panel-radius);
-    background: var(--surface);
-    box-shadow: var(--panel-shadow);
-  }
-}
-
 .admin :is(h1, h2) { text-align: left; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; }
 .bar label, .fields label { display: grid; gap: .25rem; }
 .admin button { min-height: 2.25rem; padding: .35rem .7rem; border-radius: .55rem; box-shadow: none; }
 .admin button[aria-pressed="false"] { background: var(--tint); color: var(--ink); }
+.deactivateButton { --button-fill: var(--admin-deactivate-fill, #a52e32); --button-border: var(--admin-deactivate-border, #8a2227); --button-text: var(--admin-deactivate-text, #fff); }
+.activateButton { --button-fill: var(--admin-activate-fill, #197044); --button-border: var(--admin-activate-border, #135c37); --button-text: var(--admin-activate-text, #fff); }
+.cancelButton { --button-fill: var(--tint); --button-border: var(--border); --button-text: var(--ink); }
+.admin .confirmation h2 { text-align: center; }
 .admin :is(input, select, textarea) {
   min-height: 2.25rem;
   max-width: 100%;
@@ -40,7 +16,7 @@
   border-radius: .45rem;
   font: inherit;
   color: var(--ink);
-  background: #fffdf9;
+  background: var(--global-input-surface, #fffdf9);
 }
 
 .admin input[type="checkbox"] { width: 1rem; min-height: 1rem; }
@@ -68,9 +44,15 @@
   background: var(--surface);
 }
 .admin .drop[data-dragging="true"], .admin .drop:focus-within { border-color: var(--accent); background: var(--tint); }
-.difficulty { display: inline-flex; gap: .25rem; align-items: center; white-space: nowrap; }
+.selectAll { width: 8.5em; }
+.difficulty { display: flex; gap: .25rem; align-items: center; white-space: nowrap; }
+.difficulty > span { margin-right: auto; }
 .difficulty button { padding: .25rem .4rem; min-height: 1.8rem; }
-.table .bar { gap: .35rem; }
+.table .bar { flex-wrap: nowrap; gap: .35rem; }
+
+@media (min-width: 48.01rem) and (max-width: 85rem) {
+  .table :is(th, td) { padding-inline: .3rem; }
+}
 
 @media (max-width: 35rem) {
   .fields { grid-template-columns: minmax(0, 1fr); }

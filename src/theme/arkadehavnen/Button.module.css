@@ -16,22 +16,36 @@
   touch-action: manipulation;
 }
 
-.primary {
-  --surface-fill: var(--color-primary);
+.primary, .forward {
+  --surface-fill: var(--color-primary-surface);
   --surface-light: var(--color-primary-light);
   --surface-shade: var(--color-primary-shade);
+  --surface-rim: var(--color-primary-rim);
+  color: var(--color-primary-ink);
 }
 
-.secondary {
-  --surface-fill: var(--color-secondary);
+.secondary, :global(:root[data-theme="nattehavnen"]) .forward {
+  --surface-fill: var(--color-secondary-surface);
   --surface-light: var(--color-secondary-light);
   --surface-shade: var(--color-secondary-shade);
-  --surface-depth: 3px;
+  --surface-rim: var(--color-secondary-rim);
+  color: var(--color-secondary-ink);
+}
+.secondary { --surface-depth: 3px; }
+
+.join {
+  --surface-fill: var(--color-join-action);
+  --surface-light: var(--color-join-action-light);
+  --surface-shade: color-mix(in srgb, var(--color-join-action) 65%, var(--color-edge));
+  --surface-rim: color-mix(in srgb, var(--color-join-action) 40%, var(--color-edge));
+  --surface-edge: 0px;
+  --surface-depth: 7px;
+  color: var(--color-join-action-ink);
 }
 
 .answer {
   --surface-fill: var(--color-answer);
-  --surface-light: var(--color-card-light);
+  --surface-light: var(--color-answer-light, var(--color-card-light));
   --surface-shade: var(--color-answer-shade);
 }
 
@@ -39,18 +53,21 @@
   --surface-fill: var(--color-selected);
   --surface-light: var(--color-selected-light);
   --surface-shade: var(--color-selected-shade);
+  --surface-rim: var(--color-selected-rim);
 }
 
 .correct {
   --surface-fill: var(--color-correct);
   --surface-light: var(--color-correct-light);
   --surface-shade: var(--color-correct-shade);
+  --surface-rim: var(--color-correct-rim);
 }
 
 .incorrect {
   --surface-fill: var(--color-incorrect);
   --surface-light: var(--color-incorrect-light);
   --surface-shade: var(--color-incorrect-shade);
+  --surface-rim: var(--color-incorrect-rim);
 }
 
 .content {
@@ -83,13 +100,14 @@
   position: absolute;
   inset: 0;
   clip-path: var(--hero-corner);
-  background: var(--color-text);
+  background: var(--surface-rim);
 }
 
 .hero::before {
   content: "";
   inset-block-start: var(--hero-depth);
   z-index: -1;
+  background: var(--color-edge);
 }
 
 .hero .content {
@@ -167,6 +185,32 @@
   opacity: var(--disabled-opacity);
   filter: var(--disabled-filter);
   color: var(--color-text);
+}
+
+.join:disabled {
+  color: var(--color-join-action-ink);
+  filter: saturate(.62);
+  opacity: .73;
+}
+
+:global(:root[data-theme="nattehavnen"]) .button:disabled:not(.answer, .join),
+:global(:root[data-theme="nattehavnen"]) .answer:disabled:not(.selected, .correct, .incorrect) {
+  --surface-fill: var(--color-disabled);
+  --surface-rim: var(--color-disabled-rim);
+  --surface-light: var(--color-answer-light);
+  --surface-shade: var(--color-card-shade);
+  color: var(--color-muted);
+}
+
+:global(:root[data-theme="nattehavnen"]) .answer:is(.correct, .incorrect) {
+  color: var(--color-feedback-ink);
+}
+
+@media (hover: hover) {
+  :global(:root[data-theme="nattehavnen"]) .answer:not(:disabled):hover {
+    --surface-rim: var(--color-secondary-ink);
+    --surface-fill: var(--color-secondary);
+  }
 }
 
 .answer:disabled {

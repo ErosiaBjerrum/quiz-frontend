@@ -1,4 +1,9 @@
+:global(.screen-area):has(> .result) {
+  grid-template-rows: minmax(0, 3fr) auto minmax(0, 7fr);
+}
+
 :global(.screen-area) > .result {
+  grid-row: 2;
   width: var(--flow-width);
   align-self: center;
   justify-items: center;

@@ -1,13 +1,26 @@
 <!doctype html>
-<html lang="da">
+<html lang="da" data-theme="arkadehavnen">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/src/assets/icons/arcade/question.svg" />
+    <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/app-icon-180.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/app-icon-180.png" />
     <link rel="license" href="/src/assets/fonts/OFL.txt" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#b68afa" />
+    <script>
+      try {
+        if (localStorage.getItem("bornquiz-theme") === "nattehavnen" && !/^\/administration(?:\/|$)/i.test(location.pathname)) {
+          document.documentElement.dataset.theme = "nattehavnen";
+          document.querySelector('meta[name="theme-color"]').content = "#070d28";
+        }
+      } catch { /* Arkadehavnen is the default when storage is unavailable. */ }
+    </script>
+    <style>html[data-theme="nattehavnen"] { background-color: #070d28; color-scheme: dark; }</style>
+    <meta name="application-name" content="BornQuiz" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="BornQuiz" />
     <title>BornQuiz</title>

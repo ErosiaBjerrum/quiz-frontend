@@ -31,7 +31,7 @@
 }
 
 .dialog::backdrop {
-  background: #18223880;
+  background: var(--global-dialog-backdrop, #18223880);
 }
 
 .dialog h2 {

@@ -7,6 +7,7 @@ import HomePage from "./pages/HomePage";
 import ProfilePage from "./pages/ProfilePage";
 import UserChoicePage from "./pages/UserChoicePage";
 import AdminPage from "./admin/AdminPage";
+import { AdminOverview, AdminCreateQuestion, AdminQuestionBank, AdminQuestionImport, AdminCategories } from "./admin/AdminSections";
 import screen from "./components/Screen.module.css";
 import { loadQuizRoom } from "./components/quizRoomStorage";
 import { theme } from "./theme";
@@ -99,7 +100,13 @@ export function AppRoutes({ session, onLogin, renewSession, onLogout, onChangePr
       <Route path="/" element={<HomePage user={user} />} />
       <Route path="/administration" element={user?.role === "ADMIN"
         ? <AdminPage session={session} renewSession={renewSession} />
-        : <Navigate to="/" replace />} />
+        : <Navigate to="/" replace />}>
+        <Route index element={<AdminCreateQuestion />} />
+        <Route path="overblik" element={<AdminOverview />} />
+        <Route path="spoergsmaalsbank" element={<AdminQuestionBank />} />
+        <Route path="import" element={<AdminQuestionImport />} />
+        <Route path="kategorier" element={<AdminCategories />} />
+      </Route>
       <Route path="/min-profil" element={user
         ? <ProfilePage user={user} onChangeProfile={onChangeProfile} onLogout={onLogout} />
         : <Navigate to="/" replace state={session?.accountDeleted ? { accountDeleted: true } : null} />} />

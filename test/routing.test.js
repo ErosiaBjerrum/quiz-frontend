@@ -5,6 +5,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { createServer } from "vite";
 import { rewriteLegacyHashRoute } from "../src/legacyHashRoute.js";
+import { questionPayload } from "../src/admin/questionDraft.js";
+import { categoryLink, goalState, recentLink } from "../src/admin/overview/overviewData.js";
 
 const vite = await createServer({
   appType: "custom",
@@ -15,11 +17,16 @@ after(() => vite.close());
 
 const { default: App, AppRoutes, ApplicationScreen } = await vite.ssrLoadModule("/src/App.jsx");
 const { default: QuizConfiguration, Options } = await vite.ssrLoadModule("/src/components/QuizConfiguration.jsx");
-const { getCategoryIcon } = await vite.ssrLoadModule("/src/components/categoryIcons.js");
+const { builtInCategoryIcons, getCategoryIcon } = await vite.ssrLoadModule("/src/components/categoryIcons.js");
+const { API_URL } = await vite.ssrLoadModule("/src/backendConfig.js");
 const { difficulties, scoringModes } = await vite.ssrLoadModule("/src/components/quizSettings.js");
 const { default: JoinScreen } = await vite.ssrLoadModule("/src/components/JoinScreen.jsx");
 const { default: Button } = await vite.ssrLoadModule("/src/components/Button.jsx");
+const { default: QuestionBank } = await vite.ssrLoadModule("/src/admin/QuestionBank.jsx");
+const { default: QuestionBankTable, QuestionBankPagination } = await vite.ssrLoadModule("/src/admin/QuestionBankTable.jsx");
+const { default: QuestionTable, QuestionEditor } = await vite.ssrLoadModule("/src/admin/QuestionTable.jsx");
 const { themeAssets } = await vite.ssrLoadModule("/src/theme/index.js");
+const { ThemeContext } = await vite.ssrLoadModule("/src/theme/ThemeContext.js");
 
 function renderRoute(path, session) {
   return renderToStaticMarkup(
@@ -38,11 +45,160 @@ test("the quiz theme is scoped to the create and join routes", () => {
     const page = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(ApplicationScreen)));
     assert.match(page, /class="screen-area quiz-flow [^"]+"/);
   }
-  for (const path of ["/", "/min-profil", "/administration"]) {
+  for (const path of ["/", "/min-profil", "/administration", "/administration/spoergsmaalsbank"]) {
     const page = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(ApplicationScreen)));
     assert.match(page, /class="screen-area"/);
     assert.doesNotMatch(page, /quiz-flow/);
   }
+});
+
+test("the question bank offers bulk status actions and cannot update an empty selection", () => {
+  const bank = renderToStaticMarkup(createElement(QuestionBank, { categories: [], request() {} }));
+  const buttons = [...bank.matchAll(/<button\b[^>]*>[\s\S]*?<\/button>/g)].map(match => match[0]);
+  for (const action of ["Aktivér", "Deaktivér", "Vælg alle 0 søgeresultater"]) {
+    const button = buttons.find(value => value.endsWith(`${action}</button>`));
+    assert.ok(button, action);
+    assert.match(button, /^<button[^>]*disabled=""/);
+  }
+  assert.match(bank, /<input[^>]*aria-label="Vælg alle på denne side"[^>]*disabled=""/);
+  assert.match(bank, /0 valgt/);
+  assert.match(bank, /<p role="status"><\/p>/);
+  assert.match(bank, /<button[^>]*aria-pressed="true"[^>]*>Alle<\/button>/);
+  assert.match(bank, /<dialog[^>]*aria-labelledby="[^"]+"[^>]*aria-describedby="[^"]+"/);
+  assert.doesNotMatch(bank, /<dialog[^>]*\bopen(?:=|\s|>)/);
+  assert.match(bank, />Annullér<\/button><button[^>]*>Bekræft<\/button>/);
+});
+
+test("the question bank presents labelled filters with the existing search options", () => {
+  const bank = renderToStaticMarkup(createElement(QuestionBank, {
+    categories: [{ id: 1, name: "Historie" }], request() {},
+  }));
+  assert.match(bank, /role="group" aria-label="Filtre"/);
+  assert.match(bank, /type="search" placeholder="Søg i spørgsmål"/);
+  for (const label of ["Kategori", "Sværhedsgrad", "Billede"]) {
+    assert.match(bank, new RegExp(`>${label}</span><svg[^>]*aria-hidden="true"`));
+  }
+  for (const option of ["Alle kategorier", "Historie", "Alle sværhedsgrader", "Alle billeder", "Med billede", "Uden billede"]) {
+    assert.ok(bank.includes(`>${option}</option>`));
+  }
+  assert.match(bank, /title="Skift til ældste først"[^>]*>[^<]*<svg[^>]*>[\s\S]*?<\/svg>Nyeste først<\/button>/);
+  assert.doesNotMatch(bank, /<option value="(?:newest|oldest)"/);
+  assert.match(bank, /<\/svg>Nulstil filtre<\/button>/);
+});
+
+test("the bank shows correct answers, difficulty controls and expandable read-only details", () => {
+  const rows = [
+    { questionId: 7, question: "Hvad er Danmarks hovedstad?", category: "Geografi", difficulty: "VERY_EASY", active: true,
+      correctAnswer: "København", incorrectAnswers: ["Oslo", "Stockholm", "Helsinki"], imagePath: "/questions/images/test-image" },
+    { questionId: 11, question: "Næste spørgsmål", category: "Historie", difficulty: "VERY_HARD", active: false,
+      correctAnswer: "Det rigtige svar", incorrectAnswers: ["Skjult forkert svar"] },
+  ];
+  const table = renderToStaticMarkup(createElement(QuestionBankTable, { rows, selectedRows: [rows[0]], editing: null,
+    expanded: 7, stepping: [], selectionDisabled: false, loading: false, onSelectAll() {}, onSelectRow() {} }));
+  assert.match(table, /aria-label="Vælg alle på denne side" aria-checked="mixed"/);
+  assert.match(table, /aria-expanded="true" aria-controls="question-details-7"/);
+  assert.match(table, /aria-expanded="false"/);
+  assert.match(table, /<tr id="question-details-7"><td colSpan="6"|<tr id="question-details-7"><td colspan="6"/);
+  for (const answer of ["København", "Oslo", "Stockholm", "Helsinki"]) assert.ok(table.includes(answer));
+  assert.doesNotMatch(table, /Skjult forkert svar|<form/);
+  assert.match(table, /src="[^"]*\/questions\/images\/test-image"[^>]*alt="Billede til spørgsmålet"/);
+  assert.match(table, /role="switch" aria-checked="true"[^>]*aria-label="Aktiv status for spørgsmål 7"/);
+  assert.match(table, /role="switch" aria-checked="false"/);
+  assert.doesNotMatch(table, /role="switch"[^>]*aria-haspopup/);
+  assert.match(table, /aria-label="Redigér spørgsmål 7" aria-expanded="false"/);
+  assert.ok(table.indexOf('aria-label="Hæv sværhedsgrad"') < table.indexOf('aria-label="Sænk sværhedsgrad"'));
+  assert.match(table, /aria-label="Sænk sværhedsgrad" disabled=""/);
+  assert.match(table, /aria-label="Hæv sværhedsgrad" disabled=""/);
+});
+
+test("the question bank pagination provides numbered navigation and the supported page sizes", () => {
+  const pagination = renderToStaticMarkup(createElement(QuestionBankPagination, {
+    page: 10, lastPage: 30, pageSize: "25", matches: 749, disabled: false, onPageChange() {}, onPageSizeChange() {},
+  }));
+  assert.match(pagination, /226–250 af 749 spørgsmål/);
+  for (const page of [1, 9, 10, 11, 30]) assert.ok(pagination.includes(`aria-label="Side ${page}"`));
+  assert.match(pagination, /aria-label="Side 10" aria-current="page"/);
+  for (const size of [25, 50, 100]) assert.ok(pagination.includes(`${size} pr. side`));
+});
+
+test("the question creation form requires one of five difficulty radio choices", () => {
+  const form = renderToStaticMarkup(createElement(QuestionEditor, { categories: [], create: true }));
+  const radios = (form.match(/<input[^>]*type="radio"[^>]*>/g) ?? []).filter(radio => radio.includes('name="difficulty"'));
+  assert.equal(radios.length, difficulties.length);
+  for (const [index, radio] of radios.entries()) {
+    assert.match(radio, /name="difficulty"/);
+    assert.match(radio, /required=""/);
+    assert.ok(radio.includes(`value="${difficulties[index].value}"`));
+    assert.doesNotMatch(radio, /checked=""/);
+  }
+});
+
+test("the creation form offers four editable answers and one correct-answer radio group", () => {
+  const form = renderToStaticMarkup(createElement(QuestionEditor, { categories: [], create: true }));
+  const answers = form.match(/<input[^>]*type="text"[^>]*aria-label="Svarmulighed \d"[^>]*>/g) ?? [];
+  const radios = (form.match(/<input[^>]*type="radio"[^>]*>/g) ?? []).filter(radio => radio.includes('name="correctAnswer"'));
+  assert.equal(answers.length, 4);
+  assert.equal(radios.length, 4);
+  assert.equal(radios.filter(radio => radio.includes('checked=""')).length, 1);
+  for (const [index, radio] of radios.entries()) {
+    assert.ok(radio.includes(`aria-label="Markér svar ${index + 1} som korrekt"`));
+    assert.match(radio, /required=""/);
+    assert.match(answers[index], /required=""/);
+    assert.ok(answers[index].includes(`placeholder="Skriv svar ${index + 1}"`));
+  }
+  assert.match(form, /Skriv svarene, og markér det korrekte med cirklen\./);
+  assert.match(form, /accept="image\/png,image\/jpeg"/);
+  assert.match(form, />Tilføj billede</);
+  assert.match(form, /<button[^>]*type="submit"[^>]*>.*?<\/svg>Gem spørgsmål<\/button>/);
+  assert.match(form, /<button[^>]*type="submit"[^>]*value="next"[^>]*>.*?<\/svg>Gem og opret næste<\/button>/);
+});
+
+test("the selected answer is converted to the existing API format without rearranging the editor's inputs", () => {
+  const answers = ["Isfugl", "Biæder", "Spætmejse", "Dompap"];
+  for (let correctIndex = 0; correctIndex < answers.length; correctIndex++) {
+    const draft = { categoryId: "5", difficulty: "MEDIUM", question: "Hvilken fugl ses på billedet?", answers, correctIndex, image: null };
+    assert.deepEqual(questionPayload(draft), {
+      categoryId: 5, difficulty: "MEDIUM", question: draft.question,
+      correctAnswer: answers[correctIndex], incorrectAnswers: answers.filter((_, index) => index !== correctIndex), image: null,
+    });
+    assert.deepEqual(draft.answers, ["Isfugl", "Biæder", "Spætmejse", "Dompap"]);
+  }
+  const imported = questionPayload({ categoryId: "", answers, correctIndex: 0 }, "Natur og dyr");
+  assert.deepEqual(imported, { category: "Natur og dyr", correctAnswer: "Isfugl", incorrectAnswers: answers.slice(1) });
+});
+
+test("a creation form with an image displays its preview and image controls, while existing editors retain their fields", () => {
+  const question = { categoryId: 5, category: "Natur og dyr", difficulty: "MEDIUM", question: "Hvilken fugl ses på billedet?",
+    correctAnswer: "Isfugl", incorrectAnswers: ["Biæder", "Spætmejse", "Dompap"], imagePath: "/questions/images/test-image" };
+  const props = { question, categories: [{ id: 5, name: "Natur og dyr" }] };
+  const form = renderToStaticMarkup(createElement(QuestionEditor, { ...props, create: true }));
+  assert.match(form, /src="[^"]*\/questions\/images\/test-image"[^>]*alt="Forhåndsvisning af spørgsmålsbillede"/);
+  assert.match(form, /<\/svg>Skift billede<\/button>/);
+  assert.match(form, /<\/svg>Fjern<\/button>/);
+  const selectedDifficulty = (form.match(/<input[^>]*type="radio"[^>]*>/g) ?? []).find(radio => radio.includes('name="difficulty"') && radio.includes('checked=""'));
+  assert.ok(selectedDifficulty?.includes('value="MEDIUM"'));
+  const editor = renderToStaticMarkup(createElement(QuestionEditor, { ...props, local: true }));
+  assert.match(editor, /<form[^>]*novalidate=""/i);
+  assert.match(editor, /Korrekt svar<input[^>]*value="Isfugl"/);
+  assert.match(editor, /Forkert svar 1<input[^>]*value="Biæder"/);
+  assert.match(editor, />Gør korrekt<\/button>/);
+  assert.match(editor, />Anvend rettelse<\/button>/);
+  assert.doesNotMatch(editor, /Gem og opret næste/);
+});
+
+test("the shared question table places accessible selection controls beside each ID", () => {
+  const rows = [{ questionId: 7, question: "Første spørgsmål" }, { questionId: 11, question: "Andet spørgsmål" }];
+  const table = renderToStaticMarkup(createElement(QuestionTable, {
+    rows,
+    selectionHeader: createElement("button", { type: "button" }, "Vælg alle"),
+    selection: row => createElement("input", { type: "checkbox", "aria-label": `Markér spørgsmål ${row.questionId}`, checked: row.questionId === 7, readOnly: true }),
+    difficulty: () => null,
+    actions: () => null,
+  }));
+  assert.match(table, /<th scope="col"><button type="button">Vælg alle<\/button><\/th><th[^>]*>Id<\/th>/);
+  assert.match(table, /aria-label="Markér spørgsmål 7"[^>]*checked=""[^>]*\/><\/td><td[^>]*>7<\/td>/);
+  assert.match(table, /aria-label="Markér spørgsmål 11"[^>]*\/><\/td><td[^>]*>11<\/td>/);
+  assert.doesNotMatch(table, /aria-label="Markér spørgsmål 11"[^>]*checked/);
 });
 
 test("legacy hash links replace the current history entry with the equivalent clean URL", () => {
@@ -99,6 +255,22 @@ test("the home page links to both quiz flows", () => {
   assert.match(page, /<picture><source media="\(min-aspect-ratio: 1\/1\)"[^>]*Arkadehavnen-desktop\.webp/);
   assert.match(page, /arkadehavnen-mobil\.webp/);
   assert.doesNotMatch(page, /aria-label="Konto"/);
+  assert.match(page, /aria-label="Skift til nat"[^>]*><img[^>]*havblik-dag\.svg/);
+});
+
+test("Nattehavnen uses its own responsive artwork and the night Havblik switch for guests and administrators", () => {
+  const night = (path, session) => renderToStaticMarkup(createElement(ThemeContext.Provider,
+    { value: { themeName: "nattehavnen", toggleTheme() {} } },
+    createElement(MemoryRouter, { initialEntries: [path] }, createElement(AppRoutes, { session }))));
+  const guest = night("/");
+  assert.match(guest, /<picture><source media="\(min-aspect-ratio: 1\/1\)"[^>]*Nattehavnen-4K\.webp/);
+  assert.match(guest, /nattehavnen-mobil\.webp/);
+  assert.match(guest, /aria-label="Skift til dag"[^>]*><img[^>]*havblik-nat\.svg/);
+  assert.doesNotMatch(guest, /Arkadehavnen-desktop\.webp|arkadehavnen-mobil\.webp/);
+  const session = { user: { displayName: "Administrator", role: "ADMIN", createdAt: "2026-01-01" } };
+  const admin = night("/", session);
+  assert.ok(admin.indexOf('aria-label="Skift til dag"') < admin.indexOf('aria-label="Administration"'));
+  assert.match(night("/min-profil", session), /nattehavnen-mobil\.webp/);
 });
 
 test("a disabled themed button cannot navigate or submit a form", () => {
@@ -176,6 +348,70 @@ test("administration is linked and rendered only for an administrator", () => {
   assert.match(administration, /Opret spørgsmål/);
   assert.match(administration, /Importér spørgsmål/);
   assert.match(administration, /Spørgsmålsbank/);
+});
+
+test("each administration route has the shared menu, its active link and the correct content", () => {
+  const admin = { user: { id: 2, displayName: "Anne Test", role: "ADMIN", avatarId: "avatar-12" }, token: "test" };
+  const regular = { user: { id: 1, displayName: "Spiller", role: "USER" }, token: "test" };
+  const pages = [
+    ["/administration/overblik", "Overblik", /Aktive spørgsmål/],
+    ["/administration", "Opret spørgsmål", /Gem og opret næste/],
+    ["/administration/spoergsmaalsbank", "Spørgsmålsbank", /Nulstil filtre/],
+    ["/administration/import", "Importér spørgsmål", /Træk og slip en JSON-fil/],
+    ["/administration/kategorier", "Kategorier", /Kategorinavn/],
+  ];
+  for (const [path, title, content] of pages) {
+    const page = renderRoute(path, admin);
+    assert.ok(page.includes(`<h1>${title}</h1>`));
+    assert.match(page, content);
+    const navigation = page.match(/<nav[^>]*aria-label="Administration"[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? "";
+    assert.deepEqual([...navigation.matchAll(/href="([^"]+)"/g)].map(match => match[1]), pages.map(([url]) => url));
+    const active = [...navigation.matchAll(/<a\b[^>]*aria-current="page"[^>]*>/g)];
+    assert.equal(active.length, 1);
+    assert.ok(active[0][0].includes(`href="${path}"`));
+    assert.match(page, /\/icons\/app-icon-192\.png/);
+    assert.match(page, /avatar-12\.webp/);
+    assert.match(page, /Anne Test/);
+    assert.match(page, /<span>Administrator<\/span>/);
+    assert.match(page, /<a\b[^>]*aria-label="Min profil, Anne Test"[^>]*href="\/min-profil"[^>]*>[\s\S]*?Anne Test[\s\S]*?Administrator[\s\S]*?<\/a>/);
+    assert.match(page, /href="\/"[^>]*>[\s\S]*?Til forsiden/);
+    assert.doesNotMatch(renderRoute(path, regular), /aria-label="Administration"/);
+    assert.doesNotMatch(renderRoute(path), /aria-label="Administration"/);
+  }
+  const withTrailingSlash = renderRoute("/administration/spoergsmaalsbank/", admin);
+  assert.match(withTrailingSlash, /<h1>Spørgsmålsbank<\/h1>/);
+  assert.match(withTrailingSlash, /<a\b[^>]*aria-current="page"[^>]*href="\/administration\/spoergsmaalsbank"/);
+});
+
+test("overview targets the active category and difficulty, and recent questions open with their stable ID", () => {
+  assert.equal(goalState(0, 10), "empty");
+  assert.equal(goalState(9, 10), "below");
+  assert.equal(goalState(10, 10), "met");
+  assert.equal(goalState(11, 10), "met");
+  assert.equal(categoryLink(7, "HARD"), "/administration/spoergsmaalsbank?categoryId=7&difficulty=HARD&active=true");
+  const recent = new URL(recentLink({ questionId: 12, categoryId: 7, question: "Hvad er Rønne?" }), "https://example.test");
+  assert.equal(recent.searchParams.get("questionId"), "12");
+  assert.equal(recent.searchParams.get("q"), "Hvad er Rønne?");
+  const admin = { user: { id: 2, displayName: "Administrator", role: "ADMIN" }, token: "test" };
+  const bank = renderRoute(categoryLink(7, "HARD"), admin);
+  assert.match(bank, /aria-pressed="true"[^>]*>Aktive<\/button>/);
+  assert.match(bank, /<option value="HARD" selected="">Svær<\/option>/);
+  const overview = renderRoute("/administration/overblik", admin);
+  assert.match(overview, /data-admin-page="overview"/);
+  assert.match(overview, /Indlæser overblik/);
+  assert.match(overview, /questions\.png/);
+});
+
+test("the JSON import displays a Danish file picker with the existing accepted file types", () => {
+  const admin = { user: { id: 2, displayName: "Administrator", role: "ADMIN" }, token: "test" };
+  const page = renderRoute("/administration/import", admin);
+  assert.match(page, /data-admin-page="question-import"/);
+  assert.match(page, />Vælg JSON-fil<\/span>/);
+  assert.match(page, /<input[^>]*aria-label="Vælg JSON-fil"[^>]*type="file"[^>]*accept="\.json,application\/json"/);
+  assert.match(page, /download="bornquiz-skabelon\.json"/);
+  assert.match(page, /Hent JSON-skabelon/);
+  assert.doesNotMatch(page, /aria-label="Forhåndsvisning"|Importér \d+ spørgsmål|Kontrollér igen/);
+  assert.doesNotMatch(renderRoute("/administration", admin), /Hent JSON-skabelon/);
 });
 
 test("the home page acknowledges a deleted account", () => {
@@ -278,14 +514,37 @@ test("category icons match the supplied names and unknown names use the default 
   }
 });
 
-test("the join route still requests a room code", () => {
+test("the category icon library retains built-in icons after renaming and serves uploaded icons", () => {
+  assert.equal(builtInCategoryIcons.length, 16);
+  assert.equal(new Set(builtInCategoryIcons.map(icon => icon.iconKey)).size, 16);
+  for (const { name, iconKey } of builtInCategoryIcons) {
+    assert.equal(getCategoryIcon("Omdøbt kategori", iconKey), getCategoryIcon(name));
+  }
+  assert.equal(getCategoryIcon("Natur", "default"), getCategoryIcon("Ukendt"));
+  assert.equal(getCategoryIcon("Natur", "../test.png"), getCategoryIcon("Natur"));
+
+  const uploaded = "0788574a-bc20-4dd1-9c2a-6370dbdf7849";
+  const iconUrl = `${API_URL}/categories/icons/${uploaded}`;
+  assert.equal(getCategoryIcon("Geografi", uploaded), iconUrl);
+  const markup = renderToStaticMarkup(createElement(Options, {
+    name: "category", label: "Kategorier", multiple: true, selected: [],
+    options: [{ value: 1, label: "Geografi", category: "Geografi", categoryIconKey: uploaded }],
+  }));
+  assert.ok(markup.includes(`src="${iconUrl}"`));
+});
+
+test("the guest join route requests four digits in one room code input", () => {
   const join = renderRoute("/deltag/spil");
-  assert.match(join, /Rumkode/);
-  assert.match(join, /Deltag i multiplayer/);
+  assert.match(join, /<label for="room-code">Rumkode<\/label>/);
+  assert.match(join, /<input id="room-code" type="text" inputMode="numeric" pattern="\[0-9\]\{4\}" required/i);
+  assert.equal((join.match(/data-current=/g) ?? []).length, 4);
+  assert.equal((join.match(/id="room-code"/g) ?? []).length, 1);
+  assert.match(join, /<button[^>]*type="submit" disabled[^>]*>.*?>Deltag<\/span><\/span><\/button>/);
   assert.match(join, /<input[^>]*id="username"[^>]*maxLength="15"/i);
   assert.match(join, />0\/15<\/span>/);
   assert.doesNotMatch(join, /Spillernavnet skal være mellem/);
   assertBackLink(join, "/deltag");
+  assert.match(join, /<a[^>]*href="\/deltag"[^>]*>.*?<span[^>]*>Tilbage<\/span><\/span><\/a>/);
   assert.doesNotMatch(join, /Antal spørgsmål/);
 });
 
@@ -297,6 +556,14 @@ test("registered players can configure a quiz without a profile menu or logout a
   );
   assert.match(page, /<a[^>]*href="\/"[^>]*>.*?<span[^>]*>Tilbage<\/span><\/span><\/a>/);
   assert.doesNotMatch(page, /<details|Quizbruger|Log af|Logget på som|Dit spillernavn|id="username"|Test JWT/);
+});
+
+test("the guest join screen puts the name label beside the avatar and above the input", () => {
+  const page = renderToStaticMarkup(
+    createElement(MemoryRouter, null, createElement(JoinScreen)),
+  );
+  assert.match(page, /<h2>Deltag i quiz<\/h2>/);
+  assert.match(page, /<\/dialog><div[^>]*><label for="username">Dit navn<img[^>]*alt=""[^>]*><\/label><input id="username"/);
 });
 
 test("registered players can log out from the join route", () => {

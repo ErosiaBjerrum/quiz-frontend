@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <title>Nattehavnen</title>
+  <path fill="#19133f" d="M12 2h7v3h-2v3h-2v6h2v3h3v2h5v-2h3v-2h3v6h-2v3h-2v2h-2v2h-4v2H10v-2H7v-2H5v-2H3v-4H1v-8h2V9h2V7h2V5h2V4h3Z"/>
+  <path fill="#60c5e1" d="M12 4h3v2h-2v9h2v3h3v2h2v1h6v-1h2v2h-3v3h-3v1h-2v2h-9v-2H8v-2H6v-2H5v-3H3v-6h2v-3h2V8h2V6h3Z"/>
+  <path fill="#baf8ff" d="M12 4h3v2h-2v9h2v3h3v2h2v1h5v1h-3v2H11v-1H8v-2H6v-3H5v-7h2V8h2V6h3Z"/>
+  <path fill="#fff" d="M12 4h3v2h-3v2H9v2H7V8h2V6h3ZM5 11h2v5H5Z"/>
+  <path fill="#19133f" d="M22 2h4v4h4v4h-4v4h-4v-4h-4V6h4Z"/>
+  <path fill="#ffce47" d="M23 3h2v4h4v2h-4v4h-2V9h-4V7h4Z"/>
+  <path fill="#fff9cd" d="M23 7h2v2h-2Z"/>
+</svg>

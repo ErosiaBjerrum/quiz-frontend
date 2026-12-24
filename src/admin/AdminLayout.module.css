@@ -1,0 +1,210 @@
+:global(html):has(.layout) {
+  height: auto;
+  overflow: visible;
+  background: #f4f2fc;
+  color-scheme: light;
+}
+
+:global(body):has(.layout) {
+  height: auto;
+  min-height: 100vh;
+  overflow: visible;
+  scrollbar-gutter: auto;
+  scrollbar-color: auto;
+}
+
+:global(.screen-area):has(> .layout) {
+  padding: 0;
+  align-items: start;
+  justify-items: stretch;
+}
+
+.layout {
+  --admin-background: #f4f2fc;
+  --admin-line: #d7d1ec;
+  --admin-text: #17133c;
+  --admin-muted: #514d76;
+  --admin-accent: #3920d5;
+  --admin-active: #e5e0fc;
+  display: grid;
+  grid-template-columns: clamp(13.5rem, 17.5vw, 19rem) minmax(0, 1fr);
+  width: 100%;
+  min-height: var(--safe-small-viewport-height);
+  background: var(--admin-background);
+  color: var(--admin-text);
+  text-align: left;
+}
+
+.sidebar {
+  position: sticky;
+  top: var(--safe-area-top);
+  height: var(--safe-viewport-height);
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  padding: clamp(1rem, 1.2vw, 1.4rem) clamp(.75rem, 1.1vw, 1.25rem) 1.5rem;
+  overflow-y: auto;
+  background: #fff;
+  border-inline-end: 1px solid var(--admin-line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: 0 .45rem 1.15rem;
+  border-bottom: 1px solid var(--admin-line);
+}
+
+.brand img {
+  width: clamp(2.65rem, 3.65vw, 3.75rem);
+  height: clamp(2.65rem, 3.65vw, 3.75rem);
+  flex: none;
+  border-radius: .8rem;
+}
+
+.brand strong, .brand span { display: block; }
+.brand strong { font-size: clamp(1.35rem, 1.9vw, 2rem); line-height: 1.2; font-weight: 800; letter-spacing: -.025em; }
+.brand span { color: var(--admin-muted); font-size: clamp(.85rem, 1.12vw, 1.15rem); }
+
+.navigation { display: grid; gap: .32rem; }
+
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-width: 0;
+  min-height: clamp(2.8rem, 3.2vw, 3.4rem);
+  padding: .65rem .75rem;
+  border-radius: .55rem;
+  color: var(--admin-text);
+  font-size: clamp(.94rem, 1.17vw, 1.2rem);
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.icon { width: 1.25em; height: 1.25em; flex: none; }
+.navLink:hover { background: #f1eefb; color: var(--admin-accent); }
+.navLink:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
+.navLink.active { background: var(--admin-active); color: var(--admin-accent); font-weight: 700; }
+
+.footer { display: grid; gap: .85rem; margin-top: auto; }
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-width: 0;
+  padding: 1rem .5rem .3rem;
+  border-top: 1px solid var(--admin-line);
+  color: var(--admin-text);
+  text-decoration: none;
+}
+.account:hover { background: #f1eefb; color: var(--admin-accent); }
+.account:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
+
+.accountDetails { min-width: 0; overflow-wrap: anywhere; }
+.accountDetails strong, .accountDetails span { display: block; }
+.accountDetails strong { font-size: calc(clamp(.93rem, 1.1vw, 1.15rem) * 1.15); line-height: 1.3; }
+.accountDetails span { font-size: calc(clamp(.8rem, .95vw, 1rem) * 1.15); color: var(--admin-muted); }
+.account img { width: calc(clamp(2.4rem, 3vw, 3.2rem) * 1.15); height: calc(clamp(2.4rem, 3vw, 3.2rem) * 1.15); flex: none; }
+
+.main {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  min-width: 0;
+  padding: clamp(.65rem, .9vw, 1rem) clamp(1rem, 1.4vw, 1.5rem) 1.5rem;
+}
+
+.header h1 {
+  font-size: clamp(1.8rem, 2.7vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  line-height: 1.2;
+  text-align: left;
+}
+.main:has(> .headerWithAction) { --import-upload-width: 38rem; }
+.headerWithAction { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; width: min(100%, var(--import-upload-width)); }
+.headerWithAction > a { margin-inline-start: auto; }
+.overviewHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+
+.workspace {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  padding: clamp(1rem, 1.7vw, 1.5rem);
+  border: 1px solid var(--admin-line);
+  border-radius: .8rem;
+  background: #fff;
+}
+
+.workspace > * { min-width: 0; }
+
+.workspace:has(> [data-admin-page="question-bank"], > [data-admin-page="question-import"], > [data-admin-page="overview"], > [data-admin-page="categories"]) { padding: 0; border: 0; background: transparent; }
+
+@media (min-width: 70rem) and (min-height: 36rem) {
+  .main:has(> .workspace > [data-admin-page="question-bank"]) {
+    position: relative;
+    height: var(--safe-viewport-height);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .workspace:has(> [data-admin-page="question-bank"]) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+}
+
+@media (min-width: 48.01rem) {
+  .navigation .navLink:nth-child(4),
+  .navigation .navLink:nth-child(5) {
+    position: relative;
+    margin-top: .75rem;
+  }
+
+  .navigation .navLink:nth-child(4)::before,
+  .navigation .navLink:nth-child(5)::before {
+    content: "";
+    position: absolute;
+    top: -.55rem;
+    inset-inline: .25rem;
+    height: 1px;
+    background: var(--admin-line);
+  }
+}
+
+@media (min-width: 48.01rem) and (max-width: 85rem) {
+  .layout { grid-template-columns: 13.5rem minmax(0, 1fr); }
+  .navLink { padding-inline: .5rem; }
+  .brand { gap: .6rem; padding-inline: .25rem; }
+  .brand strong { font-size: 1.4rem; }
+  .account { padding-inline: .25rem; }
+  .account img { width: 2.76rem; height: 2.76rem; }
+  .accountDetails strong { font-size: 1.0695rem; }
+  .accountDetails span { font-size: .92rem; }
+  .main { padding: .8rem 1rem 1.25rem; gap: 1.25rem; }
+  .workspace { padding: .875rem; }
+}
+
+@media (max-width: 48rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .sidebar {
+    position: static;
+    height: auto;
+    gap: 1rem;
+    padding: 1rem;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--admin-line);
+  }
+  .navigation { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer { margin-top: 0; }
+  .main { gap: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navLink { transition: none; }
+}

@@ -14,25 +14,33 @@ import entertainment from "../assets/icons/entertainment.svg";
 import science from "../assets/icons/science.svg";
 import warcraft from "../assets/icons/warcraft.svg";
 import defaultIcon from "../assets/icons/default.svg";
+import { API_URL } from "../backendConfig";
 
-const categoryIcons = new Map([
-  ["90'erne", nineties],
-  ["Bornholm", bornholm],
-  ["Danmark", denmark],
-  ["Film og tv", filmTv],
-  ["Gaming", gaming],
-  ["Geografi", geography],
-  ["Historie", history],
-  ["Natur", nature],
-  ["Politik", politics],
-  ["Programmering", programming],
-  ["Sprog", language],
-  ["Teknologi", technology],
-  ["Underholdning", entertainment],
-  ["Videnskab", science],
-  ["Warcraft", warcraft],
-]);
+const categoryIcons = [
+  { iconKey: "90s", name: "90'erne", src: nineties },
+  { iconKey: "bornholm", name: "Bornholm", src: bornholm },
+  { iconKey: "denmark", name: "Danmark", src: denmark },
+  { iconKey: "film-tv", name: "Film og tv", src: filmTv },
+  { iconKey: "gaming", name: "Gaming", src: gaming },
+  { iconKey: "geography", name: "Geografi", src: geography },
+  { iconKey: "history", name: "Historie", src: history },
+  { iconKey: "nature", name: "Natur", src: nature },
+  { iconKey: "politics", name: "Politik", src: politics },
+  { iconKey: "programming", name: "Programmering", src: programming },
+  { iconKey: "language", name: "Sprog", src: language },
+  { iconKey: "technology", name: "Teknologi", src: technology },
+  { iconKey: "entertainment", name: "Underholdning", src: entertainment },
+  { iconKey: "science", name: "Videnskab", src: science },
+  { iconKey: "warcraft", name: "Warcraft", src: warcraft },
+  { iconKey: "default", name: "Standard", src: defaultIcon },
+];
 
-export function getCategoryIcon(name) {
-  return categoryIcons.get(name) ?? defaultIcon;
+export const builtInCategoryIcons = categoryIcons.map(({ iconKey, name }) => ({ iconKey, name }));
+
+export function getCategoryIcon(name, iconKey) {
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(iconKey)) {
+    return `${API_URL}/categories/icons/${iconKey}`;
+  }
+  return categoryIcons.find(icon => icon.iconKey === iconKey)?.src
+    ?? categoryIcons.find(icon => icon.name === name)?.src ?? defaultIcon;
 }

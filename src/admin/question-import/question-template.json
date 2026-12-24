@@ -1,0 +1,18 @@
+[
+  {
+    "category": "Geografi",
+    "difficulty": "HARD",
+    "question": "Hvilken europæisk hovedstad ligger ved floden Tejo?",
+    "correctAnswer": "Lissabon",
+    "incorrectAnswers": ["Madrid", "Rom", "Wien"],
+    "image": null
+  },
+  {
+    "category": "Natur",
+    "difficulty": "EASY",
+    "question": "Hvilket dyr lægger æg?",
+    "correctAnswer": "En høne",
+    "incorrectAnswers": ["En ko", "En hund", "En kat"],
+    "image": null
+  }
+]

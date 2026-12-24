@@ -1,22 +1,16 @@
 
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
+import { matchPath, Outlet, useLocation } from "react-router";
 import { API_URL } from "../backendConfig";
 import { expiresSoon } from "../auth";
-import { QuestionEditor } from "./QuestionTable";
-import QuestionBank from "./QuestionBank";
-import QuestionImport from "./QuestionImport";
-import styles from "./AdminPage.module.css";
-
-const sections = ["Opret spørgsmål", "Importér spørgsmål", "Spørgsmålsbank"];
+import AdminLayout from "./AdminLayout";
 
 export default function AdminPage({ session, renewSession }) {
   const { token, user } = session;
-  const [section, setSection] = useState(sections[0]);
+  const { pathname } = useLocation();
+  const isCategoriesPage = matchPath({ path: "/administration/kategorier", end: true }, pathname);
   const [categories, setCategories] = useState([]);
-  const [categoryName, setCategoryName] = useState("");
-  const [categoryBusy, setCategoryBusy] = useState(false);
-  const [categoryMessage, setCategoryMessage] = useState("");
+  const [categoryError, setCategoryError] = useState("");
 
   const request = useCallback(async (endpoint, method = "GET", data) => {
     const file = data instanceof Blob;
@@ -52,7 +46,7 @@ export default function AdminPage({ session, renewSession }) {
           500: "Der opstod en uventet serverfejl. Prøv igen senere.",
         };
         const detail = response.status === 409 ? result?.title : response.status === 400 ? result?.msg : null;
-        throw new Error(detail || messages[response.status] || "Handlingen kunne ikke gennemføres. Kontrollér værdierne, og prøv igen.");
+        throw Object.assign(new Error(detail || messages[response.status] || "Handlingen kunne ikke gennemføres. Kontrollér værdierne, og prøv igen."), { status: response.status });
       }
       return result;
     } catch (error) {
@@ -66,70 +60,31 @@ export default function AdminPage({ session, renewSession }) {
   useEffect(() => {
     let current = true;
     request("categories").then(
-      result => { if (current) setCategories(result); },
-      error => { if (current) setCategoryMessage(error.message); },
+      result => { if (current) { setCategories(result); setCategoryError(""); } },
+      error => { if (current) setCategoryError(error.message); },
     );
     return () => { current = false; };
   }, [request]);
 
   async function addCategory(name) {
     const category = await request("categories", "POST", { name });
-    setCategories(current => [...current, category].sort((a, b) => a.name.localeCompare(b.name, "da")));
+    updateCategory(category);
     return category;
   }
 
-  async function createCategory(event) {
-    event.preventDefault();
-    setCategoryMessage("");
-    setCategoryBusy(true);
-    try {
-      await addCategory(categoryName);
-      setCategoryName("");
-      setCategoryMessage("Kategorien er oprettet.");
-    } catch (error) {
-      setCategoryMessage(error.message);
-    } finally {
-      setCategoryBusy(false);
-    }
+  function updateCategory(category) {
+    setCategories(current => [...current.filter(item => item.id !== category.id), category]
+      .sort((a, b) => a.name.localeCompare(b.name, "da")));
+  }
+
+  function removeCategory(id) {
+    setCategories(current => current.filter(category => category.id !== id));
   }
 
   return (
-    <main className={styles.admin} onFocusCapture={event => {
-      if (categoryMessage && !event.target.closest("details")) setCategoryMessage("");
-    }}>
-      <header className={styles.bar}>
-        <h1>Administration</h1>
-        <Link to="/">Til forsiden</Link>
-      </header>
-      <nav className={styles.bar} aria-label="Administration">
-        {sections.map(label => (
-          <button type="button" aria-pressed={section === label} key={label} onClick={() => {
-            setSection(label);
-            setCategoryMessage("");
-          }}>
-            {label}
-          </button>
-        ))}
-      </nav>
-      <details onToggle={event => { if (!event.currentTarget.open) setCategoryMessage(""); }}>
-        <summary>Opret kategori</summary>
-        <form className={styles.bar} onSubmit={createCategory}>
-          <label>Kategorinavn
-            <input value={categoryName} maxLength={100} required disabled={categoryBusy} onChange={event => {
-              setCategoryName(event.target.value);
-              setCategoryMessage("");
-            }} />
-          </label>
-          <button disabled={categoryBusy}>Opret kategori</button>
-        </form>
-      </details>
-      <p role="status">{categoryMessage}</p>
-      {section === sections[0] && (
-        <QuestionEditor categories={categories} onSave={draft => request("questions", "POST", draft)}
-          create />
-      )}
-      {section === sections[1] && <QuestionImport categories={categories} request={request} addCategory={addCategory} />}
-      {section === sections[2] && <QuestionBank categories={categories} request={request} />}
-    </main>
+    <AdminLayout user={user}>
+      {categoryError && !isCategoriesPage && <p role="alert">{categoryError}</p>}
+      <Outlet context={{ categories, request, addCategory, updateCategory, removeCategory }} />
+    </AdminLayout>
   );
 }

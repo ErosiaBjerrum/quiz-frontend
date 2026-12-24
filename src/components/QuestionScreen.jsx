@@ -31,7 +31,8 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
   const [now, setNow] = useState(() => performance.now());
   const presenting = Boolean(presentation && !feedback && now < timing.startTime);
   const elapsed = presenting ? now - (timing.startTime - presentation.duration) : Infinity;
-  const difficultyVisible = elapsed >= (presentation?.difficultyOffset ?? 0);
+  const difficultyElapsed = Math.max(0, elapsed) - (presentation?.difficultyOffset ?? 0);
+  const difficultyVisible = difficultyElapsed >= 0;
   const questionVisible = elapsed >= (presentation?.questionOffset ?? 0);
   const { current } = progress;
 
@@ -70,7 +71,7 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
           <div className={styles.timerSpace}>
             {timedOut ? (
               <p className={`${theme.surface} ${theme.timeoutBanner} ${styles.timeoutBanner}`} role="status">
-                <Icon name="timer" /><span>Du nåede ikke at svare!</span>
+                <Icon name="timer" /><span>For langsom!</span>
               </p>
             ) : !presenting && <QuestionTimer key={timing.endTime} timing={timing} concealed={Boolean(feedback)}
               answered={answersLocked || answerRegistered} />}
@@ -79,7 +80,7 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
         <section className={`${theme.surface} ${styles.card}`}>
           {question.category && (
             <p className={`${theme.surface} ${theme.badge} ${styles.questionCategory}`}>
-              <Icon category={question.category} className={styles.questionCategoryIcon} />
+              <Icon category={question.category} categoryIconKey={question.categoryIconKey} className={styles.questionCategoryIcon} />
               <span>{question.category}</span>
             </p>
           )}
@@ -89,7 +90,7 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
                 <span className={styles.questionDetail}>
                   <DifficultyIndicator level={difficultyIndex + 1} />
                   <span><RevealedText text={presentation?.difficultyLabel ?? difficulties[difficultyIndex].label}
-                    elapsed={elapsed - (presentation?.difficultyOffset ?? 0)} characterMillis={presentation?.metadataCharacterMillis} /></span>
+                    elapsed={difficultyElapsed} characterMillis={presentation?.metadataCharacterMillis} /></span>
                 </span>
                 {!timing && (
                   <span className={`${styles.questionDetail} ${styles.questionPoints}`}>
@@ -169,7 +170,7 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
             )}
             {timing && !onNext && !waitingForHost && !soloChoice && !connectionLocked && (
               <p className={styles.hostWaiting}>
-                <Icon name="hourglass" className={theme.waitingIcon} /><span>Vi venter på værten ...</span>
+                <Icon name="hourglass" className={theme.waitingIcon} /><span>Venter på værten...</span>
               </p>
             )}
             {noticeInFeedback && connectionNotice}

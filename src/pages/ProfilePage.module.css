@@ -1,4 +1,4 @@
-:global(:root):has(.profile) { background: #b68afa; }
+:global(:root):has(.profile) { background: var(--scene-fallback); }
 
 :global(.screen-area):has(> .profile) {
   height: var(--safe-viewport-height);
@@ -27,7 +27,7 @@
   font: clamp(20px, 4.8vw, 28px)/1.15 var(--font-family);
   --flow-font-size: clamp(22px, 4.8vw, 29px);
   --flow-heading-font-size: clamp(30px, 6vw, 44px);
-  --focus: var(--color-text);
+  --focus: var(--quiz-focus, var(--color-text));
 }
 
 .profile > picture > img {
@@ -67,6 +67,7 @@
   clip-path: none;
   box-shadow: none;
   --surface-fill: var(--color-gold);
+  --surface-rim: var(--color-edge);
   --surface-edge: clamp(2px, .7cqw, 4px);
   --surface-depth: 0px;
   --surface-corner: var(--hero-corner);
@@ -164,6 +165,7 @@
 }
 
 .name input:focus::placeholder { opacity: 0; }
+:global(:root[data-theme="nattehavnen"]) .name input:focus-visible { outline: 2px solid var(--quiz-focus); }
 
 .identity > p { font-size: .75em; }
 
@@ -204,7 +206,7 @@
 .details > div:last-child { border-bottom: 0; }
 
 .details dt {
-  color: #355d62;
+  color: var(--profile-label, #355d62);
   font-size: .78em;
   line-height: 1.15;
 }
@@ -248,14 +250,14 @@
 }
 
 .profile .logout {
-  --surface-fill: #d3eeea;
-  --surface-rim: #aad1c9;
-  color: #24554f;
+  --surface-fill: var(--profile-logout-fill, #d3eeea);
+  --surface-rim: var(--profile-logout-rim, #aad1c9);
+  color: var(--profile-logout-text, #24554f);
 }
 
 .profile .deleteAccount {
-  --surface-fill: #f7d8d8;
-  --surface-rim: #e3b4b8;
+  --surface-fill: var(--profile-delete-fill, #f7d8d8);
+  --surface-rim: var(--profile-delete-rim, #e3b4b8);
   color: var(--color-leave);
 }
 
@@ -273,11 +275,12 @@
   font: inherit;
   font-size: 1.1em;
   translate: 0 -.3em;
-  --surface-fill: var(--color-primary);
+  --surface-fill: var(--color-primary-surface);
   --surface-light: var(--color-primary-light);
   --surface-shade: var(--color-primary-shade);
   --surface-depth: 3px;
-  color: var(--color-text);
+  --surface-rim: var(--color-primary-rim);
+  color: var(--color-primary-ink);
   text-decoration: none;
   touch-action: manipulation;
   transition: filter var(--button-transition);
@@ -303,7 +306,7 @@
 .profile .confirmation {
   color: var(--color-text);
   background: var(--color-card);
-  border-color: var(--color-primary-shade);
+  border-color: var(--profile-dialog-border, var(--color-primary-shade));
   font: var(--flow-font-size)/1.2 var(--font-family);
 }
 

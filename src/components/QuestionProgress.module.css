@@ -22,7 +22,7 @@
   overflow: hidden;
   border: 0;
   border-radius: 1rem;
-  background: #e4e9e2;
+  background: var(--global-progress-track, #e4e9e2);
   accent-color: var(--accent);
 }
 
@@ -45,7 +45,7 @@
 }
 
 .bar::-webkit-progress-bar {
-  background: #e4e9e2;
+  background: var(--global-progress-track, #e4e9e2);
 }
 
 .bar::-webkit-progress-value {
@@ -65,7 +65,7 @@
 
 :global(.quiz-flow) .bar:not(.meter .bar) {
   height: calc(var(--quiz-progress-height) * 1.2);
-  border: var(--surface-edge) solid var(--color-text);
+  border: var(--surface-edge) solid var(--color-edge);
   border-radius: 0;
   background: var(--color-progress-track);
   box-shadow: var(--quiz-progress-shadow);
@@ -115,8 +115,8 @@
   position: relative;
   height: var(--quiz-progress-height);
   margin-bottom: 4px;
-  border: var(--surface-edge) solid var(--color-text);
-  background: var(--color-text);
+  border: var(--surface-edge) solid var(--color-edge);
+  background: var(--color-edge);
   box-shadow: var(--quiz-progress-shadow);
 }
 

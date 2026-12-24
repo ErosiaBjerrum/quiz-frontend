@@ -29,7 +29,7 @@
 }
 
 .choiceActions > .registerChoice {
-  --surface-rim: color-mix(in srgb, var(--color-text) 90%, white);
+  --surface-rim: color-mix(in srgb, var(--color-frame) 90%, white);
   width: 64%;
   min-height: max(var(--touch-size), 1.9488em);
   padding-block: .4em;

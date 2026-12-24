@@ -2,7 +2,7 @@
   scrollbar-gutter: auto;
 }
 
-:global(:root):has(.home) { background: #b68afa; }
+:global(:root):has(.home) { background: var(--scene-fallback); }
 
 :global(.screen-area):has(> .home) {
   padding: 0;
@@ -63,6 +63,7 @@
   height: 2.3em;
   transition: filter var(--button-transition);
   --surface-fill: var(--color-gold);
+  --surface-rim: var(--color-edge);
   --surface-edge: .09em;
   --surface-depth: 0px;
   --surface-shadow: none;
@@ -94,6 +95,27 @@
   transition: filter var(--button-transition);
 }
 
+.themeToggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-left: auto;
+  width: 86.4px;
+  min-height: var(--touch-size);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+}
+.themeToggle img { width: 100%; height: auto; aspect-ratio: 2 / 1; }
+.themeToggle:is(:hover, :active) { background: transparent; box-shadow: none; transform: none; }
+.themeToggle:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-offset); box-shadow: var(--focus-shadow); }
+
+:global(:root[data-theme="nattehavnen"]) .accountBar { text-shadow: 0 2px 3px var(--color-edge); }
+:global(:root[data-theme="nattehavnen"]) .title img { filter: drop-shadow(0 2px 2px #06051588) drop-shadow(0 0 12px #ffb73817); }
+
 .accountBar a:focus-visible {
   outline: var(--focus-outline);
   outline-offset: var(--focus-offset);
@@ -103,7 +125,7 @@
 @media (hover: hover) {
   .accountBar a:hover { text-decoration: underline; }
   .profile:hover .avatarFrame,
-  .admin:hover img {
+  .admin:hover img, .themeToggle:hover img {
     filter: brightness(1.15);
   }
 }
@@ -157,7 +179,7 @@
   max-width: 92%;
   transform: translateX(-50%);
   padding: .25em .6em;
-  background: var(--color-text);
+  background: var(--color-notice-surface);
   color: var(--color-on-dark);
   font-size: clamp(16px, 2.8cqh, 32px);
   line-height: 1.1;

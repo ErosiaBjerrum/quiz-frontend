@@ -31,10 +31,10 @@
   --safe-viewport-height: calc(100dvh - var(--safe-area-top) - var(--safe-area-bottom));
   --safe-small-viewport-height: calc(100svh - var(--safe-area-top) - var(--safe-area-bottom));
   --safe-viewport-width: calc(100% - var(--safe-area-left) - var(--safe-area-right));
-  background:
+  background: var(--global-background,
     radial-gradient(ellipse at 9% 15%, #fff0c8, transparent 56%),
     radial-gradient(ellipse at 93% 86%, #dfeeda, transparent 55%),
-    var(--canvas);
+    var(--canvas));
 }
 
 body {
@@ -44,7 +44,7 @@ body {
   height: 100dvh;
   overflow-y: auto;
   scrollbar-gutter: stable both-edges;
-  scrollbar-color: #888 transparent;
+  scrollbar-color: var(--global-scrollbar, #888) transparent;
   margin: 0;
   padding: var(--safe-area-top) var(--safe-area-right) var(--safe-area-bottom) var(--safe-area-left);
   color: var(--ink);
@@ -131,12 +131,12 @@ input {
   padding: .65rem .85rem;
   border: 1px solid var(--border);
   border-radius: .7rem;
-  background: #fffdf9;
+  background: var(--global-input-surface, #fffdf9);
   color: var(--ink);
 }
 
 input:hover {
-  border-color: #729b8d;
+  border-color: var(--global-input-hover, #729b8d);
 }
 
 :where(button, .button) {
@@ -149,7 +149,7 @@ input:hover {
   border: 1px solid var(--button-border, var(--primary-border));
   border-radius: 1rem;
   background: var(--button-fill, var(--primary-fill));
-  color: var(--button-text, #fff);
+  color: var(--button-text, var(--global-button-text, #fff));
   box-shadow: 0 4px 0 var(--button-edge, var(--primary-edge));
   cursor: pointer;
   font-weight: 700;
@@ -174,9 +174,9 @@ input:hover {
 }
 
 button:disabled {
-  border-color: #dce1db;
-  background: #eef0ea;
-  color: #565f61;
+  border-color: var(--global-disabled-border, #dce1db);
+  background: var(--global-disabled-surface, #eef0ea);
+  color: var(--global-disabled-text, #565f61);
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -185,6 +185,10 @@ button:disabled {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
+
+:root[data-theme="nattehavnen"] a:not([class]) { color: var(--accent); }
+:root[data-theme="nattehavnen"] :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--accent); }
+:root[data-theme="nattehavnen"] :is(select, textarea, summary):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
   :where(button, .button) {

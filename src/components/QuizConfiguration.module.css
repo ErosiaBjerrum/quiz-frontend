@@ -214,9 +214,9 @@
 
 .repeatWarning {
   padding: .55em .7em;
-  border: 2px solid var(--color-text);
+  border: 2px solid var(--color-frame);
   background: var(--color-warning);
-  color: var(--color-text);
+  color: var(--color-on-gold);
   font-size: var(--flow-small-font-size);
 }
 

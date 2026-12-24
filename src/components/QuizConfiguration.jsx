@@ -16,7 +16,7 @@ const modes = [
   { value: "singleplayer", label: "Bare mig", icon: "singleplayer" },
   { value: "multiplayer", label: "Vi er flere", icon: "group" },
 ];
-const questionCounts = [5, 10, 15, 20].map((count) => ({ value: count, label: String(count), description: "spørgsmål" }));
+const questionCounts = [5, 10, 15, 20, 30, 50].map((count) => ({ value: count, label: String(count), description: "spørgsmål" }));
 const questionOrderSelectionEnabled = false;
 const questionOrders = [
   { value: "ASCENDING", label: "Tiltagende\nsværhedsgrad", icon: "ascending" },
@@ -27,7 +27,7 @@ export function Options({ name, label, options, selected, onChange, multiple = f
   return (
     <fieldset className={`${styles.options} ${className}`} disabled={disabled}>
       <legend className={styles.srOnly}>{label}</legend>
-      {options.map(({ value, label: optionLabel, description, icon, category }, index) => (
+      {options.map(({ value, label: optionLabel, description, icon, category, categoryIconKey }, index) => (
         <label className={`${theme.surface} ${theme.choice} ${styles.option}`} key={value}>
           <input
             type={multiple ? "checkbox" : "radio"}
@@ -38,7 +38,7 @@ export function Options({ name, label, options, selected, onChange, multiple = f
           />
           {showDifficulty && <DifficultyIcon level={index + 1} className={styles.optionIcon} />}
           <span className={styles.optionContent}>
-            {(icon || category) && <Icon name={icon} category={category} className={styles.categoryIcon} />}
+            {(icon || category) && <Icon name={icon} category={category} categoryIconKey={categoryIconKey} className={styles.categoryIcon} />}
             <span className={styles.optionLabel}>{optionLabel}{description && <span className={styles.optionDescription}>{description}</span>}</span>
           </span>
           {showDifficulty && (
@@ -124,7 +124,7 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
     const controller = new AbortController();
     requestCategories(controller.signal).then(data => {
       if (!controller.signal.aborted) {
-        setCategories(data ? data.map(({ id, name }) => ({ value: id, label: name, category: name }))
+        setCategories(data ? data.map(({ id, name, iconKey }) => ({ value: id, label: name, category: name, categoryIconKey: iconKey }))
           .sort((a, b) => a.label.localeCompare(b.label, "da")) : "error");
       }
     });
@@ -270,7 +270,7 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
         {step !== 0 && (
           <div className={styles.navigation}>
             <Button className={styles.backLink} variant="secondary" icon="back" onClick={goBack} disabled={submitting} aria-label="Tilbage">Tilbage</Button>
-            <Button type="submit" disabled={!canSubmit} icon={!finalStep || multiplayer ? "next" : undefined}>
+            <Button type="submit" variant={finalStep ? "primary" : "forward"} disabled={!canSubmit} icon={!finalStep || multiplayer ? "next" : undefined}>
               {finalStep ? (replay ? "Til venterum" : multiplayer ? "Opret rum" : "Start quiz") : guestNameStep ? "Fortsæt" : "Næste"}
             </Button>
           </div>

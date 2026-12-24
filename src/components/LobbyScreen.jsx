@@ -173,17 +173,15 @@ export function LobbyWaitingRoom({ roomCode, participants, numberOfQuestions, sc
 
   return (
     <>
-      <header className={screen.lobbyToolbar}>
+      <header className={screen.quizToolbar}>
         <LeaveQuizButton onLeave={onLeave} role={isHost ? "host" : "participant"} inRoom />
       </header>
 
       <main className={screen.lobby}>
-        <h2>Er alle klar?</h2>
         <div className={`${theme.surface} ${theme.panel} ${screen.lobbyRoom}`}>
           <p className={screen.roomCode}>Rumkode <strong>{String(roomCode ?? "").split("").map((digit, index) => (
             <span key={index}>{digit}</span>
           ))}</strong></p>
-          <p>Del koden med de andre</p>
           {!configuring && Number.isInteger(numberOfQuestions) && numberOfQuestions > 0 && scoring && (
             <p className={screen.lobbySummary}>
               <span className={screen.lobbyInfo}>

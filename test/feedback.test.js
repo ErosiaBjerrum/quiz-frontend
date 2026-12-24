@@ -70,14 +70,18 @@ test("the multiplayer leaderboard displays server ranks and only offers the host
   const progress = { current: 5, total: 10 };
   const host = renderToStaticMarkup(createElement(MultiplayerLeaderboard, { players, progress, onContinue() {} }));
   const guest = renderToStaticMarkup(createElement(MultiplayerLeaderboard, { players, progress }));
+  const final = renderToStaticMarkup(createElement(MultiplayerLeaderboard, { players }));
 
   assert.match(host, /<h2>Stilling efter 5\/10 spørgsmål<\/h2>/);
   assert.doesNotMatch(host, /Pointtavle|trophy\.svg/);
-  assert.match(host, /<thead class="[^"]*visuallyHidden[^"]*">/);
-  assert.match(host, /<tr data-rank="1"><td>1<\/td><th scope="row">Anders<\/th><td>50000<\/td>/);
-  assert.match(host, /<tr data-rank="2"><td>2<\/td><th scope="row">Freja<\/th><td>12500<\/td>/);
-  assert.match(host, /<tr data-rank="2"><td>2<\/td><th scope="row">Lea<\/th><td>12500<\/td>/);
-  assert.match(host, /<tr data-rank="3"><td>3<\/td><th scope="row">Peter<\/th><td>900/);
+  const standingsPattern = /<ol[^>]*role="list">.*?<\/ol>/;
+  const standings = host.match(standingsPattern)?.[0];
+  assert.ok(standings);
+  assert.equal(standings, guest.match(standingsPattern)?.[0]);
+  assert.equal(standings, final.match(standingsPattern)?.[0]);
+  for (const { name, rank, score } of players) {
+    assert.match(standings, new RegExp(`data-rank="${rank}"[^>]*>[^]*?<strong>${name}</strong><span[^>]*>${score} <span[^>]*>point</span>`));
+  }
   assert.ok(host.indexOf("Anders") < host.indexOf("Freja") && host.indexOf("Lea") < host.indexOf("Peter"));
   assert.match(host, /<button[^>]*>(?:(?!<\/button>).)*>Fortsæt quizzen<\/span><\/span><\/button>/);
   assert.match(guest, /<span>Venter på værten\.\.\.<\/span>/);

@@ -70,7 +70,7 @@
 .standings [data-rank="1"] > .rank { color: var(--color-rank-first); }
 .standings [data-rank="2"] > .rank { color: var(--color-rank-second); }
 .standings [data-rank="3"] > .rank { color: var(--color-rank-third); }
-.finalScore {
+.standingScore {
   color: var(--color-standings-detail);
   font-size: calc(var(--flow-small-font-size) * 1.95);
   line-height: 1;
@@ -119,35 +119,6 @@
   white-space: nowrap;
 }
 
-.scores {
-  --score-font-size: var(--flow-font-size);
-  --score-row-height: calc((2.45em + 6px) * 1.15);
-  width: 80%;
-  justify-self: center;
-  border-collapse: separate;
-  border-spacing: 0 var(--flow-card-gap);
-  text-align: left;
-  font-size: calc(var(--score-font-size) * 1.5);
-}
-.scores :is(th, td) {
-  padding: calc(.4em + 1px) .35em;
-  overflow-wrap: anywhere;
-  border-block: 2px solid var(--color-frame);
-  font-weight: 400;
-}
-.scores tbody tr { background: var(--color-answer); height: var(--score-row-height); }
-.scores tbody tr[data-rank="1"] { background: var(--color-gold); color: var(--color-on-gold); }
-.scores th[scope="row"] { padding-block: 2px; }
-.scores th[scope="row"] > span { display: flex; justify-content: flex-start; max-width: 100%; }
-.intermediate .scores th[scope="row"] img {
-  width: calc(var(--score-row-height) - 8px);
-  height: calc(var(--score-row-height) - 8px);
-}
-.scores tr > :first-child { width: 1%; border-left: 2px solid var(--color-frame); text-align: center; }
-.scores tbody td:first-child { font-size: 1.5em; padding: 0 .2em; }
-.scores tr > :last-child { border-right: 2px solid var(--color-frame); text-align: right; white-space: nowrap; }
-.scores td:last-child { font-size: calc(var(--score-font-size) * 2); padding: calc(.2em + 1px) .175em; }
-
 .waiting { display: flex; justify-content: center; align-items: center; gap: .35em; color: var(--color-text); }
 .waiting > span { font-size: 1.5em; }
 
@@ -155,13 +126,9 @@
   .standings > li { padding-inline: .35em; gap: .2em; }
   .standings strong { font-size: calc(var(--flow-small-font-size) * 1.755); }
   .rank { font-size: calc(var(--flow-small-font-size) * 1.95); }
-  .finalScore { max-width: 4.65em; }
-  .scores { --score-font-size: var(--flow-small-font-size); }
+  .standingScore { max-width: 4.65em; }
 }
 
 @media (min-width: 768px) and (min-height: 700px) and (max-height: 1099px) {
   .intermediate { --screen-gap: 12px; }
-  .scores { border-spacing: 0 6px; --score-font-size: var(--flow-small-font-size); --score-row-height: calc((1.85em + 6px) * 1.15); }
-  .scores :is(th, td) { padding: calc(.2em + 1px) .45em; }
-  .scores td:last-child { padding: calc(.1em + 1px) .225em; }
 }

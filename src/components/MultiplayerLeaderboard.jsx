@@ -26,33 +26,16 @@ function MultiplayerLeaderboard({ players, progress, error, onContinue, onHome, 
       {error && <p className={screen.error} role="alert">{error}</p>}
       {connectionNotice}
 
-      {isFinal ? (
-        <ol className={styles.standings} role="list">
-          {players.map(({ name, score, rank, avatarId }) => (
-            <li key={name} className={theme.surface} data-rank={rank}>
-              <span className={styles.rank} aria-hidden="true">{rank}.</span>
-              <span className={styles.visuallyHidden}>{rank}. plads</span>
-              <strong><PlayerName name={name} avatarId={avatarId} /></strong>
-              <span className={styles.finalScore}>{pointFormat.format(score)} <span className={styles.pointLabel}>point</span></span>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <table className={styles.scores}>
-          <thead className={styles.visuallyHidden}>
-            <tr><th scope="col" aria-label="Placering" /><th scope="col">Spiller</th><th scope="col">Point</th></tr>
-          </thead>
-          <tbody>
-            {players.map(({ name, score, rank, avatarId }) => (
-              <tr key={name} data-rank={rank}>
-                <td>{rank}</td>
-                <th scope="row"><PlayerName name={name} avatarId={avatarId} /></th>
-                <td>{score}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <ol className={styles.standings} role="list">
+        {players.map(({ name, score, rank, avatarId }) => (
+          <li key={name} className={theme.surface} data-rank={rank}>
+            <span className={styles.rank} aria-hidden="true">{rank}.</span>
+            <span className={styles.visuallyHidden}>{rank}. plads</span>
+            <strong><PlayerName name={name} avatarId={avatarId} /></strong>
+            <span className={styles.standingScore}>{pointFormat.format(score)} <span className={styles.pointLabel}>point</span></span>
+          </li>
+        ))}
+      </ol>
       {isFinal ? (
         onAcceptReplay ? (
           <div className={styles.replayActions}>

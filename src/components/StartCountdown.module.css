@@ -20,6 +20,7 @@
   min-height: min(46vmin, 100%);
 }
 .countdownNumber > span {
+  font-size: 1.3em;
   animation: shrink-countdown 1s linear both;
   text-shadow: 3px 4px var(--color-primary-light);
 }

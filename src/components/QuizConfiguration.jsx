@@ -79,9 +79,9 @@ function focusStepHeading(heading) {
 }
 
 function QuizConfiguration({ user, error, submitting, onStart, replay = false, onLeave, onPreview, preview, connectionNotice }) {
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(replay ? 1 : 0);
   const [settings, setSettings] = useState({
-    mode: null,
+    mode: replay ? "multiplayer" : null,
     guestName: "",
     guestAvatarId: null,
     numberOfQuestions: null,
@@ -138,7 +138,7 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
 
   function chooseMode(mode) {
     changeSetting("mode", mode);
-    setStep(mode === "multiplayer" && !user && !replay ? "guestName" : 1);
+    setStep(mode === "multiplayer" && !user ? "guestName" : 1);
   }
 
   function goBack() {
@@ -192,7 +192,7 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
         {connectionNotice}
         {step === 0 && (
           <div className={styles.modeChoices}>
-            {modes.filter(({ value }) => !replay || value === "multiplayer").map(({ value, label, icon }) => (
+            {modes.map(({ value, label, icon }) => (
               <Button key={value} variant="answer" className={`${styles.modeCard} ${value === "multiplayer" ? styles.multiplayerMode : ""}`} icon={icon}
                 onClick={() => chooseMode(value)}>{label}</Button>
             ))}
@@ -262,14 +262,16 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
           </p>
         )}
         {error && <p className={screen.error} role="alert">{error}</p>}
-        {step === 0 && !replay && (
+        {step === 0 && (
           <div className={styles.navigation}>
             <Button className={styles.backLink} variant="secondary" to="/" icon="back" aria-label="Tilbage">Tilbage</Button>
           </div>
         )}
         {step !== 0 && (
           <div className={styles.navigation}>
-            <Button className={styles.backLink} variant="secondary" icon="back" onClick={goBack} disabled={submitting} aria-label="Tilbage">Tilbage</Button>
+            {(!replay || step > 1) && (
+              <Button className={styles.backLink} variant="secondary" icon="back" onClick={goBack} disabled={submitting} aria-label="Tilbage">Tilbage</Button>
+            )}
             <Button type="submit" variant={finalStep ? "primary" : "forward"} disabled={!canSubmit} icon={!finalStep || multiplayer ? "next" : undefined}>
               {finalStep ? (replay ? "Til venterum" : multiplayer ? "Opret rum" : "Start quiz") : guestNameStep ? "Fortsæt" : "Næste"}
             </Button>

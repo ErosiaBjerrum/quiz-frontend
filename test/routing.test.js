@@ -460,6 +460,17 @@ test("the create route offers two unselected mode buttons without a next button"
   assert.doesNotMatch(create, /type="(?:radio|submit)"|Næste|Dit spillernavn|Antal spørgsmål|Log af|Rumkode/);
 });
 
+test("replay configuration starts on the multiplayer choices in step two", () => {
+  const page = renderToStaticMarkup(createElement(QuizConfiguration, { replay: true, onLeave() {} }));
+  assert.match(page, /Trin <span[^>]*>2\/4<\/span>/);
+  assert.match(page, /Hvor quizsulten er du\?/);
+  assert.match(page, /name="scoring-mode"/);
+  assert.equal((page.match(/name="question-count"/g) ?? []).length, 6);
+  assert.match(page, /type="submit" disabled[^>]*>.*?>Næste<\/span>/);
+  assert.match(page, /Forlad rum/);
+  assert.doesNotMatch(page, /Hvem spiller med|Vi er flere|Dit spillernavn|aria-label="Tilbage"/);
+});
+
 test("difficulty cards retain checkboxes and show five filled or empty coin slots", () => {
   const page = renderToStaticMarkup(createElement(Options, {
     name: "difficulty", label: "Sværhedsgrader", options: difficulties,
@@ -535,12 +546,18 @@ test("the category icon library retains built-in icons after renaming and serves
 
 test("the guest join route requests four digits in one room code input", () => {
   const join = renderRoute("/deltag/spil");
+  assert.match(join, /<form[^>]*novalidate/i);
+  assert.doesNotMatch(join, /id="(?:username|room-code)(?:-avatar)?-error"/);
+  assert.match(join, /aria-label="Vælg avatar"[^>]*><span[^>]*><svg[^>]*aria-hidden="true"[^]*?plus\.svg/);
   assert.match(join, /<label for="room-code">Rumkode<\/label>/);
   assert.match(join, /<input id="room-code" type="text" inputMode="numeric" pattern="\[0-9\]\{4\}" required/i);
   assert.equal((join.match(/data-current=/g) ?? []).length, 4);
   assert.equal((join.match(/id="room-code"/g) ?? []).length, 1);
-  assert.match(join, /<button[^>]*type="submit" disabled[^>]*>.*?>Deltag<\/span><\/span><\/button>/);
+  assert.match(join, /<button[^>]*type="submit" aria-disabled="true"[^>]*>.*?>Deltag<\/span><\/span><\/button>/);
+  assert.match(join, /<button[^>]*type="button"[^>]*aria-haspopup="dialog"[^>]*>(?:(?!<\/button>).)*>Vis kategorier<\/span>/);
+  assert.ok(join.indexOf("Vis kategorier") < join.indexOf('type="submit"'));
   assert.match(join, /<input[^>]*id="username"[^>]*maxLength="15"/i);
+  assert.match(join, /<input[^>]*id="username"[^>]*required/);
   assert.match(join, />0\/15<\/span>/);
   assert.doesNotMatch(join, /Spillernavnet skal være mellem/);
   assertBackLink(join, "/deltag");
@@ -573,6 +590,9 @@ test("registered players can log out from the join route", () => {
     })),
   );
   assert.match(page, /Logget på som: Quizbruger/);
+  assert.doesNotMatch(page, /id="room-code-error"/);
+  assert.match(page, /<button[^>]*type="submit" aria-disabled="true"[^>]*>.*?>Deltag i multiplayer<\/span>/);
+  assert.match(page, /<button[^>]*type="button"[^>]*aria-haspopup="dialog"[^>]*>(?:(?!<\/button>).)*>Vis kategorier<\/span>/);
   assert.match(page, /<button[^>]*type="button">(?:(?!<\/button>).)*>Log af<\/span><\/span><\/button>/);
   assertBackLink(page, "/");
   assert.doesNotMatch(page, /Test JWT|id="username"/);

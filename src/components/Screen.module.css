@@ -195,7 +195,7 @@
   30% { opacity: 1; }
 }
 .lobbyStart { align-items: center; }
-.lobbyStart > button {
+.lobbyStart > button:not([aria-haspopup]) {
   justify-self: center;
   width: min(100%, 12em);
   font-size: var(--flow-action-font-size);

@@ -39,8 +39,18 @@ test("the neutral avatar catalog contains exactly 36 optional choices", () => {
 });
 
 test("the guest name field uses the profile refresh icon for a selected avatar", () => {
-  const field = renderToStaticMarkup(createElement(DisplayNameField, { joinLayout: true, avatarId: "avatar-36" }));
+  const field = renderToStaticMarkup(createElement(DisplayNameField, { joinLayout: true, avatarId: "avatar-36", defaultValue: "Peter" }));
   assert.match(field, /aria-label="Skift avatar"[^>]*>.*?refresh\.svg/);
+  assert.doesNotMatch(field, /id="display-name-(?:avatar-)?error"/);
+});
+
+test("the guest name field shows only the missing avatar after a join attempt with a valid name", () => {
+  const field = renderToStaticMarkup(createElement(DisplayNameField, {
+    joinLayout: true, showValidation: true, defaultValue: "Peter",
+  }));
+  assert.match(field, /aria-describedby="display-name-avatar-error"/);
+  assert.match(field, /id="display-name-avatar-error"[^>]*role="alert">Vælg avatar<\/p>/);
+  assert.doesNotMatch(field, /Vælg et navn/);
 });
 
 test("lobby, both scoreboards and replay invitation show selected avatars without empty image slots", () => {
@@ -180,6 +190,8 @@ test("the multiplayer lobby offers confirmed leave and initially disables the ho
   assert.match(host, /<button[^>]*aria-haspopup="dialog"[^>]*>.*Forlad rum<\/button>/);
   assert.match(host, /<dialog[^>]*>[\s\S]*Forlade rummet\?/);
   assert.doesNotMatch(participant, />Start quiz<\/span><\/span><\/button>/);
+  assert.doesNotMatch(host, /Vis kategorier/);
+  assert.match(participant, /<button[^>]*aria-haspopup="dialog"[^>]*>(?:(?!<\/button>).)*>Vis kategorier<\/span>/);
   assert.doesNotMatch(participant, /Vi venter på flere/);
   assert.match(participant, /<img[^>]*question\.svg[^>]*\/><span>10 spørgsmål<\/span>.*<img[^>]*speed\.svg[^>]*\/><span>Tænk hurtigt!/);
   assert.doesNotMatch(participant, /Venter på, at værten starter quizzen…/);

@@ -48,7 +48,8 @@
   font-size: calc(var(--flow-heading-font-size) * 1.3);
 }
 
-.configuration:has(> .modeChoices > :nth-child(2), > .questionCounts) > h2 { margin-bottom: 5svh; }
+.configuration:has(> .modeChoices > :nth-child(2)) > h2 { margin-bottom: 5svh; }
+.configuration:has(> .questionCounts) > h2 { margin-bottom: 2svh; }
 
 .modeChoices:has(> :nth-child(2)) {
   min-height: calc(2 * var(--question-count-height) + var(--flow-card-gap));
@@ -125,7 +126,7 @@
 .questionCounts .option { text-align: center; min-height: var(--question-count-height); padding-inline: .2em; }
 .questionCounts .optionLabel { font-size: calc(var(--flow-heading-font-size) * 1.755); }
 .questionCounts .optionDescription { font-size: calc(var(--flow-small-font-size) * 1.35); white-space: nowrap; }
-.scoringModes + .questionCounts { margin-top: clamp(8px, 1.3svh, 14px); }
+.scoringModes + .questionCounts { margin-top: clamp(12px, 2.4svh, 24px); }
 
 .scoringModes .option {
   font-size: clamp(16px, 4vw, var(--flow-small-font-size));
@@ -214,6 +215,7 @@
 }
 .navigation > :is(a, button) > span { gap: .28em; }
 .navigation > button:last-child > span { flex-direction: row-reverse; }
+.navigation > button[type="submit"]:only-child { grid-column: 2; }
 
 .repeatWarning {
   padding: .55em .7em;

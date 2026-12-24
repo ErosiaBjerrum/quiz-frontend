@@ -1,0 +1,45 @@
+.trigger {
+  justify-self: center;
+  width: 70%;
+  min-height: calc(var(--touch-size) * 1.2);
+  padding-block: .7em;
+}
+
+dialog.dialog {
+  --category-icon-size: 1.65em;
+  width: min(var(--flow-wide-width), calc(var(--safe-viewport-width) - 1rem));
+}
+
+.dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--flow-card-gap);
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: .45em;
+}
+
+.header > h2 { margin: 0; }
+.header > button { flex: none; }
+
+.body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px 4px 8px;
+}
+
+.cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards > li {
+  color: var(--color-text);
+  cursor: auto;
+}

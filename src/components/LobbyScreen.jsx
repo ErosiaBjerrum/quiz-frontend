@@ -12,6 +12,7 @@ import dialogStyles from "./LeaveQuizButton.module.css";
 import useWakeLock from "./useWakeLock";
 import useQuizConnection from "./useQuizConnection";
 import ConnectionNotice from "./ConnectionNotice";
+import CategoryCatalogButton from "./CategoryCatalogButton";
 import Button from "./Button";
 import Icon from "./Icon";
 import { theme } from "../theme";
@@ -213,6 +214,7 @@ export function LobbyWaitingRoom({ roomCode, participants, numberOfQuestions, sc
         </div>
 
         <div className={screen.lobbyStart}>
+          {!isHost && <CategoryCatalogButton />}
           {isHost ? (
             <>
               <Button onClick={onStart} disabled={!canStart}>Start quiz</Button>

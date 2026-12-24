@@ -6,7 +6,8 @@ import styles from "./Avatar.module.css";
 import Icon from "./Icon";
 import { theme } from "../theme";
 
-export default function AvatarPicker({ avatarId, onChange, disabled, prominent, themed = false, fieldClassName = "", changeIcon = "edit" }) {
+export default function AvatarPicker({ avatarId, onChange, disabled, prominent, themed = false,
+  fieldClassName = "", changeIcon = "edit", anonymousPlaceholder = false, describedBy }) {
   const dialog = useRef(null);
   const titleId = useId();
   const [choices, setChoices] = useState([]);
@@ -25,9 +26,12 @@ export default function AvatarPicker({ avatarId, onChange, disabled, prominent, 
   return (
     <>
       <button type="button" className={`${styles.picker} ${prominent ? styles.prominent : ""}${themed ? ` ${styles.themedPicker}` : ""}`}
-        onClick={openPicker} disabled={disabled} aria-haspopup="dialog" aria-label={selected ? "Skift avatar" : "Vælg avatar"}>
+        onClick={openPicker} disabled={disabled} aria-haspopup="dialog" aria-label={selected ? "Skift avatar" : "Vælg avatar"}
+        aria-describedby={describedBy}>
         <span className={`${styles.avatarField} ${fieldClassName}`}>
-          {selected ? <AvatarImage avatarId={avatarId} /> : themed ? <Icon name="profile" className={styles.silhouette} /> : prominent && (
+          {selected ? <AvatarImage avatarId={avatarId} /> : themed && !anonymousPlaceholder ? (
+            <Icon name="profile" className={styles.silhouette} />
+          ) : (prominent || anonymousPlaceholder) && (
             <svg className={styles.silhouette} viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
               <circle cx="32" cy="21" r="11" />
               <path d="M10 55v-4a22 22 0 0 1 44 0v4z" />

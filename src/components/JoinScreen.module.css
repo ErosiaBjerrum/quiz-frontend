@@ -41,6 +41,11 @@
   font-size: calc(var(--flow-heading-font-size) * .8);
 }
 
+.validation {
+  color: var(--color-join-error);
+  font-size: var(--flow-small-font-size);
+}
+
 .roomInput {
   --slot-gap: clamp(5px, 2vw, 15px);
   --slot-size: min(21.6vw, calc(var(--flow-heading-font-size) * 2.376), calc((100cqw - 3 * var(--slot-gap)) / 4));
@@ -95,6 +100,18 @@
   letter-spacing: calc(var(--slot-width) + var(--slot-gap) - .48em);
   text-indent: calc((var(--slot-width) - .48em) / 2);
   opacity: 0;
+}
+
+.joinButton {
+  justify-self: center;
+  width: 70%;
+}
+
+form > .joinButton[aria-disabled="true"] {
+  cursor: not-allowed;
+  --button-hover-filter: saturate(.25);
+  filter: saturate(.25);
+  opacity: .5;
 }
 
 .guestCard .joinButton {

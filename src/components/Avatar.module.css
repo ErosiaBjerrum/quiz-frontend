@@ -256,9 +256,20 @@ dialog.dialog[open] {
   background: var(--avatar-edit-background, var(--color-name-surface));
 }
 .joinNameField .nameRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: clamp(12px, 4vw, 28px);
+  gap: .2em clamp(12px, 4vw, 28px);
 }
+
+.joinAvatarError, .joinNameError {
+  grid-row: 2;
+  align-self: start;
+  color: var(--color-join-error);
+  font-size: var(--flow-small-font-size);
+}
+.joinAvatarError { grid-column: 1; text-align: center; max-width: clamp(66px, 22vw, 118px); }
+.joinNameError { grid-column: 2; }
 
 .joinNameField .nameInput {
   --edit-icon-size: clamp(21px, 4.7vw, 34px);
@@ -311,6 +322,9 @@ dialog.dialog[open] {
   border-radius: 0;
   clip-path: var(--surface-corner);
 }
+
+.joinNameField .avatarField:not(:has(> .image)) { --surface-rim: var(--color-join-line); }
+.joinNameField .avatarField .silhouette { color: var(--color-muted); }
 
 .joinNameField .avatarField .editIcon {
   inset: auto -5px -5px auto;

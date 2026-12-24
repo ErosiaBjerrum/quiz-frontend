@@ -59,6 +59,7 @@
   --color-rank-second: var(--color-silver);
   --color-rank-third: #ffad79;
   --color-join-line: #aba0e7;
+  --color-join-error: #ff4545;
   --color-join-action: #59b6c4;
   --color-join-action-light: #9adfe2;
   --color-join-action-ink: var(--color-edge);

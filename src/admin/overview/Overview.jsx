@@ -8,7 +8,6 @@ import { categoryLink, goalOptions, goalProgress, goalState, readGoal, recentLin
 import questionsIcon from "./assets/questions.png";
 import categoriesIcon from "./assets/categories.png";
 import imagesIcon from "./assets/images.png";
-import coastline from "./assets/coastline.webp";
 import styles from "./Overview.module.css";
 
 export function OverviewActions() {
@@ -38,7 +37,6 @@ function Statistics({ data }) {
           <div><strong>{stat.value === undefined ? "—" : stat.value.toLocaleString("da-DK")}</strong><span>{stat.label}</span></div>
         </div>
       ))}
-      <img className={styles.coastline} src={coastline} alt="" />
     </section>
   );
 }

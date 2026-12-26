@@ -14,6 +14,6 @@ export const difficulties = [
 ];
 
 export const scoringModes = [
-  { value: "SPEED_BONUS", icon: "speed", label: "Hurtigere svar = flere point", lobbyLabel: "Tænk hurtigt!" },
+  { value: "SPEED_BONUS", icon: "speed", label: "Hurtigere svar = flere point", lobbyLabel: "Tænk hurtigt!", recommended: true },
   { value: "CLASSIC", icon: "classic", label: "Ingen tidsbonus", lobbyLabel: "Stille og roligt" },
 ];

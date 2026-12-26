@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
 import { createServer } from "vite";
-import { categoryBankLink, categoryNameError, loadCategoryManagement, matchingCategories } from "../src/admin/categories/categoryData.js";
+import { categoryBankLink, categoryNameError, emptyCategory, loadCategoryManagement, matchingCategories } from "../src/admin/categories/categoryData.js";
 import { validateIconFile } from "../src/admin/categories/iconUpload.js";
 
 const categories = [
@@ -19,6 +20,19 @@ const vite = await createServer({
 });
 after(() => vite.close());
 const { default: CategoryList } = await vite.ssrLoadModule("/src/admin/categories/CategoryList.jsx");
+const { default: CategoryEditor } = await vite.ssrLoadModule("/src/admin/categories/CategoryEditor.jsx");
+
+test("existing categories have no submit button and creating categories requires a submit", () => {
+  function renderEditor(draft) {
+    return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(CategoryEditor, { draft, icons: [] })));
+  }
+
+  const editor = renderEditor({ ...categories[0], iconKey: "default" });
+  assert.match(editor, /aria-label="Luk redigering"/);
+  assert.doesNotMatch(editor, /Gem ændringer|type="submit"/);
+  assert.match(editor, /<dialog.*>Annullér<\/button>/);
+  assert.match(renderEditor(emptyCategory), /type="submit"[^>]*>.*Opret kategori<\/button>/);
+});
 
 test("category rows show an accessible switch beside the current status", () => {
   for (const busy of [false, true]) {

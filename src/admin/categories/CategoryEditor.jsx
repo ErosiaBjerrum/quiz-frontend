@@ -7,14 +7,15 @@ import { categoryBankLink } from "./categoryData";
 import styles from "./CategoryManagement.module.css";
 import dialogStyles from "../../components/LeaveQuizButton.module.css";
 
-export default function CategoryEditor({ draft, selected, icons, request, busy, onChange, onSave, onDelete, onCancel, onIconUploaded, message, error, nameError }) {
+export default function CategoryEditor({ draft, selected, icons, request, busy, saving, onChange, onSaveName,
+  onCreate, onDelete, onClose, onIconUploaded, message, error, nameError }) {
   const dialog = useRef(null);
   const cancel = useRef(null);
   const editing = draft.id !== null;
 
   function submit(event) {
     event.preventDefault();
-    onSave();
+    if (!editing) onCreate();
   }
 
   function confirmDelete() {
@@ -26,12 +27,20 @@ export default function CategoryEditor({ draft, selected, icons, request, busy, 
     <section className={styles.editorPanel} aria-label={editing ? "Redigér kategori" : "Opret kategori"}>
       <div className={styles.panelHeading}>
         <h2><BankIcon name={editing ? "edit" : "category"} />{editing ? "Redigér kategori" : "Opret kategori"}</h2>
-        {editing && <button type="button" className={styles.closeEditor} aria-label="Luk redigering" disabled={busy} onClick={onCancel}><BankIcon name="close" /></button>}
+        {editing && <button type="button" className={styles.closeEditor} aria-label="Luk redigering" disabled={busy} onClick={onClose}><BankIcon name="close" /></button>}
       </div>
       <form className={styles.editorForm} onSubmit={submit} noValidate>
         <label className={styles.nameField}>Kategorinavn
           <input type="text" placeholder="Indtast kategorinavn" value={draft.name} maxLength={100} required disabled={busy}
-            aria-invalid={Boolean(nameError)} aria-describedby={nameError ? "category-name-error" : undefined} onChange={event => onChange("name", event.target.value)} />
+            aria-invalid={Boolean(nameError)} aria-describedby={nameError ? "category-name-error" : undefined}
+            onChange={event => onChange("name", event.target.value)}
+            onBlur={editing ? event => onSaveName(event.target.value) : undefined}
+            onKeyDown={editing ? event => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                event.currentTarget.blur();
+              }
+            } : undefined} />
           {nameError && <span id="category-name-error" className={styles.error}>{nameError}</span>}
         </label>
         <IconLibrary icons={icons} selected={draft.iconKey} onSelect={value => onChange("iconKey", value)} disabled={busy}
@@ -50,13 +59,11 @@ export default function CategoryEditor({ draft, selected, icons, request, busy, 
           </Link>}
         </div>
         {error && <p className={styles.error} role="alert">{error}</p>}
-        {message && <p className={styles.success} role="status"><BankIcon name="check" />{message}</p>}
-        <div className={styles.editorActions}>
-          <div className={styles.saveActions}>
-            {editing && <button type="button" className={styles.secondary} disabled={busy} onClick={onCancel}>Annullér</button>}
-            <button type="submit" className={styles.primary} disabled={busy}><ImportIcon name={editing ? "check" : "plus"} />{busy ? "Gemmer …" : editing ? "Gem ændringer" : "Opret kategori"}</button>
-          </div>
-        </div>
+        {editing && saving ? <p role="status">Gemmer …</p>
+          : message && <p className={styles.success} role="status"><BankIcon name="check" />{message}</p>}
+        {!editing && <button type="submit" className={`${styles.primary} ${styles.createButton}`} disabled={busy || saving}>
+          <ImportIcon name="plus" />{busy ? "Gemmer …" : "Opret kategori"}
+        </button>}
         {editing && <div className={styles.deleteArea}>
           <button type="button" className={styles.deleteButton} disabled={busy || !selected?.canDelete} onClick={confirmDelete}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6" /></svg>Slet kategori</button>
@@ -69,7 +76,7 @@ export default function CategoryEditor({ draft, selected, icons, request, busy, 
         <p id="delete-category-text">Vil du slette kategorien »{draft.name}« permanent?</p>
         <div className={dialogStyles.actions}>
           <button type="button" ref={cancel} className={styles.secondary} onClick={() => dialog.current.close()}>Annullér</button>
-          <button type="button" className={styles.danger} onClick={() => { dialog.current.close(); onDelete(); }}>Bekræft</button>
+          <button type="button" className={styles.danger} disabled={busy || saving} onClick={() => { dialog.current.close(); onDelete(); }}>Bekræft</button>
         </div>
       </dialog>
     </section>

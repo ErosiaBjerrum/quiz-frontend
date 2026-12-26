@@ -72,6 +72,7 @@
   --surface-depth: 0px;
   --surface-corner: var(--hero-corner);
   --surface-shadow: none;
+  --avatar-edit-background: transparent;
 }
 
 .profile .portrait .avatarFrame > img {

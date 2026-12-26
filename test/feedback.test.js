@@ -90,7 +90,7 @@ test("the multiplayer leaderboard displays server ranks and only offers the host
   assert.equal(standings, guest.match(standingsPattern)?.[0]);
   assert.equal(standings, final.match(standingsPattern)?.[0]);
   for (const { name, rank, score } of players) {
-    assert.match(standings, new RegExp(`data-rank="${rank}"[^>]*>[^]*?<strong>${name}</strong><span[^>]*>${score} <span[^>]*>point</span>`));
+    assert.match(standings, new RegExp(`data-rank="${rank}"[^>]*>(?:(?!</li>).)*<strong[^>]*><span>${name}</span></strong><span[^>]*>${score} point</span>`));
   }
   assert.ok(host.indexOf("Anders") < host.indexOf("Freja") && host.indexOf("Lea") < host.indexOf("Peter"));
   assert.match(host, /<button[^>]*>(?:(?!<\/button>).)*>Fortsæt quizzen<\/span><\/span><\/button>/);
@@ -114,13 +114,22 @@ test("the multiplayer result shows one row per player and offers only the home b
   assert.match(page, /aria-hidden="true">1\.<\/span><span[^>]*>1\. plads<\/span>/);
   assert.match(page, /aria-hidden="true">2\.<\/span><span[^>]*>2\. plads<\/span>/);
   assert.doesNotMatch(page, /medal-(?:gold|silver|bronze)/);
-  assert.match(page, /<li[^>]*data-rank="1">[^]*?<strong>Anders<\/strong><span[^>]*>3871 <span class="[^"]*pointLabel[^"]*">point<\/span>/);
-  assert.match(page, /<li[^>]*data-rank="2">[^]*?<strong>Pedro<\/strong><span[^>]*>11 <span[^>]*>point<\/span>/);
+  assert.match(page, /<li[^>]*data-rank="1">.*?<strong[^>]*><span>Anders<\/span><\/strong><span[^>]*>3871 point<\/span>/);
+  assert.match(page, /<li[^>]*data-rank="2">.*?<strong[^>]*><span>Pedro<\/span><\/strong><span[^>]*>11 point<\/span>/);
   assert.match(page, /hourglass\.svg[^]*?Bliv her, hvis I spiller igen/);
   assert.doesNotMatch(page, /Du behøver ikke indtaste rumkoden igen\./);
   assert.match(page, /<button[^>]*class="[^"]*returnLink[^"]*"[^>]*>(?:(?!<\/button>).)*>Forlad rummet<\/span><\/span><\/button>/);
   assert.equal(page.match(/<button\b/g)?.length, 1);
   assert.doesNotMatch(page, /data-rank="3"|<table|Antal spørgsmål|Dine point|Stilling efter|Fortsæt quizzen/);
+});
+
+test("the standings preserve the complete text of long names", () => {
+  const page = renderMultiplayerResult([
+    ["Alexander Kristensen", 12345, 1],
+    ["Supercalifragilisticexpialidocious", 3662, 2],
+  ]);
+  assert.match(page, /<strong[^>]*><span>Alexander Kristensen<\/span><\/strong><span[^>]*>12345 point<\/span>/);
+  assert.match(page, /<strong[^>]*><span>Supercalifragilisticexpialidocious<\/span><\/strong><span[^>]*>3662 point<\/span>/);
 });
 
 test("the final leaderboard offers the host a replay and lets invited participants answer", () => {
@@ -147,17 +156,17 @@ test("the result gives tied players the same rank and ranks distinct scores cons
   ]);
   const rows = page.match(/<li [^>]+>.*?<\/li>/g);
   assert.equal(rows.length, 10);
-  assert.match(rows[1], /data-rank="2".*<strong>Freja<\/strong>/);
-  assert.match(rows[2], /data-rank="2".*<strong>Lea<\/strong>/);
-  assert.match(rows[3], /data-rank="3".*<strong>Peter<\/strong>/);
-  assert.match(rows[4], /data-rank="3".*<strong>Noah<\/strong>/);
-  assert.match(rows[9], /data-rank="7">.*<strong>Bo<\/strong>/);
+  assert.match(rows[1], /data-rank="2".*<strong[^>]*><span>Freja<\/span><\/strong>/);
+  assert.match(rows[2], /data-rank="2".*<strong[^>]*><span>Lea<\/span><\/strong>/);
+  assert.match(rows[3], /data-rank="3".*<strong[^>]*><span>Peter<\/span><\/strong>/);
+  assert.match(rows[4], /data-rank="3".*<strong[^>]*><span>Noah<\/span><\/strong>/);
+  assert.match(rows[9], /data-rank="7">.*<strong[^>]*><span>Bo<\/span><\/strong>/);
 });
 
 test("third place follows a tie for second when the score is distinct", () => {
   const leaders = [["Gertrud", 15, 1], ["Værtus", 6, 2], ["Egon", 6, 2]];
   const bronze = renderMultiplayerResult([...leaders, ["Gunnar", 3, 3]]);
-  assert.match(bronze, /<li[^>]*data-rank="3">.*<strong>Gunnar<\/strong>/);
+  assert.match(bronze, /<li[^>]*data-rank="3">(?:(?!<\/li>).)*<strong[^>]*><span>Gunnar<\/span><\/strong>/);
 
   const silver = renderMultiplayerResult([...leaders, ["Gunnar", 6, 2]]);
   assert.equal(silver.match(/data-rank="2"/g)?.length, 3);
@@ -167,11 +176,11 @@ test("third place follows a tie for second when the score is distinct", () => {
 test("the result shows shared third place and only first place when everyone ties", () => {
   const page = renderMultiplayerResult([["Anders", 15, 1], ["Pedro", 11, 2], ["Lea", 9, 3], ["Freja", 9, 3], ["Peter", 2, 4]]);
   assert.equal(page.match(/data-rank="3"/g)?.length, 2);
-  assert.match(page, /data-rank="4">.*<strong>Peter<\/strong>/);
+  assert.match(page, /data-rank="4">(?:(?!<\/li>).)*<strong[^>]*><span>Peter<\/span><\/strong>/);
 
   const tied = renderMultiplayerResult(Array.from({ length: 10 }, (_, index) => [`Spiller ${index + 1}`, 0, 1]));
   assert.equal(tied.match(/data-rank="1"/g)?.length, 10);
-  assert.equal(tied.match(/0 <span[^>]*>point<\/span>/g)?.length, 10);
+  assert.equal(tied.match(/>0 point<\/span>/g)?.length, 10);
   assert.doesNotMatch(tied, /<table/);
 });
 

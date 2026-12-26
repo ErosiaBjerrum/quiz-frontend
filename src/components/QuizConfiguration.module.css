@@ -133,6 +133,20 @@
   padding: .35em .45em;
 }
 
+.recommended {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: .55em;
+  translate: 0 -50%;
+  padding: .18em .45em;
+  border: 2px solid var(--color-frame);
+  clip-path: var(--name-corner);
+  background: var(--color-gold);
+  color: var(--color-on-gold);
+  font-size: .9em;
+  line-height: 1;
+}
+
 .scoringModes .optionContent {
   display: grid;
   grid-template-columns: 1.5525em minmax(0, 1fr) 1.5525em;

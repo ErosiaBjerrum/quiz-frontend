@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import CategoryList from "./CategoryList";
 import CategoryEditor from "./CategoryEditor";
 import { categoryNameError, emptyCategory, loadCategoryManagement } from "./categoryData";
@@ -18,12 +18,21 @@ export default function CategoryManagement({ request, onSaved, onDeleted }) {
   const [error, setError] = useState("");
   const [nameError, setNameError] = useState("");
   const [statusFeedback, setStatusFeedback] = useState(null);
+  const [fieldFeedback, setFieldFeedback] = useState(null);
+  const [saving, setSaving] = useState(0);
+  const savedRows = useRef([]);
+  const saveQueue = useRef(Promise.resolve());
+
+  function replaceRows(categories) {
+    savedRows.current = categories;
+    setRows(categories);
+  }
 
   useEffect(() => {
     let current = true;
     loadCategoryManagement(request).then(([categories, library]) => {
       if (current) {
-        setRows(categories);
+        replaceRows(categories);
         setIcons(previous => [...library, ...previous.filter(icon => !library.some(item => item.iconKey === icon.iconKey))]);
         setLoading(false);
         setLoadError("");
@@ -45,10 +54,15 @@ export default function CategoryManagement({ request, onSaved, onDeleted }) {
   }
 
   function change(field, value) {
+    if (draft.id !== null && field !== "name") {
+      saveField(draft.id, field, value);
+      return;
+    }
     setDraft(current => ({ ...current, [field]: value }));
     setMessage("");
     setError("");
     if (field === "name") setNameError("");
+    setFieldFeedback(null);
   }
 
   const selected = rows.find(category => category.id === draft.id);
@@ -60,37 +74,53 @@ export default function CategoryManagement({ request, onSaved, onDeleted }) {
     return category;
   }
 
-  async function toggleActive(row) {
-    setBusy(true);
-    setStatusFeedback(null);
-    try {
-      const category = await saveCategory({ ...row, active: !row.active });
-      setRows(current => current.map(item => item.id === category.id ? { ...item, ...category } : item));
-      setDraft(current => current.id === category.id ? { ...current, active: category.active } : current);
-      setStatusFeedback({ message: `»${category.name}« er nu ${category.active ? "aktiv" : "inaktiv"}.` });
-    } catch (reason) {
-      setStatusFeedback({ error: `Status for »${row.name}« kunne ikke gemmes. ${reason.message}` });
-    } finally {
-      setRevision(value => value + 1);
-      setBusy(false);
-    }
+  function saveField(id, field, value, fromTable = false) {
+    if (!saving && savedRows.current.find(category => category.id === id)?.[field] === value) return;
+    const feedback = fromTable ? setStatusFeedback : setFieldFeedback;
+    feedback(null);
+    setSaving(count => count + 1);
+    saveQueue.current = saveQueue.current.then(async () => {
+      const row = savedRows.current.find(category => category.id === id);
+      try {
+        if (!row || row[field] === value) return;
+        const category = await saveCategory({ ...row, [field]: value });
+        replaceRows(savedRows.current.map(item => item.id === id ? { ...item, ...category } : item));
+        setDraft(current => current.id === id && (field !== "name" || current.name === value)
+          ? { ...current, [field]: category[field] } : current);
+        feedback({ id, message: fromTable ? `»${category.name}« er nu ${category.active ? "aktiv" : "inaktiv"}.` : "Gemt" });
+      } catch (reason) {
+        if (field === "name") {
+          setDraft(current => current.id === id && current.name === value ? { ...current, name: row.name } : current);
+        }
+        feedback({ id, error: `Ændringen for »${row.name}« kunne ikke gemmes. ${reason.message}` });
+      } finally {
+        setSaving(count => count - 1);
+      }
+    });
   }
 
-  async function save() {
-    const validation = categoryNameError(draft.name, rows, draft.id);
+  function saveName(value) {
+    if (draft.id === null) return;
+    const name = value.trim();
+    const validation = categoryNameError(name, savedRows.current, draft.id);
     setNameError(validation);
     if (validation) return;
+    setDraft(current => ({ ...current, name }));
+    saveField(draft.id, "name", name);
+  }
+
+  async function createCategory() {
+    const validation = categoryNameError(draft.name, rows, draft.id);
+    setNameError(validation);
+    if (validation || draft.id !== null || saving) return;
     setBusy(true);
     setMessage("");
     setError("");
-    const editing = draft.id !== null;
     try {
       const category = await saveCategory(draft);
       setDraft(category);
-      setRows(current => [...current.filter(row => row.id !== category.id), {
-        ...category, questionCount: selected?.questionCount ?? 0, canDelete: selected?.canDelete ?? true,
-      }]);
-      setMessage(editing ? "Ændringerne er gemt." : "Kategorien er oprettet.");
+      replaceRows([...savedRows.current, { ...category, questionCount: 0, canDelete: true }]);
+      setMessage("Kategorien er oprettet.");
       setRevision(value => value + 1);
     } catch (reason) {
       setError(reason.message);
@@ -98,13 +128,13 @@ export default function CategoryManagement({ request, onSaved, onDeleted }) {
   }
 
   async function deleteCategory() {
-    if (!selected?.canDelete) return;
+    if (!selected?.canDelete || saving) return;
     setBusy(true);
     setError("");
     try {
       await request(`categories/${selected.id}`, "DELETE");
       onDeleted(selected.id);
-      setRows(current => current.filter(row => row.id !== selected.id));
+      replaceRows(savedRows.current.filter(row => row.id !== selected.id));
       edit();
       setMessage("Kategorien er slettet.");
       setRevision(value => value + 1);
@@ -118,6 +148,8 @@ export default function CategoryManagement({ request, onSaved, onDeleted }) {
     setIcons(current => [...current.filter(item => item.iconKey !== icon.iconKey), icon]);
   }
 
+  const editorFeedback = fieldFeedback?.id === draft.id ? fieldFeedback : null;
+
   return (
     <section className={styles.management} data-admin-page="categories" aria-label="Kategoriadministration">
       <header className={`${layoutStyles.header} ${styles.pageHeader}`}>
@@ -126,9 +158,12 @@ export default function CategoryManagement({ request, onSaved, onDeleted }) {
       </header>
       {loadError ? <div className={styles.loadError} role="alert">{loadError}<button type="button" className={styles.secondary} onClick={() => { setLoading(true); setLoadError(""); setRevision(value => value + 1); }}>Prøv igen</button></div> : <>
         <CategoryList categories={rows} loading={loading} busy={busy || loading} selectedId={draft.id} onEdit={edit}
-          onToggleActive={toggleActive} statusFeedback={statusFeedback} />
+          onToggleActive={row => saveField(row.id, "active", !row.active, true)}
+          statusFeedback={fieldFeedback?.error && !editorFeedback ? fieldFeedback : statusFeedback} />
         <CategoryEditor draft={draft} selected={selected} icons={icons} request={request} busy={busy || loading}
-          onChange={change} onSave={save} onDelete={deleteCategory} onCancel={() => edit()} onIconUploaded={iconUploaded} message={message} error={error} nameError={nameError} />
+          saving={saving > 0} onChange={change} onSaveName={saveName} onCreate={createCategory}
+          onDelete={deleteCategory} onClose={() => edit()} onIconUploaded={iconUploaded}
+          message={editorFeedback?.message || message} error={editorFeedback?.error || error} nameError={nameError} />
       </>}
     </section>
   );

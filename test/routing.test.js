@@ -496,6 +496,9 @@ test("point mode cards retain their radio values and share the selected card bad
   assert.match(page, /type="radio"[^>]*checked=""[^>]*value="SPEED_BONUS"/);
   assert.match(page, /type="radio"[^>]*value="CLASSIC"/);
   assert.ok(page.indexOf('value="SPEED_BONUS"') < page.indexOf('value="CLASSIC"'));
+  const [speed, classic] = page.match(/<label\b.*?<\/label>/g);
+  assert.match(speed, />Anbefalet<\/span>/);
+  assert.doesNotMatch(classic, /Anbefalet/);
   assert.equal((page.match(/class="[^"]*checkmark[^"]*"/g) ?? []).length, 2);
 });
 

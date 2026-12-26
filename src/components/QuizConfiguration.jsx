@@ -27,7 +27,7 @@ export function Options({ name, label, options, selected, onChange, multiple = f
   return (
     <fieldset className={`${styles.options} ${className}`} disabled={disabled}>
       <legend className={styles.srOnly}>{label}</legend>
-      {options.map(({ value, label: optionLabel, description, icon, category, categoryIconKey }, index) => (
+      {options.map(({ value, label: optionLabel, description, icon, category, categoryIconKey, recommended }, index) => (
         <label className={`${theme.surface} ${theme.choice} ${styles.option}`} key={value}>
           <input
             type={multiple ? "checkbox" : "radio"}
@@ -41,6 +41,7 @@ export function Options({ name, label, options, selected, onChange, multiple = f
             {(icon || category) && <Icon name={icon} category={category} categoryIconKey={categoryIconKey} className={styles.categoryIcon} />}
             <span className={styles.optionLabel}>{optionLabel}{description && <span className={styles.optionDescription}>{description}</span>}</span>
           </span>
+          {recommended && <span className={styles.recommended}>Anbefalet</span>}
           {showDifficulty && (
             <span className={styles.coins} aria-hidden="true">
               {Array.from({ length: difficulties.length }, (_, coinIndex) => (

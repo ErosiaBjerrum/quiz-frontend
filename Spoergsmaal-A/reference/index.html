@@ -1,0 +1,76 @@
+<!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>BornQuiz · Spørgsmål · A</title><link rel="icon" href="question.svg">
+<link rel="stylesheet" href="reference.css"></head>
+<body data-mode="A">
+<div class="scene"></div><div class="wash"></div>
+<main>
+<header><div class="counter" id="counter"></div><div class="score"><img src="trophy.svg" alt=""><span id="score"></span></div><button class="exit"><img src="logout.svg" alt="">Forlad quiz</button></header>
+<div class="meter" role="progressbar" aria-label="Spørgsmål" aria-valuemin="0" aria-valuemax="5"></div>
+<div class="play">
+<section class="card">
+<div class="line"><div class="badge"><svg viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true"><path fill="#19133f" d="M7 0h6v1h3v2h2v2h1v2h1v6h-1v2h-1v2h-2v2h-3v1H7v-1H4v-2H2v-2H1v-2H0V7h1V5h1V3h2V1h3z"/><path fill="#47bffd" d="M7 2h6v1h3v2h1v2h1v6h-1v2h-2v2h-2v1H7v-1H5v-2H3v-2H2V7h1V5h1V3h2z"/><path fill="#2661bd" d="M4 13h3v2h8v2h-2v1H7v-1H5v-2H4z"/><path fill="#69e895" d="M3 5h2V3h3v2h2v2H8v2H6v2H4V9H2V7h1zm4 6h5v2h-1v2H9v2H7zm6-8h2v2h2v4h-3V7h-3V5h2z"/></svg>Geografi</div>
+<div class="meta"><span class="rank"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="level"></span></span><span class="rank"><svg class="coin" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#7d421d" d="M5 0h6v1h2v2h2v2h1v6h-1v2h-2v2h-2v1H5v-1H3v-2H1v-2H0V5h1V3h2V1h2z"/><path fill="#ffb835" d="M5 1h6v1h2v2h1v2h1v4h-1v2h-1v2h-2v1H5v-1H3v-2H2v-2H1V6h1V4h1V2h2z"/><path fill="#fff598" d="M5 2h6v2H5zM3 4h2v6H3zm4 2h2v6H7z"/></svg><span id="value"></span></span></div></div>
+<h1 tabindex="-1"></h1></section>
+<div class="answers"></div>
+</div>
+<div class="end"><p id="status" role="status"></p><button class="next" hidden>Næste →</button></div>
+</main>
+<dialog><h2>Forlad quiz?</h2><p>Din prøverunde starter forfra.</p><form method="dialog"><button value="stay">Fortsæt</button><button class="confirm" value="quit">Forlad</button></form></dialog>
+<script>
+const questions=[
+ ['Hvad hedder Sveriges hovedstad?',['Stockholm','København','Oslo','Helsinki'],0,'Meget let',1],
+ ['Hvis du tager færgen fra Ystad til Bornholm, hvilken by ankommer du så til på øens vestkyst?',['Nexø','Gudhjem','Rønne','Allinge'],2,'Let',2],
+ ['Hvilket hav ligger Bornholm i?',['Nordsøen','Østersøen','Norskehavet','Middelhavet'],1,'Meget let',1],
+ ['Hvilke to lande er forbundet af Øresundsbroen?',['Danmark og Tyskland','Norge og Sverige','Sverige og Finland','Danmark og Sverige'],3,'Let',2],
+ ['Hvilken af disse danske øer ligger længst mod øst?',['Bornholm','Christiansø','Læsø','Anholt'],1,'Middel',3]
+]
+const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
+let index=0,score=0,choice=null,finished=false
+const max=questions.reduce((a,q)=>a+q[4],0)
+function draw(){
+ const [question,answers,right,level,points]=questions[index]
+ document.body.classList.toggle('long',question.length>55||answers.some(a=>a.length>13))
+ $('#counter').textContent='Spørgsmål '+(index+1)+' af '+questions.length
+ $('#score').textContent=score+' point'
+ $('#level').textContent=level
+ $('#value').textContent=points+' point'
+ all('.bars i').forEach((el,j)=>el.classList.toggle('on',j<points))
+ $('.meter').innerHTML=questions.map((_,j)=>'<i class="'+(j<=index?'lit':'')+'"></i>').join('')
+ $('.meter').setAttribute('aria-valuenow',index+1)
+ $('h1').textContent=question
+ $('.answers').innerHTML=answers.map((answer,j)=>'<button class="answer"><span class="word">'+answer+'</span><span class="mark"></span></button>').join('')
+ all('.answer').forEach((button,j)=>button.onclick=()=>answerQuestion(j))
+ $('#status').textContent=''
+ $('.next').hidden=true
+}
+function answerQuestion(j){
+ if(choice!==null)return
+ choice=j
+ let [,answers,right,,points]=questions[index]
+ const correct=j===right
+ if(correct)score+=points
+ $('#score').textContent=score+' point'
+ all('.answer').forEach((button,k)=>{
+ button.disabled=true
+ if(k===right||j===k){
+ button.classList.add(k===right?'good':'bad')
+ button.querySelector('.mark').textContent=k===right?'✓':'×'
+ button.setAttribute('aria-label',answers[k]+(k===right?' – korrekt svar':' – forkert svar'))
+ }
+ })
+ finished=index===questions.length-1
+ $('#status').textContent=(correct?'Rigtigt! +'+points+' point':'Forkert svar')+(finished?' · '+score+' af '+max+' point':'')
+ $('.next').textContent=finished?'Spil igen':'Næste →'
+ $('.next').hidden=false
+ if(document.activeElement===document.body&&window.matchMedia('(pointer:fine)').matches)$('.next').focus({preventScroll:true})
+}
+function advance(reset=false){
+ if(reset||index===questions.length-1){index=0;score=0}else index++
+ choice=null;finished=false;draw()
+ window.scrollTo(0,0)
+}
+$('.next').onclick=()=>advance()
+const dialog=$('dialog')
+$('.exit').onclick=()=>{dialog.returnValue='stay';dialog.showModal()}
+dialog.onclose=()=>{if(dialog.returnValue==='quit')advance(true)}
+draw()
+</script></body></html>

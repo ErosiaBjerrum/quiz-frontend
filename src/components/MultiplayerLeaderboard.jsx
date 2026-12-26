@@ -1,12 +1,49 @@
+import { useLayoutEffect, useRef } from "react";
 import screen from "./Screen.module.css";
 import styles from "./MultiplayerLeaderboard.module.css";
-import { PlayerName } from "./Avatar";
+import { AvatarImage } from "./Avatar";
 import LeaveQuizButton from "./LeaveQuizButton";
 import Icon from "./Icon";
 import Button from "./Button";
 import { theme } from "../theme";
 
 const pointFormat = new Intl.NumberFormat("da-DK", { useGrouping: false, maximumFractionDigits: 0 });
+const minimumNameSize = 20;
+
+function StandingName({ name }) {
+  const nameRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const text = nameRef.current;
+    const line = text.parentElement;
+
+    function fitName() {
+      text.style.fontSize = "";
+      // Measure the full text before the browser applies ellipsis.
+      line.style.textOverflow = "clip";
+      const availableWidth = line.getBoundingClientRect().width;
+      let size = parseFloat(getComputedStyle(text).fontSize);
+
+      while (size > minimumNameSize && text.getBoundingClientRect().width > availableWidth) {
+        size = Math.max(minimumNameSize, size - 1);
+        text.style.fontSize = `${size}px`;
+      }
+      line.style.textOverflow = "";
+    }
+
+    fitName();
+    const observer = new ResizeObserver(fitName);
+    observer.observe(line);
+    document.fonts.addEventListener("loadingdone", fitName);
+
+    return () => {
+      observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", fitName);
+    };
+  }, [name]);
+
+  return <strong className={styles.standingName}><span ref={nameRef}>{name}</span></strong>;
+}
 
 function MultiplayerLeaderboard({ players, progress, error, onContinue, onHome, onReplay, onAcceptReplay, onDeclineReplay,
   connectionNotice, actionsDisabled, waitingForHost, soloChoice, leaveRole }) {
@@ -31,8 +68,11 @@ function MultiplayerLeaderboard({ players, progress, error, onContinue, onHome, 
           <li key={name} className={theme.surface} data-rank={rank}>
             <span className={styles.rank} aria-hidden="true">{rank}.</span>
             <span className={styles.visuallyHidden}>{rank}. plads</span>
-            <strong><PlayerName name={name} avatarId={avatarId} /></strong>
-            <span className={styles.standingScore}>{pointFormat.format(score)} <span className={styles.pointLabel}>point</span></span>
+            <AvatarImage avatarId={avatarId} />
+            <div className={styles.standingDetails}>
+              <StandingName name={name} />
+              <span className={styles.standingScore}>{pointFormat.format(score)} point</span>
+            </div>
           </li>
         ))}
       </ol>

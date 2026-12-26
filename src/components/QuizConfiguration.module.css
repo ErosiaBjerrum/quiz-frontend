@@ -41,40 +41,36 @@
   gap: var(--flow-card-gap);
 }
 
-.modeChoices:has(> :only-child) { grid-template-columns: minmax(0, 1fr); width: min(100%, 12em); justify-self: center; }
+.modeChoices { grid-template-columns: minmax(0, 1fr); gap: max(14px, var(--flow-card-gap)); }
 
 .configuration:has(> .modeChoices, > .questionCounts, .difficultyOptions) > h2,
 .categoryStep > h2 {
   font-size: calc(var(--flow-heading-font-size) * 1.3);
 }
 
-.configuration:has(> .modeChoices > :nth-child(2)) > h2 { margin-bottom: 5svh; }
-.configuration:has(> .questionCounts) > h2 { margin-bottom: 2svh; }
-
-.modeChoices:has(> :nth-child(2)) {
-  min-height: calc(2 * var(--question-count-height) + var(--flow-card-gap));
-  grid-template-rows: max-content;
-}
+.configuration:has(> .modeChoices, > .questionCounts) > h2 { margin-bottom: 2svh; }
 
 .modeCard {
-  --mode-icon-size: clamp(81.6px, 18vw, 129.6px);
-  min-height: clamp(146px, 22svh, 210px);
-  font-size: var(--flow-action-font-size);
-  padding: .6em .35em;
+  min-height: clamp(98px, 16svh, 156px);
+  font-size: calc(var(--flow-action-font-size) * 1.3);
+  padding: .4em;
 }
 
-.modeCard > span { flex-direction: column; gap: .35em; }
-.modeChoices:has(> :nth-child(2)) .modeCard > span > span { font-size: 1.3em; }
-.modeChoices:has(> :nth-child(2)) .multiplayerMode > span > span {
-  translate: 0 calc(var(--mode-icon-size) * -.1);
+.modeCard > span {
+  display: grid;
+  grid-template-columns: 35% 60%;
+  gap: 5%;
+  max-width: min(91%, 10em);
+  margin: auto;
 }
-.modeCard img { width: var(--mode-icon-size); height: auto; aspect-ratio: 1; }
-.multiplayerMode img { width: calc(var(--mode-icon-size) * 1.2); }
+.modeCard img { width: 100%; height: clamp(65px, 11svh, 120px); object-fit: contain; }
+.modeDescription { display: block; margin-top: .12em; font-size: .8em; color: var(--color-muted); }
 
 .guestName {
   --avatar-edit-background: transparent;
   gap: .45em;
 }
+.guestName input::placeholder { font-size: min(6vw, 1em); }
 
 .options, .selectionGroup {
   min-width: 0;
@@ -126,6 +122,27 @@
 .questionCounts .option { text-align: center; min-height: var(--question-count-height); padding-inline: .2em; }
 .questionCounts .optionLabel { font-size: calc(var(--flow-heading-font-size) * 1.755); }
 .questionCounts .optionDescription { font-size: calc(var(--flow-small-font-size) * 1.35); white-space: nowrap; }
+
+.configuration:has(.teamCounts) > h2 { margin-bottom: 0; }
+.configuration:has(.teamCounts) .questionCounts {
+  --question-count-height: clamp(72px, 10svh, 106px);
+}
+.configuration:has(.teamCounts) .questionCounts .option { padding-block: .3em; }
+.configuration:has(.teamCounts) .questionCounts .optionLabel { font-size: var(--flow-heading-font-size); }
+.configuration:has(.teamCounts) .optionDescription { font-size: var(--flow-font-size); }
+
+.teamCounts { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.teamCounts legend {
+  margin: 0 auto .35em;
+  font-size: var(--flow-heading-font-size);
+}
+.teamCounts .option {
+  padding: .35em 0 .1em;
+  min-height: max(54px, 2em);
+  font-size: var(--flow-heading-font-size);
+  text-align: center;
+}
+.teamCounts .checkmark { inset: 9px 9px auto auto; font-size: .42em; }
 
 .options.difficultyOptions {
   grid-template-columns: minmax(0, 1fr);
@@ -207,7 +224,7 @@
   font-size: var(--flow-small-font-size);
 }
 
-.srOnly, .option input {
+.srOnly, .options:not(.teamCounts) > legend, .option input {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -225,12 +242,23 @@
   .questionOrderOptions .option { padding-inline: .25em; }
 }
 
+@media (max-width: 373px) {
+  .teamCounts { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px 9px; }
+  .teamCounts .option { grid-column: span 2; padding-top: .1em; }
+  .teamCounts .option:nth-of-type(5) { grid-column: 2 / span 2; }
+}
+
 @media (max-width: 365px) {
+  .modeCard { font-size: 8.5vw; }
+  .navigation > :is(a, button) { padding-inline: .15em; }
   .difficultyOptions .option { gap: .25em; }
   .difficultyOptions .optionLabel { font-size: calc(var(--flow-font-size) * 1.2); }
-  .navigation > :is(a, button) { padding-inline: .15em; }
   .navigation > :is(a, button) > span { gap: .15em; }
   .navigation img { width: .85em; height: .85em; }
+}
+
+@media (max-width: 319px) {
+  .navigation > :is(a, button) { width: 100%; }
 }
 
 @media (min-width: 441px) and (max-width: 600px) {
@@ -241,5 +269,5 @@
 
 @media (min-width: 1200px) and (min-height: 1100px) {
   .configuration { --difficulty-face-size: 76px; }
-  .modeCard { min-height: 260px; --mode-icon-size: 174px; }
+  .modeCard { min-height: 190px; }
 }

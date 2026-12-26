@@ -1,8 +1,9 @@
 import { useId } from "react";
 import Icon from "./Icon";
+import { teamColors } from "../theme";
 import styles from "./QuestionProgress.module.css";
 
-function QuestionProgress({ progress: { current, total }, totalScore, label = "Spørgsmål", children, variant }) {
+function QuestionProgress({ progress: { current, total }, totalScore, teamNumber, teamName, label = "Spørgsmål", children, variant }) {
   const labelId = useId();
 
   if (variant === "game") {
@@ -10,7 +11,11 @@ function QuestionProgress({ progress: { current, total }, totalScore, label = "S
       <header className={styles.gameProgress}>
         <div className={styles.gameLabels}>
           <p className={styles.gameCounter} id={labelId}>{label} <span className={styles.gameCounterNumber}>{current}/{total}</span></p>
-          {totalScore != null && <p className={styles.gameScore}><Icon name="trophy" />{totalScore} point</p>}
+          {teamNumber ? (
+            <p className={`${styles.gameScore} ${styles.teamName}`} style={{ color: teamColors[teamNumber - 1] }}>
+              {teamName}
+            </p>
+          ) : totalScore != null && <p className={styles.gameScore}><Icon name="trophy" />{totalScore} point</p>}
           {children && <div className={styles.gameAction}>{children}</div>}
         </div>
         <div className={styles.meter}>

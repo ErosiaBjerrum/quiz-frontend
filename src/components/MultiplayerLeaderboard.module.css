@@ -91,6 +91,44 @@
   line-height: 1;
   white-space: nowrap;
 }
+
+.standings > .team {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  padding-block: .45em;
+  overflow-wrap: anywhere;
+}
+.teamColor {
+  width: 1em;
+  height: 1em;
+  border: 2px solid var(--color-text);
+}
+.teamDetails {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: .5em;
+  font-size: 1.3em;
+}
+.teamScore { color: var(--color-text); }
+.members {
+  grid-column: 1 / -1;
+  padding: .2em 0 0;
+  margin: 0;
+  border-top: 2px solid var(--color-divider);
+}
+.members > li {
+  display: flex;
+  align-items: center;
+  gap: .45em;
+  padding-block: .15em;
+}
+.members img { width: 1.45em; height: 1.45em; }
+.memberName { flex: 1; }
+.memberName small { display: block; color: var(--color-standings-detail); }
+.memberScore { color: var(--color-standings-detail); font-size: var(--flow-small-font-size); }
+
 .home, .replayActions {
   justify-self: center;
   width: 65%;

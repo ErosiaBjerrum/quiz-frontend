@@ -8,14 +8,16 @@ import Icon from "./Icon";
 import { theme } from "../theme";
 import screen from "./Screen.module.css";
 import styles from "./QuizConfiguration.module.css";
-import { difficulties, isMultiplayerNameValid } from "./quizSettings";
+import { difficulties, isMultiplayerNameValid, quizRequest, selectGameMode } from "./quizSettings";
 import { requestCategories } from "./quizData";
 
 const steps = ["Hvem spiller med?", "Hvor quizsulten er du?", "Vælg én eller flere sværhedsgrader", "Vælg én eller flere kategorier"];
 const modes = [
   { value: "singleplayer", label: "Bare mig", icon: "singleplayer" },
-  { value: "multiplayer", label: "Vi er flere", icon: "group" },
+  { value: "multiplayer", label: "Vi er flere", description: "Alle mod alle", icon: "group" },
+  { value: "teams", label: "Vi er flere", description: "Hold", icon: "group" },
 ];
+const teamCounts = [2, 3, 4, 5, 6, 7, 8].map(count => ({ value: count, label: String(count) }));
 const questionCounts = [5, 10, 15, 20, 30, 50].map((count) => ({ value: count, label: String(count), description: "spørgsmål" }));
 const questionOrderSelectionEnabled = false;
 const questionOrders = [
@@ -26,7 +28,7 @@ const questionOrders = [
 export function Options({ name, label, options, selected, onChange, multiple = false, showDifficulty = false, className = "", disabled = false }) {
   return (
     <fieldset className={`${styles.options} ${className}`} disabled={disabled}>
-      <legend className={styles.srOnly}>{label}</legend>
+      <legend>{label}</legend>
       {options.map(({ value, label: optionLabel, description, icon, category, categoryIconKey }, index) => (
         <label className={`${theme.surface} ${theme.choice} ${styles.option}`} key={value}>
           <input
@@ -95,10 +97,9 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
   const guestNameStep = step === "guestName";
   const stepIndex = guestNameStep ? 0 : step;
   const title = guestNameStep ? "Vi er flere" : steps[stepIndex];
-  const multiplayer = settings.mode === "multiplayer";
+  const multiplayer = settings.mode === "multiplayer" || settings.mode === "teams";
   const needsGuestName = multiplayer && !user && !replay;
-  const username = needsGuestName ? settings.guestName.trim() : "Gæst";
-  const nameInvalid = needsGuestName && !isMultiplayerNameValid(username);
+  const nameInvalid = needsGuestName && !isMultiplayerNameValid(settings.guestName);
   const finalStep = step === steps.length - 1;
   const validSteps = [
     settings.mode !== null && !nameInvalid,
@@ -136,8 +137,8 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
   }
 
   function chooseMode(mode) {
-    changeSetting("mode", mode);
-    setStep(mode === "multiplayer" && !user ? "guestName" : 1);
+    setSettings(previous => selectGameMode(previous, mode));
+    setStep(mode !== "singleplayer" && !user ? "guestName" : 1);
   }
 
   function goBack() {
@@ -163,14 +164,7 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
       return;
     }
 
-    onStart({
-      username: user || replay ? undefined : username,
-      ...(needsGuestName && { avatarId: settings.guestAvatarId }),
-      numberOfQuestions: settings.numberOfQuestions,
-      difficulties: settings.difficultyLevels,
-      categoryIds: settings.categoryIds,
-      questionOrder: settings.questionOrder,
-    }, multiplayer);
+    onStart(quizRequest(settings, user, replay), multiplayer);
   }
 
   return (
@@ -190,9 +184,11 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
         {connectionNotice}
         {step === 0 && (
           <div className={styles.modeChoices}>
-            {modes.map(({ value, label, icon }) => (
-              <Button key={value} variant="answer" className={`${styles.modeCard} ${value === "multiplayer" ? styles.multiplayerMode : ""}`} icon={icon}
-                onClick={() => chooseMode(value)}>{label}</Button>
+            {modes.map(({ value, label, description, icon }) => (
+              <Button key={value} variant="answer" className={styles.modeCard} icon={icon} onClick={() => chooseMode(value)}>
+                {label}
+                {description && <span className={styles.modeDescription}>{description}</span>}
+              </Button>
             ))}
           </div>
         )}
@@ -207,9 +203,15 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
         )}
 
         {step === 1 && (
-          <Options name="question-count" label="Antal spørgsmål" className={styles.questionCounts}
-            options={questionCounts}
-            selected={settings.numberOfQuestions} onChange={(value) => changeSetting("numberOfQuestions", value)} />
+          <>
+            <Options name="question-count" label="Antal spørgsmål" className={styles.questionCounts}
+              options={questionCounts}
+              selected={settings.numberOfQuestions} onChange={(value) => changeSetting("numberOfQuestions", value)} />
+            {settings.mode === "teams" && (
+              <Options name="team-count" label="Antal hold" className={styles.teamCounts}
+                options={teamCounts} selected={settings.teamCount} onChange={(value) => changeSetting("teamCount", value)} />
+            )}
+          </>
         )}
         {step === 2 && (
           <>

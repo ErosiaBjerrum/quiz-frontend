@@ -5,7 +5,7 @@ import { AvatarImage } from "./Avatar";
 import LeaveQuizButton from "./LeaveQuizButton";
 import Icon from "./Icon";
 import Button from "./Button";
-import { theme } from "../theme";
+import { teamColors, theme } from "../theme";
 
 const pointFormat = new Intl.NumberFormat("da-DK", { useGrouping: false, maximumFractionDigits: 0 });
 const minimumNameSize = 20;
@@ -45,9 +45,35 @@ function StandingName({ name }) {
   return <strong className={styles.standingName}><span ref={nameRef}>{name}</span></strong>;
 }
 
+function TeamStanding({ team }) {
+  return (
+    <>
+      <span className={styles.teamColor} aria-hidden="true" style={{ backgroundColor: teamColors[team.teamNumber - 1] }} />
+      <div className={styles.teamDetails}>
+        <strong>{team.name}</strong>
+        <span className={styles.teamScore}>{pointFormat.format(team.score)} point</span>
+      </div>
+      <ul className={styles.members} role="list">
+        {team.members.map(({ name, score, avatarId, leftGame }) => (
+          <li key={name}>
+            <AvatarImage avatarId={avatarId} />
+            <span className={styles.memberName}>{name}{leftGame && <small>Udtrådt</small>}</span>
+            <span className={styles.memberScore}>{pointFormat.format(score)} point</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function MultiplayerLeaderboard({ players, progress, error, onContinue, onHome, onReplay, onAcceptReplay, onDeclineReplay,
   connectionNotice, actionsDisabled, waitingForHost, soloChoice, leaveRole }) {
   const isFinal = progress === undefined;
+  const showTeams = players.every(row => Array.isArray(row.members));
+
+  useLayoutEffect(() => {
+    if (showTeams) document.body.scrollTo(0, 0);
+  }, [showTeams]);
 
   return (
     <main className={`${styles.leaderboard} ${isFinal ? styles.final : styles.intermediate}`}>
@@ -64,15 +90,19 @@ function MultiplayerLeaderboard({ players, progress, error, onContinue, onHome, 
       {connectionNotice}
 
       <ol className={styles.standings} role="list">
-        {players.map(({ name, score, rank, avatarId }) => (
-          <li key={name} className={theme.surface} data-rank={rank}>
-            <span className={styles.rank} aria-hidden="true">{rank}.</span>
-            <span className={styles.visuallyHidden}>{rank}. plads</span>
-            <AvatarImage avatarId={avatarId} />
-            <div className={styles.standingDetails}>
-              <StandingName name={name} />
-              <span className={styles.standingScore}>{pointFormat.format(score)} point</span>
-            </div>
+        {players.map(row => (
+          <li key={row.name} className={showTeams ? `${theme.surface} ${styles.team}` : theme.surface} data-rank={row.rank}>
+            <span className={styles.rank} aria-hidden="true">{row.rank}.</span>
+            <span className={styles.visuallyHidden}>{row.rank}. plads</span>
+            {showTeams ? <TeamStanding team={row} /> : (
+              <>
+                <AvatarImage avatarId={row.avatarId} />
+                <div className={styles.standingDetails}>
+                  <StandingName name={row.name} />
+                  <span className={styles.standingScore}>{pointFormat.format(row.score)} point</span>
+                </div>
+              </>
+            )}
           </li>
         ))}
       </ol>

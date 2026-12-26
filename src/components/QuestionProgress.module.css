@@ -111,6 +111,16 @@
 
 .gameScore img { width: 1.15em; height: 1.15em; }
 
+.teamName {
+  justify-self: start;
+  max-width: 100%;
+  padding: .12em .4em;
+  background: var(--color-team-ink);
+  clip-path: var(--name-corner);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .meter {
   position: relative;
   height: var(--quiz-progress-height);

@@ -10,6 +10,7 @@
   --color-muted: #4b4066;
   --color-leave: #59162b;
   --color-name: #49365f;
+  --color-team-ink: #090d24;
   --color-name-surface: #eee3fb;
   --color-name-border: #9c87b2;
   --name-corner: polygon(0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0,
@@ -131,8 +132,8 @@
   --quiz-counter-font-size: calc(var(--quiz-header-font-size) * 2);
   --quiz-counter-label-font-size: calc(var(--quiz-header-font-size) * 1.35);
   --quiz-leave-font-size: calc(var(--quiz-header-font-size) * 1.2);
-  --quiz-badge-font-size: clamp(29px, 3.6vw, 38.4px);
-  --quiz-meta-font-size: clamp(24.7px, 2.6vw, 31.2px);
+  --quiz-badge-font-size: clamp(20px, 6vw, 29px);
+  --quiz-meta-font-size: calc(var(--quiz-badge-font-size) * .86);
   --quiz-difficulty-icon-size: 1.25em;
   --quiz-timer-size: calc(clamp(54px, 9svh, 104px) * .85);
   --quiz-timeout-font-size: clamp(21px, min(6.6vw, calc(var(--quiz-timer-size) * .55)), 44px);
@@ -151,14 +152,14 @@
   --quiz-card-answer-gap: calc(var(--quiz-section-gap) * .8);
   --quiz-answer-gap: clamp(12px, 1.8svh, 20px);
   --quiz-answer-height: calc(clamp(56px, 8.2svh, 88px) * .88);
-  --quiz-card-padding: 35px clamp(14px, 4vw, 36px) 24px;
-  --quiz-badge-offset: -65px;
-  --quiz-badge-protrusion: 30px;
-  --quiz-badge-padding: 10px 29px 12px;
-  --quiz-badge-bottom: 16px;
+  --quiz-card-padding-bottom: clamp(16px, 4.5vw, 24px);
+  --quiz-image-max-height: min(29svh, 50svh - 14rem);
+  --quiz-badge-protrusion: calc(var(--quiz-badge-font-size) * .59 + 9px);
+  --quiz-badge-padding: clamp(10px, 4vw - 5px, 29px);
+  --quiz-badge-bottom: clamp(7px, 2vw, 14px);
   --quiz-answer-padding: 12px;
   --quiz-named-answer-padding: max(15px, .42em);
-  --quiz-meta-gap: 14px;
+  --quiz-meta-gap: clamp(6px, 2vw, 14px);
   --quiz-progress-height: 13px;
   --quiz-progress-gap: 3px;
   --quiz-progress-shadow: 0 2px var(--color-edge);
@@ -294,6 +295,21 @@
   color: var(--color-primary-ink);
 }
 
+.difficultyBadge {
+  --surface-rim: var(--color-on-gold);
+  --surface-light: color-mix(in srgb, var(--surface-fill) 40%, white);
+  --surface-shade: color-mix(in srgb, var(--surface-fill) 78%, var(--surface-rim));
+  --surface-depth: 2px;
+  --reveal-color: var(--surface-rim);
+  color: var(--surface-rim);
+}
+
+.difficultyBadge[data-difficulty="VERY_EASY"] { --surface-fill: #E2F8D5; }
+.difficultyBadge[data-difficulty="EASY"]      { --surface-fill: #B9E9B5; }
+.difficultyBadge[data-difficulty="MEDIUM"]    { --surface-fill: #FFF0AB; }
+.difficultyBadge[data-difficulty="HARD"]      { --surface-fill: #FFD1A1; }
+.difficultyBadge[data-difficulty="VERY_HARD"] { --surface-fill: #FFB9B9; }
+
 .timeoutBanner {
   --surface-fill: var(--color-incorrect);
   --surface-light: var(--color-incorrect-light);
@@ -427,16 +443,18 @@
   .theme {
     --quiz-header-font-size: 17px;
     --quiz-counter-font-size: 31px;
-    --quiz-meta-gap: 7px;
   }
+}
+
+@media (min-width: 800px) {
+  .theme { --quiz-badge-font-size: clamp(29px, 3.6vw, 38.4px); }
 }
 
 @media (max-height: 700px) {
   .theme {
     --quiz-top-space: calc(var(--quiz-badge-protrusion) + 1px);
     --quiz-section-gap: 15px;
-    --quiz-card-padding: 35px clamp(14px, 4vw, 36px) 13px;
-    --quiz-badge-bottom: 9px;
+    --quiz-image-max-height: calc(50svh - 11rem);
     --quiz-answer-gap: 10px;
     --quiz-answer-height: max(var(--touch-size), calc(49px * .88));
     --quiz-answer-padding: 9px 12px;
@@ -447,16 +465,13 @@
   .theme {
     --quiz-width: 1320px;
     --quiz-header-font-size: clamp(32px, 2vw, 52px);
-    --quiz-meta-font-size: calc(var(--quiz-header-font-size) * 1.3);
     --quiz-badge-font-size: calc(var(--quiz-header-font-size) * 1.2);
     --quiz-footer-font-size: var(--quiz-header-font-size);
     --quiz-question-font-size: calc(clamp(50px, 3.4vw, 76px) * .92);
     --quiz-long-question-font-size: var(--quiz-question-font-size);
     --quiz-answer-font-size: calc(clamp(35px, 2.4vw, 55px) * .95);
     --quiz-answer-height: calc(7svh * .88);
-    --quiz-card-padding: 58px clamp(14px, 4vw, 36px);
-    --quiz-badge-offset: -105px;
-    --quiz-badge-protrusion: 47px;
+    --quiz-card-padding-bottom: 36px;
     --quiz-top-space: clamp(85px, 12svh, 260px);
     --quiz-answer-gap: 26px;
   }

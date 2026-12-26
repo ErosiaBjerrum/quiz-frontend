@@ -5,7 +5,7 @@ import QuestionTimer from "./QuestionTimer";
 import LeaveQuizButton from "./LeaveQuizButton";
 import Button from "./Button";
 import Icon from "./Icon";
-import { theme, DifficultyIndicator } from "../theme";
+import { theme, teamColors, DifficultyIndicator } from "../theme";
 import { difficulties } from "./quizSettings";
 import { deadlinePassedMessage } from "./quizData";
 import { API_URL } from "../backendConfig";
@@ -27,7 +27,7 @@ function RevealedText({ text, elapsed, characterMillis = 1, visibleFromStart = f
   );
 }
 
-function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, leaveRole, timing, presentation, selectedAnswerId,
+function QuestionScreen({ question, progress, totalScore, teamNumber, teamName, onAnswer, onLeave, leaveRole, timing, presentation, selectedAnswerId,
   answerRegistered, error, feedback, onNext, nextLabel, connectionNotice, connectionLocked, nextDisabled, waitingForHost, soloChoice, multiplayer = false, onTimeout }) {
   const [now, setNow] = useState(() => performance.now());
   const presenting = Boolean(presentation && !feedback && now < timing.startTime);
@@ -53,8 +53,7 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
   const difficultyIndex = difficulties.findIndex(({ value }) => value === question.difficulty);
   const answersLocked = presenting || connectionLocked || answerRegistered || selectedAnswerId !== undefined || Boolean(feedback);
   const timedOut = timing && feedback?.correct === false && !answerRegistered;
-  const earnedPoints = feedback?.correct && feedback.pointsEarned > 0;
-  const showFeedbackSlot = !multiplayer || earnedPoints;
+  const earnedPoints = !multiplayer && feedback?.correct && feedback.pointsEarned > 0;
   const feedbackClass = feedback?.correct ? styles.feedbackCorrect : styles.feedbackIncorrect;
   const opponentAnswers = feedback?.opponentAnswers ?? [];
   const missedAnswers = opponentAnswers.filter(({ answerId }) => answerId === null).map(({ name }) => name);
@@ -62,7 +61,7 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
 
   return (
     <main className={`${theme.theme} ${styles.questionPage} ${timing ? styles.timedQuestion : ""}`}>
-      <QuestionProgress progress={progress} totalScore={totalScore} variant="game">
+      <QuestionProgress progress={progress} totalScore={totalScore} teamNumber={teamNumber} teamName={teamName} variant="game">
         {onLeave && <LeaveQuizButton onLeave={onLeave} role={leaveRole} variant="game" />}
       </QuestionProgress>
       <div className={styles.play}>
@@ -77,20 +76,18 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
           </div>
         )}
         <section className={`${theme.surface} ${styles.card}`}>
-          {question.category && (
-            <p className={`${theme.surface} ${theme.badge} ${styles.questionCategory}`}>
-              <Icon category={question.category} categoryIconKey={question.categoryIconKey} className={styles.questionCategoryIcon} />
-              <span>{question.category}</span>
-            </p>
-          )}
           <div className={styles.questionMeta}>
+            {question.category && (
+              <p className={`${theme.surface} ${theme.badge} ${styles.questionCategory}`}>
+                <Icon category={question.category} categoryIconKey={question.categoryIconKey} className={styles.questionCategoryIcon} />
+                <span>{question.category}</span>
+              </p>
+            )}
             {difficultyIndex >= 0 && (
-              <p className={styles.difficulty}>
-                <span className={styles.questionDetail}>
-                  <DifficultyIndicator level={difficultyIndex + 1} />
-                  <span><RevealedText text={presentation?.difficultyLabel ?? difficulties[difficultyIndex].label}
-                    elapsed={Math.max(0, elapsed)} characterMillis={presentation?.metadataCharacterMillis} visibleFromStart /></span>
-                </span>
+              <p className={`${theme.surface} ${theme.difficultyBadge} ${styles.difficulty}`} data-difficulty={question.difficulty}>
+                <DifficultyIndicator level={difficultyIndex + 1} />
+                <span><RevealedText text={presentation?.difficultyLabel ?? difficulties[difficultyIndex].label}
+                  elapsed={Math.max(0, elapsed)} characterMillis={presentation?.metadataCharacterMillis} visibleFromStart /></span>
               </p>
             )}
           </div>
@@ -110,7 +107,7 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
             const state = correct ? "correct" : incorrect ? "incorrect"
               : !feedback && selected ? "selected" : undefined;
             const description = correct ? "rigtigt svar" : incorrect ? "dit forkerte svar" : selected ? "dit valg" : "";
-            const opponents = opponentAnswers.filter(({ answerId }) => answerId === answer.id).map(({ name }) => name);
+            const opponents = opponentAnswers.filter(({ answerId }) => answerId === answer.id);
             return (
               <Button
                 className={styles.answer}
@@ -119,12 +116,17 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
                 key={answer.id}
                 onClick={() => onAnswer(answer.id)}
                 disabled={answersLocked}
-                aria-label={description ? [answer.text, description, ...opponents].join(", ") : undefined}
+                aria-label={description ? [answer.text, description, ...opponents.map(player => player.name)].join(", ") : undefined}
               >
                 <span className={styles.answerText}>{answer.text}</span>
                 {opponents.length > 0 && (
                   <span className={styles.opponentAnswers}>
-                    {opponents.map(name => <span className={`${styles.opponentName} ${theme.nameChip}`} key={name}>{name}</span>)}
+                    {opponents.map(player => (
+                      <span key={player.name} className={`${styles.opponentName} ${theme.nameChip} ${player.teamNumber ? styles.teamChip : ""}`}
+                        style={player.teamNumber ? { "--color-name-surface": teamColors[player.teamNumber - 1] } : undefined}>
+                        {player.name}
+                      </span>
+                    ))}
                   </span>
                 )}
                 {(correct || incorrect) && <Icon className={styles.answerMark} name={correct ? "correct" : "incorrect"} />}
@@ -147,7 +149,7 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
             </p>
           )}
           <div className={styles.questionFeedback} aria-hidden={!feedback}>
-            <div className={`${styles.feedbackMessage} ${showFeedbackSlot ? "" : styles.visuallyHidden}`}>
+            <div className={`${styles.feedbackMessage} ${multiplayer ? styles.visuallyHidden : ""}`}>
               {feedback && !timedOut && (
                 <p className={`${styles.roundFeedback} ${theme.feedbackReveal} ${feedbackClass}`} role="status">
                   <strong className={styles.visuallyHidden}>

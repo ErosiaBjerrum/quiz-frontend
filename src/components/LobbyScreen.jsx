@@ -1,9 +1,11 @@
-import { useEffect, useRef, useCallback, useId } from "react";
+import { useEffect, useRef, useCallback, useId, useState } from "react";
 import QuestionScreen from "./QuestionScreen";
 import MultiplayerLeaderboard from "./MultiplayerLeaderboard";
 import LeaveQuizButton from "./LeaveQuizButton";
 import QuizInterrupted from "./QuizInterrupted";
 import QuizConfiguration from "./QuizConfiguration";
+import TeamSetup from "./TeamSetup";
+import { prepareTeams, startCommand } from "./teamAssignments";
 import { PlayerName } from "./Avatar";
 import screen from "./Screen.module.css";
 import countdownStyles from "./StartCountdown.module.css";
@@ -49,8 +51,8 @@ function LobbyScreen({ room: initialRoom, onLeave }) {
     }
   }
 
-  function startQuiz(skipPending = false) {
-    if (sendCommand(skipPending ? "START_WITHOUT_PENDING" : "START")) {
+  function startQuiz(teams, skipPending = false) {
+    if (sendCommand(startCommand(teams, skipPending))) {
       setGame((previous) => ({ ...previous, error: null, confirmation: undefined }));
     }
   }
@@ -107,6 +109,8 @@ function LobbyScreen({ room: initialRoom, onLeave }) {
         key={`${room.sessionId}-${game.progress.current}`}
         question={game.question}
         progress={game.progress}
+        teamNumber={game.teamNumber}
+        teamName={game.teamName}
         onAnswer={submitAnswer}
         onLeave={leaveRoom}
         leaveRole={leaveRole}
@@ -128,15 +132,18 @@ function LobbyScreen({ room: initialRoom, onLeave }) {
   }
 
   return (
-    <LobbyWaitingRoom roomCode={room.roomCode} participants={game.participants ?? []} avatarIds={game.avatarIds}
+    <LobbyWaitingRoom key={isHost && game.teamCount ? room.sessionId : "waiting"}
+      roomCode={room.roomCode} participants={game.participants ?? []} avatarIds={game.avatarIds}
       numberOfQuestions={game.numberOfQuestions ?? room.numberOfQuestions}
+      teamCount={game.teamCount ?? room.teamCount}
+      teamNames={game.teamNames} participantIds={game.participantIds} previousTeams={room.previousTeams}
+      disconnectedNames={presence.disconnectedNames}
       isHost={isHost} canStart={connected && game.canStart === true} connecting={!connected}
       connectionNotice={notice} hostPresent={!waitingForHost}
       pendingNames={game.pendingNames} configuring={game.configuring}
       confirmation={game.confirmation}
       onCancelConfirmation={() => setGame(previous => ({ ...previous, confirmation: undefined }))}
-      onConfirmStart={() => startQuiz(true)}
-      error={game.error} onStart={() => startQuiz()} onLeave={leaveRoom} />
+      error={game.error} onStart={startQuiz} onLeave={leaveRoom} />
   );
 }
 
@@ -164,7 +171,23 @@ function ReplayStartDialog({ names, onCancel, onConfirm }) {
 }
 
 export function LobbyWaitingRoom({ roomCode, participants, numberOfQuestions, isHost, canStart, connecting, error, connectionNotice, hostPresent = true,
-  onStart, onLeave, pendingNames = [], avatarIds = {}, configuring = false, confirmation, onCancelConfirmation, onConfirmStart }) {
+  teamCount, teamNames, participantIds, previousTeams, disconnectedNames = [],
+  onStart, onLeave, pendingNames = [], avatarIds = {}, configuring = false, confirmation, onCancelConfirmation }) {
+  const [draft, setDraft] = useState({ names: teamNames, assignments: previousTeams ?? {} });
+  const editingTeams = Boolean(isHost && teamCount && participantIds);
+  const { teams, problem } = editingTeams
+    ? prepareTeams(draft, participants, participantIds, pendingNames, disconnectedNames)
+    : {};
+  const startEnabled = canStart && !connecting && (!teamCount || Boolean(teams));
+
+  // The lobby omits reserved players until they reconnect or their reservation expires.
+  if (editingTeams && !disconnectedNames.length) {
+    const ids = Object.values(participantIds);
+    const choices = Object.entries(draft.assignments);
+    const current = choices.filter(([id]) => ids.includes(Number(id)));
+    if (current.length !== choices.length) setDraft({ ...draft, assignments: Object.fromEntries(current) });
+  }
+
   useEffect(() => {
     document.body.scrollTo(0, 0);
   }, []);
@@ -183,33 +206,39 @@ export function LobbyWaitingRoom({ roomCode, participants, numberOfQuestions, is
           {!configuring && Number.isInteger(numberOfQuestions) && numberOfQuestions > 0 && (
             <p className={screen.lobbyInfo}>
               <Icon className={screen.lobbyInfoIcon} name="question" />
-              <span>{numberOfQuestions} spørgsmål</span>
+              <span>{numberOfQuestions} spørgsmål{teamCount && ` · ${teamCount} hold`}</span>
             </p>
           )}
         </div>
 
         {connectionNotice}
-        <div className={screen.lobbyParticipants}>
-          <h3>Deltagere ({participants.length})</h3>
-          <ul className={screen.players} role="list">
-            {participants.map((participant, index) => (
-              <li key={participant} className={`${theme.surface} ${pendingNames.includes(participant) ? screen.pendingPlayer : ""}`}>
-                <span><PlayerName name={participant} avatarId={avatarIds?.[participant]} /></span>
-                {pendingNames.includes(participant) && <span className={screen.pendingAnswer}><Icon name="hourglass" />Afventer svar</span>}
-                {index === 0 && !connecting && hostPresent && (
-                  <Icon name="crown" className={screen.hostCrown} label="Vært" />
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
+        {editingTeams ? (
+          <TeamSetup draft={draft} onChange={setDraft} participants={participants} participantIds={participantIds}
+            pendingNames={pendingNames} avatarIds={avatarIds} />
+        ) : (
+          <div className={screen.lobbyParticipants}>
+            <h3>Deltagere ({participants.length})</h3>
+            <ul className={screen.players} role="list">
+              {participants.map((participant, index) => (
+                <li key={participant} className={`${theme.surface} ${pendingNames.includes(participant) ? screen.pendingPlayer : ""}`}>
+                  <span><PlayerName name={participant} avatarId={avatarIds?.[participant]} /></span>
+                  {pendingNames.includes(participant) && <span className={screen.pendingAnswer}><Icon name="hourglass" />Afventer svar</span>}
+                  {index === 0 && !connecting && hostPresent && (
+                    <Icon name="crown" className={screen.hostCrown} label="Vært" />
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div className={screen.lobbyStart}>
           {!isHost && <CategoryCatalogButton />}
           {isHost ? (
             <>
-              <Button onClick={onStart} disabled={!canStart}>Start quiz</Button>
-              {!connecting && !canStart && participants.length < 2 && (
+              <Button onClick={() => onStart(teams)} disabled={!startEnabled}>Start quiz</Button>
+              {!connecting && problem && <p className={screen.lobbyWaiting} role="status">{problem}</p>}
+              {!connecting && !teamCount && !canStart && participants.length < 2 && (
                 <p className={screen.lobbyWaiting}>Vi venter på flere <span className={screen.waitingPhrase}>spillere <span className={screen.waitingDots} aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></span></p>
               )}
             </>
@@ -219,8 +248,8 @@ export function LobbyWaitingRoom({ roomCode, participants, numberOfQuestions, is
           {error && <p className={screen.error} role="alert">{error}</p>}
         </div>
       </main>
-      {confirmation?.length > 0 && (
-        <ReplayStartDialog names={confirmation} onCancel={onCancelConfirmation} onConfirm={onConfirmStart} />
+      {confirmation?.length > 0 && startEnabled && (
+        <ReplayStartDialog names={confirmation} onCancel={onCancelConfirmation} onConfirm={() => onStart(teams, true)} />
       )}
     </>
   );

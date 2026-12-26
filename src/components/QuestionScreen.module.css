@@ -62,22 +62,45 @@
 }
 
 .card {
-  padding: var(--quiz-card-padding);
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding-bottom: var(--quiz-card-padding-bottom);
   text-align: center;
   min-width: 0;
 }
 
-.questionCategory {
+.questionMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--quiz-meta-gap);
+  width: calc(100% - 8px);
+  margin-top: calc(-1 * var(--quiz-badge-protrusion));
+}
+
+.questionMeta:empty { display: none; }
+
+.questionCategory, .difficulty {
+  flex: 1 1 min-content;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 11px;
-  width: max-content;
-  max-width: 100%;
-  margin: var(--quiz-badge-offset) auto var(--quiz-badge-bottom);
-  padding: var(--quiz-badge-padding);
+  gap: .22em;
+  max-width: max-content;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.questionCategory > span, .difficulty > span { min-width: 0; }
+
+.questionCategory {
+  min-width: min(7em, 48%);
+  padding: 7px var(--quiz-badge-padding) 8px;
   font-size: var(--quiz-badge-font-size);
-  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .questionCategory .questionCategoryIcon {
@@ -85,31 +108,15 @@
   height: 1.18em;
 }
 
-.questionMeta {
-  --reveal-color: var(--color-muted);
-  min-width: 0;
-  color: var(--color-muted);
+.difficulty {
+  min-width: min(4.1em, 25%);
+  padding: 6px calc(var(--quiz-badge-padding) * .85) 8px;
   font-size: var(--quiz-meta-font-size);
 }
 
-.difficulty {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--quiz-meta-gap);
-}
-
-.questionDetail {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 0;
-}
-
 .card h2 {
-  margin: 14px auto 4px;
+  margin: var(--quiz-badge-bottom) 0 0;
+  padding-inline: clamp(14px, 4vw, 36px);
   font: var(--quiz-question-font-size)/1.03 var(--font-family);
   letter-spacing: normal;
   overflow-wrap: anywhere;
@@ -122,11 +129,11 @@
 }
 
 .questionImage {
-  display: block;
-  width: 100%;
-  height: min(17svh, 12rem);
+  /* Reserve the height for a standard 3:2 image at 67% of the card width. */
+  height: clamp(18svh, 67cqw * 2 / 3, var(--quiz-image-max-height));
+  max-width: 92%;
   object-fit: contain;
-  margin: .5em auto 0;
+  margin-top: .1em;
 }
 
 .presentationHidden {
@@ -192,6 +199,11 @@
   max-width: 100%;
   padding: .18em .4em;
   overflow-wrap: anywhere;
+}
+
+.teamChip {
+  --color-name: var(--color-team-ink);
+  --color-name-border: var(--color-team-ink);
 }
 
 .questionFooter {

@@ -3,6 +3,7 @@ import { after, test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
+import { difficulties } from "../src/components/quizSettings.js";
 
 const vite = await createServer({
   appType: "custom",
@@ -18,7 +19,8 @@ const { API_URL } = await vite.ssrLoadModule("/src/backendConfig.js");
 const { default: ResultScreen } = await vite.ssrLoadModule("/src/components/ResultScreen.jsx");
 const { avatarIds } = await vite.ssrLoadModule("/src/components/avatarCatalog.js");
 const { default: DisplayNameField } = await vite.ssrLoadModule("/src/components/DisplayNameField.jsx");
-const { readGame } = await vite.ssrLoadModule("/src/components/quizConnectionData.js");
+const { readGame, readFeedback } = await vite.ssrLoadModule("/src/components/quizConnectionData.js");
+const { teamColors } = await vite.ssrLoadModule("/src/theme/index.js");
 const { default: ConnectionNotice } = await vite.ssrLoadModule("/src/components/ConnectionNotice.jsx");
 const quizSession = { sessionId: 7, participantToken: "test-participant" };
 
@@ -101,6 +103,59 @@ test("the multiplayer leaderboard displays server ranks and only offers the host
   assert.match(activeGuest, /<header class="[^"]*quizToolbar[^"]*"><button[^>]*aria-haspopup="dialog"[^>]*>.*Forlad quiz<\/button>/);
   assert.ok(activeGuest.indexOf("Forlad quiz") < activeGuest.indexOf("Stilling efter"));
   assert.doesNotMatch(activeGuest, />Fortsæt quizzen<\/span><\/span><\/button>/);
+});
+
+const teamRows = [
+  { teamNumber: 3, name: "WWWWWWWWWWWWWWW", rank: 1, score: 1575, members: [
+    { name: "WWWWWWWWWWWWWW1", score: 1925, avatarId: "avatar-03", leftGame: true },
+    { name: "Anna", score: 1225, avatarId: null, leftGame: false },
+  ] },
+  { teamNumber: 1, name: "Øst", rank: 1, score: 1575, members: [
+    { name: "Bo", score: 1575, avatarId: "avatar-01", leftGame: false },
+  ] },
+  { teamNumber: 2, name: "Nord", rank: 2, score: 800, members: [
+    { name: "Ida", score: 800, avatarId: null, leftGame: true },
+  ] },
+];
+
+test("team standings keep server order, tied ranks and all members in both phases and replay", () => {
+  const progress = { current: 5, total: 10 };
+  const interim = readGame("LEADERBOARD", { rows: teamRows, progress });
+  const final = readGame("QUIZ_FINISHED", { rows: teamRows });
+  const render = (game, actions) => renderToStaticMarkup(createElement(MultiplayerLeaderboard, {
+    players: game.rows, progress: game.progress, ...actions,
+  }));
+  const host = render(interim, { onContinue() {} });
+  const guest = render(interim);
+  const result = render(final, { onReplay() {} });
+  const invitation = render(final, { onAcceptReplay() {}, onDeclineReplay() {} });
+  assert.match(host, /Stilling efter 5\/10 spørgsmål.*Fortsæt quizzen/);
+  assert.match(guest, /Venter på værten/);
+  assert.doesNotMatch(guest, /Fortsæt quizzen/);
+  assert.match(result, /Slutstilling.*>Spil igen</);
+  assert.match(invitation, /Spil igen\?.*>Ja<.*>Nej</);
+
+  const standings = host.match(/<ol\b.*?<\/ol>/)[0];
+  for (const page of [guest, result, invitation]) assert.ok(page.includes(standings));
+  assert.doesNotMatch(standings, /<details|aria-expanded/);
+  const rows = standings.match(/<li[^>]*data-rank="\d+">.*?<\/ul><\/li>/g);
+  assert.equal(rows.length, teamRows.length);
+  for (const [i, team] of teamRows.entries()) {
+    const row = rows[i];
+    assert.ok(row.includes(`data-rank="${team.rank}"`));
+    assert.ok(row.includes(teamColors[team.teamNumber - 1]));
+    assert.ok(row.includes(`<strong>${team.name}</strong>`));
+    const scores = [...row.matchAll(/>(\d+) point</g)].map(match => Number(match[1]));
+    assert.deepEqual(scores, [team.score, ...team.members.map(member => member.score)]);
+    const members = row.match(/<li>.*?<\/li>/g);
+    assert.equal(members.length, team.members.length);
+    for (const [j, member] of team.members.entries()) {
+      assert.ok(members[j].includes(member.name));
+      assert.equal(members[j].includes("Udtrådt"), member.leftGame);
+      assert.equal(members[j].includes("<img"), Boolean(member.avatarId));
+      if (member.avatarId) assert.ok(members[j].includes(member.avatarId + ".webp"));
+    }
+  }
 });
 
 function renderMultiplayerResult(rows) {
@@ -264,6 +319,56 @@ function renderFeedback(props) {
     ...props,
   }));
 }
+
+const teamQuestion = {
+  question: { ...feedbackQuestion, id: 8 }, progress: { current: 2, total: 5 },
+  serverTime: 50_000, answerStart: 35_000, deadline: 65_000,
+  teamNumber: 8, teamName: "WWWWWWWWWWWWWWW",
+};
+
+test("a team question shows the player's colour, progress and timer without points", () => {
+  const game = readGame("QUESTION", teamQuestion);
+  const page = renderFeedback({ ...game, multiplayer: true, totalScore: 875 });
+  assert.ok(page.includes(`style="color:${teamColors[7]}">${teamQuestion.teamName}</p>`));
+  assert.match(page, /Spørgsmål .*2\/5.*<progress[^>]*value="2"[^>]*max="5".*role="timer"/);
+  assert.doesNotMatch(page, /\d+ point|trophy\.svg|opponentName/);
+});
+
+test("live and restored team feedback show all 15 other players on one answer with their own colours", t => {
+  t.mock.method(performance, "now", () => 5000);
+  const opponentAnswers = Array.from({ length: 15 }, (_, i) => ({
+    name: "WWWWWWWWWWWWW" + String(i + 1).padStart(2, "0"), answerId: 1, teamNumber: i % 8 + 1,
+  }));
+  const feedback = { correct: false, correctAnswerId: 1, nextAction: "NEXT_QUESTION", opponentAnswers };
+  const question = { ...teamQuestion, selectedAnswerId: 2, answerRegistered: true };
+  const live = { ...readGame("QUESTION", question), ...readFeedback(feedback) };
+  const restored = readGame("QUESTION", { ...question, feedback });
+  assert.deepEqual(restored, live);
+  const page = renderFeedback({ ...restored, multiplayer: true, onNext() {} });
+  const correct = page.match(/<button[^>]*aria-label="Rom, rigtigt svar[^"]*">.*?<\/button>/)[0];
+  assert.match(correct, /answerMark[^>]*correct\.svg/);
+  assert.equal(page.match(/opponentName/g).length, 15);
+  for (const { name, teamNumber } of opponentAnswers) {
+    assert.ok(correct.includes(`--color-name-surface:${teamColors[teamNumber - 1]}">${name}</span>`));
+  }
+  assert.match(page, /Milano, dit forkerte svar.*answerMark[^>]*close\.svg.*>Næste</);
+  assert.doesNotMatch(page, /\d+ point|\[object Object\]/);
+});
+
+test("invalid team metadata is rejected in questions, feedback and standings", () => {
+  for (const changes of [{ teamName: undefined }, { teamNumber: undefined }, { teamNumber: 9 }]) {
+    assert.throws(() => readGame("QUESTION", { ...teamQuestion, ...changes }), /Invalid question/);
+  }
+  assert.throws(() => readFeedback({
+    correct: true, correctAnswerId: 1, nextAction: "NEXT_QUESTION",
+    opponentAnswers: [{ name: "Bo", answerId: 1, teamNumber: 0 }],
+  }), /Invalid feedback/);
+  const member = teamRows[0].members[0];
+  for (const changes of [{ teamNumber: 9 }, { members: [] }, { members: [{ ...member, score: "925" }] },
+    { members: [{ ...member, leftGame: "true" }] }]) {
+    assert.throws(() => readGame("QUIZ_FINISHED", { rows: [{ ...teamRows[0], ...changes }] }), /Invalid standings/);
+  }
+});
 
 test("server snapshots restore a registered answer without restarting the current deadline", () => {
   const state = readGame("QUESTION", {
@@ -537,6 +642,19 @@ test("the question screen shows progress for the question being answered", () =>
   const difficulty = page.match(/class="[^"]*difficultyIndicator[^"]*" aria-hidden="true"[^>]*>.*?<\/span>/)[0];
   assert.match(difficulty, /--face-offset:-300%[^>]*><img[^>]*difficulty-faces\.png/);
   assert.equal((page.match(/class="[^"]*segments[^"]*"/g) ?? []).length, 1);
+});
+
+test("both quiz modes group the category and difficulty badges above the question", () => {
+  for (const multiplayer of [false, true]) {
+    for (const { value, label } of difficulties) {
+      const question = { ...feedbackQuestion, category: "Geografi", difficulty: value };
+      const page = renderFeedback({ multiplayer, question, timing: multiplayerTiming });
+      const badges = page.match(/<div class="[^"]*questionMeta[^"]*">(.*?)<\/div><h2>/)[1];
+      assert.match(badges, /questionCategory.*Geografi<\/span><\/p><p class="[^"]*difficultyBadge/);
+      assert.ok(badges.includes(`data-difficulty="${value}"`));
+      assert.ok(badges.includes(`<span>${label}</span>`));
+    }
+  }
 });
 
 test("both quiz modes show the stored question image only when the server includes it", () => {

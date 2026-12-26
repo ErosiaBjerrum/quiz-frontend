@@ -21,11 +21,13 @@ const { builtInCategoryIcons, getCategoryIcon } = await vite.ssrLoadModule("/src
 const { API_URL } = await vite.ssrLoadModule("/src/backendConfig.js");
 const { difficulties } = await vite.ssrLoadModule("/src/components/quizSettings.js");
 const { default: JoinScreen } = await vite.ssrLoadModule("/src/components/JoinScreen.jsx");
+const { LobbyWaitingRoom } = await vite.ssrLoadModule("/src/components/LobbyScreen.jsx");
+const { readGame } = await vite.ssrLoadModule("/src/components/quizConnectionData.js");
 const { default: Button } = await vite.ssrLoadModule("/src/components/Button.jsx");
 const { default: QuestionBank } = await vite.ssrLoadModule("/src/admin/QuestionBank.jsx");
 const { default: QuestionBankTable, QuestionBankPagination } = await vite.ssrLoadModule("/src/admin/QuestionBankTable.jsx");
 const { default: QuestionTable, QuestionEditor } = await vite.ssrLoadModule("/src/admin/QuestionTable.jsx");
-const { themeAssets } = await vite.ssrLoadModule("/src/theme/index.js");
+const { themeAssets, teamColors } = await vite.ssrLoadModule("/src/theme/index.js");
 const { ThemeContext } = await vite.ssrLoadModule("/src/theme/ThemeContext.js");
 
 function renderRoute(path, session) {
@@ -447,14 +449,15 @@ for (const action of ["opret", "deltag"]) {
   });
 }
 
-test("the create route offers two unselected mode buttons without a next button", () => {
+test("the create route offers solo, free-for-all and team play without a next button", () => {
   const create = renderRoute("/opret/spil");
   assert.match(create, /Trin <span[^>]*>1\/4<\/span>/);
   assert.match(create, /Hvem spiller med\?/);
-  assert.equal((create.match(/<button[^>]*class="[^"]*modeCard[^"]*"/g) ?? []).length, 2);
+  assert.equal((create.match(/<button[^>]*class="[^"]*modeCard[^"]*"/g) ?? []).length, 3);
   assert.doesNotMatch(create, /data-selected=/);
   assert.match(create, /<img[^>]*singleplayer\.svg[^>]*\/><span[^>]*>Bare mig<\/span><\/span><\/button>/);
-  assert.match(create, /<img[^>]*group\.svg[^>]*\/><span[^>]*>Vi er flere<\/span><\/span><\/button>/);
+  assert.match(create, /<img[^>]*group\.svg[^>]*\/><span[^>]*>Vi er flere<span[^>]*>Alle mod alle<\/span>/);
+  assert.match(create, /<img[^>]*group\.svg[^>]*\/><span[^>]*>Vi er flere<span[^>]*>Hold<\/span>/);
   assert.match(create, /<a[^>]*href="\/"[^>]*>.*?<span[^>]*>Tilbage<\/span><\/span><\/a>/);
   assert.match(create, /<form[^>]*>.*class="[^"]*navigation[^"]*"><a[^>]*href="\/"/);
   assert.doesNotMatch(create, /type="(?:radio|submit)"|Næste|Dit spillernavn|Antal spørgsmål|Log af|Rumkode/);
@@ -464,11 +467,81 @@ test("replay configuration starts on the multiplayer choices in step two", () =>
   const page = renderToStaticMarkup(createElement(QuizConfiguration, { replay: true, onLeave() {} }));
   assert.match(page, /Trin <span[^>]*>2\/4<\/span>/);
   assert.match(page, /Hvor quizsulten er du\?/);
-  assert.doesNotMatch(page, /scoring-mode|Pointmodel|tidsbonus/);
+  assert.doesNotMatch(page, /scoring-mode|Pointmodel|tidsbonus|team-count|Antal hold|Deltag med rumkode/);
   assert.equal((page.match(/name="question-count"/g) ?? []).length, 6);
   assert.match(page, /type="submit" disabled[^>]*>.*?>Næste<\/span>/);
   assert.match(page, /Forlad rum/);
   assert.doesNotMatch(page, /Hvem spiller med|Vi er flere|Dit spillernavn|aria-label="Tilbage"/);
+});
+
+test("the lobby uses the server's team count and lists all 16 players for either multiplayer mode", () => {
+  const participants = Array.from({ length: 16 }, (_, index) => "Spiller " + (index + 1));
+  for (const teamCount of [undefined, 2, 8]) {
+    const lobby = readGame("LOBBY", { participants, canStart: true, teamCount,
+      teamNames: Array.from({ length: teamCount }, (_, index) => "Hold " + (index + 1)),
+      participantIds: Object.fromEntries(participants.map((name, i) => [name, i + 1])),
+    });
+    const page = renderToStaticMarkup(createElement(LobbyWaitingRoom, {
+      ...lobby, roomCode: "0123", numberOfQuestions: 5, isHost: false,
+    }));
+    assert.match(page, /Deltagere \(16\)/);
+    assert.equal((page.match(/<li\b/g) ?? []).length, 16);
+    assert.ok(page.includes(teamCount ? `5 spørgsmål · ${teamCount} hold` : "5 spørgsmål</span>"));
+    assert.doesNotMatch(page, /team-count|Start quiz|Holdnavne|Hold [1-8]|<select|Fordel spillere/);
+  }
+});
+
+test("team lobbies need a name per team and one unique ID per player", () => {
+  const room = { participants: ["Ida", "Bo"], canStart: true };
+  assert.equal(readGame("LOBBY", room).canStart, true);
+  const teams = { ...room, teamCount: 2, teamNames: ["Hold 1", "Hold 2"] };
+  for (const participantIds of [undefined, { Ida: 1 }, { Ida: 1, Bo: 1 }, { Ida: 1, Bo: 0 }]) {
+    assert.throws(() => readGame("LOBBY", { ...teams, participantIds }), /Invalid team lobby/);
+  }
+  assert.throws(() => readGame("LOBBY", {
+    ...teams, participantIds: { Ida: 1, Bo: 2 }, teamNames: ["Hold 1"],
+  }), /Invalid team lobby/);
+});
+
+const disabledStart = /<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*>Start quiz<\/span>/;
+
+test("the host can edit eight team names and assign all 16 players including themselves", () => {
+  const participants = Array.from({ length: 16 }, (_, i) => `Spiller ${i + 1}`);
+  const lobby = readGame("LOBBY", {
+    participants, canStart: true, teamCount: 8,
+    teamNames: Array.from({ length: 8 }, (_, i) => `Hold ${i + 1}`),
+    participantIds: Object.fromEntries(participants.map((name, i) => [name, i + 41])),
+  });
+  const page = renderToStaticMarkup(createElement(LobbyWaitingRoom, { ...lobby, isHost: true }));
+  assert.equal(new Set(teamColors).size, 8);
+  for (const color of teamColors) assert.ok(page.includes(color));
+  assert.equal((page.match(/<input aria-label="Navn på hold /g) ?? []).length, 8);
+  assert.equal((page.match(/<select aria-label="Hold for Spiller /g) ?? []).length, 16);
+  assert.equal((page.match(/<option value="8">Hold 8<\/option>/g) ?? []).length, 16);
+  assert.equal((page.match(/selected="">Vælg hold<\/option>/g) ?? []).length, 16);
+  assert.match(page, /Hold for Spiller 1"/);
+  assert.match(page, disabledStart);
+});
+
+test("replay uses suggested teams by ID and waits for a valid setup and server approval", () => {
+  const lobby = readGame("LOBBY", {
+    participants: ["Ida", "Bo", "Liv"], pendingNames: ["Liv"], canStart: true,
+    teamCount: 2, teamNames: ["Nord", "Syd"], participantIds: { Ida: 51, Bo: 54, Liv: 52 },
+  });
+  const render = overrides => renderToStaticMarkup(createElement(LobbyWaitingRoom, {
+    ...lobby, isHost: true, previousTeams: { 51: 2, 54: 1 }, ...overrides,
+  }));
+  const ready = render();
+  const selected = [...ready.matchAll(/selected="">([^<]*)<\/option>/g)].map(match => match[1]);
+  assert.deepEqual(selected, ["Syd", "Nord"]);
+  assert.doesNotMatch(ready, /Hold for Liv/);
+  assert.match(ready, /Afventer svar/);
+  assert.match(ready, /Start quiz/);
+  assert.doesNotMatch(ready, disabledStart);
+  assert.match(render({ teamNames: ["Nord", " nord "] }), disabledStart);
+  assert.match(render({ pendingNames: [] }), disabledStart);
+  assert.match(render({ disconnectedNames: ["Peter"] }), disabledStart);
+  assert.match(render({ canStart: false }), disabledStart);
 });
 
 test("difficulty cards retain checkboxes and show five filled or empty coin slots", () => {
@@ -561,6 +634,16 @@ test("registered players can configure a quiz without a profile menu or logout a
   );
   assert.match(page, /<a[^>]*href="\/"[^>]*>.*?<span[^>]*>Tilbage<\/span><\/span><\/a>/);
   assert.doesNotMatch(page, /<details|Quizbruger|Log af|Logget på som|Dit spillernavn|id="username"|Test JWT/);
+});
+
+test("guests and accounts enter room codes through the separate join route", () => {
+  for (const session of [null, { user: { displayName: "Ida" } }]) {
+    const create = renderRoute("/opret/spil", session);
+    assert.doesNotMatch(create, /Deltag med rumkode|href="\/deltag|id="room-code"/);
+    const join = renderRoute("/deltag/spil", session);
+    assert.match(join, /id="room-code"/);
+    assertBackLink(join, session ? "/" : "/deltag");
+  }
 });
 
 test("the guest join screen puts the name label beside the avatar and above the input", () => {

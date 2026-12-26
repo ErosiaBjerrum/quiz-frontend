@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { after, test } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createServer } from "vite";
 import { categoryBankLink, categoryNameError, loadCategoryManagement, matchingCategories } from "../src/admin/categories/categoryData.js";
 import { validateIconFile } from "../src/admin/categories/iconUpload.js";
 
@@ -8,6 +11,27 @@ const categories = [
   { id: 2, name: "Geografi", active: false, questionCount: 17 },
   { id: 3, name: "Natur", active: true, questionCount: 0 },
 ];
+
+const vite = await createServer({
+  appType: "custom",
+  cacheDir: "node_modules/.vite-category-tests",
+  server: { middlewareMode: true, ws: false },
+});
+after(() => vite.close());
+const { default: CategoryList } = await vite.ssrLoadModule("/src/admin/categories/CategoryList.jsx");
+
+test("category rows show an accessible switch beside the current status", () => {
+  for (const busy of [false, true]) {
+    const markup = renderToStaticMarkup(createElement(CategoryList, { categories, busy }));
+    const switches = [...markup.matchAll(/<button[^>]*role="switch"[^>]*>/g)].map(([button]) => button);
+    assert.equal(switches.length, categories.length);
+    assert.match(switches[0], /aria-label="Aktiv kategori: Bornholm" aria-checked="true"/);
+    assert.match(switches[1], /aria-label="Aktiv kategori: Geografi" aria-checked="false"/);
+    assert.ok(switches.every(button => button.includes('disabled=""') === busy));
+    assert.match(markup, /data-active="true"><i><\/i>Aktiv<\/span><button[^>]*role="switch"/);
+    assert.match(markup, /data-active="false"><i><\/i>Inaktiv<\/span><button[^>]*role="switch"/);
+  }
+});
 
 test("category administration reports one descriptive error when the new backend routes are missing and can retry", async () => {
   const calls = [];

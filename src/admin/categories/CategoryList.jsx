@@ -6,7 +6,7 @@ import styles from "./CategoryManagement.module.css";
 
 const pageSize = 8;
 
-export default function CategoryList({ categories, loading, busy, selectedId, onEdit }) {
+export default function CategoryList({ categories, loading, busy, selectedId, onEdit, onToggleActive, statusFeedback }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [order, setOrder] = useState("name-asc");
@@ -34,6 +34,7 @@ export default function CategoryList({ categories, loading, busy, selectedId, on
           ))}
         </div>
       </div>
+      {statusFeedback?.error && <p className={styles.error} role="alert">{statusFeedback.error}</p>}
       <div className={styles.tableScroll} role="region" aria-label="Kategorier" tabIndex={0}>
         <table className={styles.categoryTable}>
           <thead><tr>
@@ -50,7 +51,11 @@ export default function CategoryList({ categories, loading, busy, selectedId, on
                 <img src={getCategoryIcon(category.name, category.iconKey)} alt="" /><span>{category.name}</span>
               </button></th>
               <td className={styles.questionCount}>{category.questionCount.toLocaleString("da-DK")}</td>
-              <td><span className={styles.status} data-active={category.active}><i />{category.active ? "Aktiv" : "Inaktiv"}</span></td>
+              <td><div className={styles.rowStatus}>
+                <span className={styles.status} data-active={category.active}><i />{category.active ? "Aktiv" : "Inaktiv"}</span>
+                <button type="button" className={styles.activeToggle} role="switch" aria-label={`Aktiv kategori: ${category.name}`}
+                  aria-checked={category.active} disabled={busy} onClick={() => onToggleActive(category)}><span aria-hidden="true" /></button>
+              </div></td>
               <td><button type="button" className={styles.editButton} aria-label={`Redigér ${category.name}`} title={`Redigér ${category.name}`}
                 aria-pressed={category.id === selectedId} disabled={busy} onClick={() => onEdit(category)}><BankIcon name="edit" /></button></td>
             </tr>)}
@@ -58,6 +63,7 @@ export default function CategoryList({ categories, loading, busy, selectedId, on
           </tbody>
         </table>
       </div>
+      <span className={styles.srOnly} role="status">{statusFeedback?.message}</span>
       <QuestionBankPagination page={currentPage} lastPage={lastPage} pageSize={pageSize} matches={matching.length}
         disabled={loading} onPageChange={setPage}
         pageSizes={[]} ariaLabel="Sider i kategorioversigten" itemLabel="kategorier" className={styles.pagination} showAllPagesUpTo={5} />

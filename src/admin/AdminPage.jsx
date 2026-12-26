@@ -12,18 +12,18 @@ export default function AdminPage({ session, renewSession }) {
   const [categories, setCategories] = useState([]);
   const [categoryError, setCategoryError] = useState("");
 
-  const request = useCallback(async (endpoint, method = "GET", data) => {
+  const request = useCallback(async (endpoint, method = "GET", data, timeout = 45_000) => {
     const file = data instanceof Blob;
     async function send(accessToken) {
       return fetch(API_URL + "/admin/" + endpoint, {
         method,
         headers: {
-          Accept: "application/json",
+          Accept: "application/json, image/*",
           Authorization: "Bearer " + accessToken,
           ...(data !== undefined && { "Content-Type": file ? data.type : "application/json" }),
         },
         body: file || typeof data === "string" ? data : JSON.stringify(data),
-        signal: AbortSignal.timeout(45_000),
+        signal: AbortSignal.timeout(timeout),
       });
     }
 
@@ -36,6 +36,7 @@ export default function AdminPage({ session, renewSession }) {
         }
         response = await send(renewed.data.token);
       }
+      if (response.ok && response.headers.get("Content-Type")?.startsWith("image/")) return response.blob();
       const result = await response.json().catch(() => null);
       if (!response.ok) {
         const messages = {

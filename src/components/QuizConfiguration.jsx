@@ -8,7 +8,7 @@ import Icon from "./Icon";
 import { theme } from "../theme";
 import screen from "./Screen.module.css";
 import styles from "./QuizConfiguration.module.css";
-import { difficulties, isMultiplayerNameValid, scoringModes } from "./quizSettings";
+import { difficulties, isMultiplayerNameValid } from "./quizSettings";
 import { requestCategories } from "./quizData";
 
 const steps = ["Hvem spiller med?", "Hvor quizsulten er du?", "Vælg én eller flere sværhedsgrader", "Vælg én eller flere kategorier"];
@@ -27,7 +27,7 @@ export function Options({ name, label, options, selected, onChange, multiple = f
   return (
     <fieldset className={`${styles.options} ${className}`} disabled={disabled}>
       <legend className={styles.srOnly}>{label}</legend>
-      {options.map(({ value, label: optionLabel, description, icon, category, categoryIconKey, recommended }, index) => (
+      {options.map(({ value, label: optionLabel, description, icon, category, categoryIconKey }, index) => (
         <label className={`${theme.surface} ${theme.choice} ${styles.option}`} key={value}>
           <input
             type={multiple ? "checkbox" : "radio"}
@@ -41,7 +41,6 @@ export function Options({ name, label, options, selected, onChange, multiple = f
             {(icon || category) && <Icon name={icon} category={category} categoryIconKey={categoryIconKey} className={styles.categoryIcon} />}
             <span className={styles.optionLabel}>{optionLabel}{description && <span className={styles.optionDescription}>{description}</span>}</span>
           </span>
-          {recommended && <span className={styles.recommended}>Anbefalet</span>}
           {showDifficulty && (
             <span className={styles.coins} aria-hidden="true">
               {Array.from({ length: difficulties.length }, (_, coinIndex) => (
@@ -86,7 +85,6 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
     guestName: "",
     guestAvatarId: null,
     numberOfQuestions: null,
-    scoringMode: "SPEED_BONUS",
     questionOrder: "ASCENDING",
     difficultyLevels: [],
     categoryIds: [],
@@ -172,7 +170,6 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
       difficulties: settings.difficultyLevels,
       categoryIds: settings.categoryIds,
       questionOrder: settings.questionOrder,
-      ...(multiplayer && { scoringMode: settings.scoringMode }),
     }, multiplayer);
   }
 
@@ -208,16 +205,11 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
             </div>
           </>
         )}
+
         {step === 1 && (
-          <>
-            {multiplayer && (
-              <Options name="scoring-mode" label="Pointmodel" options={scoringModes} selected={settings.scoringMode}
-                onChange={(value) => changeSetting("scoringMode", value)} className={styles.scoringModes} />
-            )}
-            <Options name="question-count" label="Antal spørgsmål" className={styles.questionCounts}
-              options={questionCounts}
-              selected={settings.numberOfQuestions} onChange={(value) => changeSetting("numberOfQuestions", value)} />
-          </>
+          <Options name="question-count" label="Antal spørgsmål" className={styles.questionCounts}
+            options={questionCounts}
+            selected={settings.numberOfQuestions} onChange={(value) => changeSetting("numberOfQuestions", value)} />
         )}
         {step === 2 && (
           <>

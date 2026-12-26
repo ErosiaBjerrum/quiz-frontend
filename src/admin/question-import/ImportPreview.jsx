@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { difficulties } from "../../components/quizSettings";
 import { QuestionBankPagination } from "../QuestionBankTable";
 import { DifficultyButtons } from "../QuestionTable";
@@ -41,11 +41,37 @@ function ImportDifficulty({ value }) {
   );
 }
 
-function QuestionDetails({ row, busy, onSelectRow, onStep, onEdit }) {
+function ExpandedImage({ request, importId, imageRef }) {
+  const [preview, setPreview] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    let url;
+    request(`questions/import/${importId}/images/${imageRef}`)
+      .then(blob => {
+        if (!active) return;
+        url = URL.createObjectURL(blob);
+        setPreview({ url });
+      })
+      .catch(error => {
+        if (active) setPreview({ error: error.status ? error.message : "Billedet kunne ikke hentes. Luk og åbn spørgsmålet igen." });
+      });
+    return () => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [request, importId, imageRef]);
+
+  if (!preview) return <span role="status">Henter billede …</span>;
+  if (preview.error) return <span className={styles.rowError} role="alert">{preview.error}</span>;
+  return <img className={styles.questionImage} src={preview.url} alt="Billede til spørgsmålet"
+    onError={() => setPreview({ error: "Billedet kunne ikke vises." })} />;
+}
+
+function QuestionDetails({ row, busy, onSelectRow, onStep, onEdit, request, importId }) {
   const correct = asText(row.draft?.correctAnswer);
   const incorrect = Array.isArray(row.draft?.incorrectAnswers) ? row.draft.incorrectAnswers : [];
-  const image = asText(row.draft?.image);
-  const safeImage = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(image);
+  const imageRef = row.draft?.image?.ref;
 
   return (
     <div className={styles.details}>
@@ -62,7 +88,7 @@ function QuestionDetails({ row, busy, onSelectRow, onStep, onEdit }) {
             {incorrect.length === 0 && <li className={styles.missingAnswer}>Mangler forkerte svar</li>}
           </ul>
         </div>
-        {safeImage && <img className={styles.questionImage} src={image} alt="Billede til spørgsmålet" loading="lazy" />}
+        {imageRef && <ExpandedImage key={imageRef} request={request} importId={importId} imageRef={imageRef} />}
       </div>
       {row.status === "duplicate" && asText(row.message) && (
         <p className={styles.duplicateMessage}><ImportIcon name="duplicate" />{row.message}</p>
@@ -90,13 +116,14 @@ function QuestionDetails({ row, busy, onSelectRow, onStep, onEdit }) {
 
 export default function ImportPreview({ rows, counts, status, onStatusChange, busy, expanded, editing, onExpand, onEdit,
   onSelectRow, onStep, renderEditor, page, lastPage, pageSize, matches, onPageChange, onPageSizeChange,
-  selectedCount, onSelectAll, onClearSelection, onRevalidate }) {
+  selectedCount, onSelectAll, onClearSelection, onRevalidate, request, importId }) {
   const actionsDisabled = busy || editing !== null;
 
   return (
     <section className={styles.previewCard} aria-label="Forhåndsvisning" aria-busy={busy}>
       <div className={styles.header}>
         <h2><ImportIcon name="preview" className={styles.headingIcon} />Forhåndsvisning</h2>
+        <span className={styles.imageCount}><ImportIcon name="image" />{counts.withImage} med billede</span>
         <div className={styles.statusTabs} role="group" aria-label="Valideringsstatus">
           {statusFilters.map(filter => (
             <button type="button" key={filter.key} data-status={filter.value} aria-pressed={status === filter.value}
@@ -123,11 +150,12 @@ export default function ImportPreview({ rows, counts, status, onStatusChange, bu
                   <tr data-expanded={isExpanded}>
                     <td>
                       <button type="button" className={styles.questionToggle}
-                        aria-label={`${isExpanded ? "Skjul" : "Vis"} svar for spørgsmål ${row.questionId}: ${question}`}
+                        aria-label={`${isExpanded ? "Skjul" : "Vis"} svar${row.thumbnail ? " og billede" : ""} for spørgsmål ${row.questionId}: ${question}`}
                         aria-expanded={isExpanded} aria-controls={isExpanded ? detailsId : undefined}
                         aria-describedby={error ? `${detailsId}-error` : undefined}
                         disabled={busy || isEditing} onClick={() => onExpand(row.index)}>
                         <ImportIcon name={isExpanded ? "down" : "right"} className={styles.chevron} />
+                        {row.thumbnail && <img className={styles.thumbnail} src={row.thumbnail} alt="Billede til spørgsmålet" loading="lazy" />}
                         <span className={styles.questionContent}>
                           <strong>{question}</strong>
                           {error && <span id={`${detailsId}-error`} className={styles.rowError}>{error}</span>}
@@ -142,6 +170,7 @@ export default function ImportPreview({ rows, counts, status, onStatusChange, bu
                     <tr id={detailsId}>
                       <td colSpan={4} className={styles.detailsCell}>
                         {isEditing ? renderEditor(row) : <QuestionDetails row={row} busy={actionsDisabled}
+                          request={request} importId={importId}
                           onSelectRow={onSelectRow} onStep={onStep} onEdit={onEdit} />}
                       </td>
                     </tr>

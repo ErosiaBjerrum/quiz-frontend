@@ -1,5 +1,6 @@
 import FileDrop from "../FileDrop";
 import ImportIcon from "./ImportIcon";
+import { maxImportMiB } from "./importRows";
 import templateUrl from "./question-template.json?url";
 import styles from "./ImportUpload.module.css";
 
@@ -41,7 +42,7 @@ export default function ImportUpload({ file, busy, uploading, onFile }) {
         <span className={styles.emptyUpload}>
           <span className={styles.fileIcon}><ImportIcon name="upload" /></span>
           <strong>Træk og slip en JSON-fil her</strong>
-          <span className={styles.fileMeta}>Op til 500 spørgsmål og højst 8 MiB.</span>
+          <span className={styles.fileMeta}>Op til 500 spørgsmål og højst {maxImportMiB} MiB.</span>
           <span className={`${styles.chooseButton} ${styles.primaryButton}`}>
             <ImportIcon name="upload" />{uploading ? "Kontrollerer filen …" : "Vælg JSON-fil"}
           </span>

@@ -1,5 +1,5 @@
 import { API_URL } from "../backendConfig";
-import { isId, isRound } from "./questionData";
+import { isId } from "./questionData";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -45,8 +45,8 @@ async function requestJson(url, options, timeoutMs = REQUEST_TIMEOUT_MS) {
 export function isFeedback(feedback) {
   return typeof feedback?.correct === "boolean" && isId(feedback.correctAnswerId)
     && Number.isFinite(feedback.pointsEarned) && Number.isFinite(feedback.totalScore)
-    && typeof feedback.finished === "boolean"
-    && (feedback.finished ? isId(feedback.maxScore) : isRound(feedback.nextRound));
+    && typeof feedback.timedOut === "boolean" && typeof feedback.finished === "boolean"
+    && (!feedback.finished || isId(feedback.maxScore));
 }
 
 export const deadlinePassedMessage = "Dit svar blev ikke registreret, fordi svartiden er udløbet.";

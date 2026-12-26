@@ -28,7 +28,7 @@ function RevealedText({ text, elapsed, characterMillis = 1, visibleFromStart = f
 }
 
 function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, leaveRole, timing, presentation, selectedAnswerId,
-  answerRegistered, error, feedback, onNext, nextLabel, connectionNotice, connectionLocked, nextDisabled, waitingForHost, soloChoice }) {
+  answerRegistered, error, feedback, onNext, nextLabel, connectionNotice, connectionLocked, nextDisabled, waitingForHost, soloChoice, multiplayer = false, onTimeout }) {
   const [now, setNow] = useState(() => performance.now());
   const presenting = Boolean(presentation && !feedback && now < timing.startTime);
   const elapsed = presenting ? now - (timing.startTime - presentation.duration) : Infinity;
@@ -54,14 +54,14 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
   const answersLocked = presenting || connectionLocked || answerRegistered || selectedAnswerId !== undefined || Boolean(feedback);
   const timedOut = timing && feedback?.correct === false && !answerRegistered;
   const earnedPoints = feedback?.correct && feedback.pointsEarned > 0;
-  const showFeedbackSlot = !timing || earnedPoints;
+  const showFeedbackSlot = !multiplayer || earnedPoints;
   const feedbackClass = feedback?.correct ? styles.feedbackCorrect : styles.feedbackIncorrect;
   const opponentAnswers = feedback?.opponentAnswers ?? [];
   const missedAnswers = opponentAnswers.filter(({ answerId }) => answerId === null).map(({ name }) => name);
   const noticeInFeedback = Boolean(feedback && (connectionLocked || soloChoice || (waitingForHost && !onNext)));
 
   return (
-    <main className={`${theme.theme} ${styles.questionPage} ${timing ? styles.multiplayerQuestion : ""}`}>
+    <main className={`${theme.theme} ${styles.questionPage} ${timing ? styles.timedQuestion : ""}`}>
       <QuestionProgress progress={progress} totalScore={totalScore} variant="game">
         {onLeave && <LeaveQuizButton onLeave={onLeave} role={leaveRole} variant="game" />}
       </QuestionProgress>
@@ -73,7 +73,7 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
                 <Icon name="timer" /><span>For langsom!</span>
               </p>
             ) : !presenting && <QuestionTimer key={timing.endTime} timing={timing} concealed={Boolean(feedback)}
-              answered={answersLocked || answerRegistered} />}
+              answered={answersLocked} onTimeout={onTimeout} />}
           </div>
         )}
         <section className={`${theme.surface} ${styles.card}`}>
@@ -91,11 +91,6 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
                   <span><RevealedText text={presentation?.difficultyLabel ?? difficulties[difficultyIndex].label}
                     elapsed={Math.max(0, elapsed)} characterMillis={presentation?.metadataCharacterMillis} visibleFromStart /></span>
                 </span>
-                {!timing && (
-                  <span className={`${styles.questionDetail} ${styles.questionPoints}`}>
-                    <Icon name="point" /><span>{question.basePoints} point</span>
-                  </span>
-                )}
               </p>
             )}
           </div>
@@ -144,7 +139,7 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
         )}
         {error && !(timedOut && error === deadlinePassedMessage) && <p className={styles.error} role="alert">{error}</p>}
         <div className={styles.statusSpace}>
-          {timing && (
+          {multiplayer && (
             <p className={styles.answerStatus} role="status" aria-hidden={answerRegistered && !feedback ? undefined : true}>
               <strong>Dit svar er registreret.</strong>
               <br />
@@ -167,7 +162,7 @@ function QuestionScreen({ question, progress, totalScore, onAnswer, onLeave, lea
                 {nextLabel ?? "Næste"}
               </Button>
             )}
-            {timing && !onNext && !waitingForHost && !soloChoice && !connectionLocked && (
+            {multiplayer && !onNext && !waitingForHost && !soloChoice && !connectionLocked && (
               <p className={styles.hostWaiting}>
                 <Icon name="hourglass" className={theme.waitingIcon} /><span>Venter på værten...</span>
               </p>

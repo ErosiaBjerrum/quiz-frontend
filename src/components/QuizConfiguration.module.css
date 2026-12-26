@@ -126,38 +126,6 @@
 .questionCounts .option { text-align: center; min-height: var(--question-count-height); padding-inline: .2em; }
 .questionCounts .optionLabel { font-size: calc(var(--flow-heading-font-size) * 1.755); }
 .questionCounts .optionDescription { font-size: calc(var(--flow-small-font-size) * 1.35); white-space: nowrap; }
-.scoringModes + .questionCounts { margin-top: clamp(12px, 2.4svh, 24px); }
-
-.scoringModes .option {
-  font-size: clamp(16px, 4vw, var(--flow-small-font-size));
-  padding: .35em .45em;
-}
-
-.recommended {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: .55em;
-  translate: 0 -50%;
-  padding: .18em .45em;
-  border: 2px solid var(--color-frame);
-  clip-path: var(--name-corner);
-  background: var(--color-gold);
-  color: var(--color-on-gold);
-  font-size: .9em;
-  line-height: 1;
-}
-
-.scoringModes .optionContent {
-  display: grid;
-  grid-template-columns: 1.5525em minmax(0, 1fr) 1.5525em;
-  gap: .2em .3em;
-}
-
-.scoringModes .optionLabel { font-size: 1.38em; text-align: center; }
-.scoringModes .categoryIcon {
-  width: 1.5525em;
-  height: 1.5525em;
-}
 
 .options.difficultyOptions {
   grid-template-columns: minmax(0, 1fr);

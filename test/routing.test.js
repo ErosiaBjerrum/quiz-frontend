@@ -19,7 +19,7 @@ const { default: App, AppRoutes, ApplicationScreen } = await vite.ssrLoadModule(
 const { default: QuizConfiguration, Options } = await vite.ssrLoadModule("/src/components/QuizConfiguration.jsx");
 const { builtInCategoryIcons, getCategoryIcon } = await vite.ssrLoadModule("/src/components/categoryIcons.js");
 const { API_URL } = await vite.ssrLoadModule("/src/backendConfig.js");
-const { difficulties, scoringModes } = await vite.ssrLoadModule("/src/components/quizSettings.js");
+const { difficulties } = await vite.ssrLoadModule("/src/components/quizSettings.js");
 const { default: JoinScreen } = await vite.ssrLoadModule("/src/components/JoinScreen.jsx");
 const { default: Button } = await vite.ssrLoadModule("/src/components/Button.jsx");
 const { default: QuestionBank } = await vite.ssrLoadModule("/src/admin/QuestionBank.jsx");
@@ -147,7 +147,7 @@ test("the creation form offers four editable answers and one correct-answer radi
     assert.ok(answers[index].includes(`placeholder="Skriv svar ${index + 1}"`));
   }
   assert.match(form, /Skriv svarene, og markér det korrekte med cirklen\./);
-  assert.match(form, /accept="image\/png,image\/jpeg"/);
+  assert.match(form, /accept="image\/png,image\/jpeg,image\/webp"/);
   assert.match(form, />Tilføj billede</);
   assert.match(form, /<button[^>]*type="submit"[^>]*>.*?<\/svg>Gem spørgsmål<\/button>/);
   assert.match(form, /<button[^>]*type="submit"[^>]*value="next"[^>]*>.*?<\/svg>Gem og opret næste<\/button>/);
@@ -464,7 +464,7 @@ test("replay configuration starts on the multiplayer choices in step two", () =>
   const page = renderToStaticMarkup(createElement(QuizConfiguration, { replay: true, onLeave() {} }));
   assert.match(page, /Trin <span[^>]*>2\/4<\/span>/);
   assert.match(page, /Hvor quizsulten er du\?/);
-  assert.match(page, /name="scoring-mode"/);
+  assert.doesNotMatch(page, /scoring-mode|Pointmodel|tidsbonus/);
   assert.equal((page.match(/name="question-count"/g) ?? []).length, 6);
   assert.match(page, /type="submit" disabled[^>]*>.*?>Næste<\/span>/);
   assert.match(page, /Forlad rum/);
@@ -485,21 +485,6 @@ test("difficulty cards retain checkboxes and show five filled or empty coin slot
     assert.match(card, /class="[^"]*checkmark[^"]*"[^>]*><img[^>]*correct\.svg/);
     assert.equal(card.includes('checked=""'), index === 2);
   });
-});
-
-test("point mode cards retain their radio values and share the selected card badge", () => {
-  const page = renderToStaticMarkup(createElement(Options, {
-    name: "scoring-mode", label: "Pointmodel", options: scoringModes, selected: "SPEED_BONUS",
-  }));
-  assert.match(page, /<img[^>]*classic\.svg[^>]*\/><span[^>]*>Ingen tidsbonus<\/span>/);
-  assert.match(page, /<img[^>]*speed\.svg[^>]*\/><span[^>]*>Hurtigere svar = flere point<\/span>/);
-  assert.match(page, /type="radio"[^>]*checked=""[^>]*value="SPEED_BONUS"/);
-  assert.match(page, /type="radio"[^>]*value="CLASSIC"/);
-  assert.ok(page.indexOf('value="SPEED_BONUS"') < page.indexOf('value="CLASSIC"'));
-  const [speed, classic] = page.match(/<label\b.*?<\/label>/g);
-  assert.match(speed, />Anbefalet<\/span>/);
-  assert.doesNotMatch(classic, /Anbefalet/);
-  assert.equal((page.match(/class="[^"]*checkmark[^"]*"/g) ?? []).length, 2);
 });
 
 test("disabled question order keeps both choices and the selected value visible", () => {

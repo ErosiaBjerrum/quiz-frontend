@@ -2,7 +2,7 @@
   scrollbar-gutter: auto;
 }
 
-:global(body):has(.multiplayerQuestion) {
+:global(body):has(.timedQuestion) {
   scrollbar-gutter: stable both-edges;
   scrollbar-width: thin;
 }
@@ -25,7 +25,7 @@
   line-height: 1.05;
 }
 
-:global(.screen-area) > .multiplayerQuestion {
+:global(.screen-area) > .timedQuestion {
   width: min(92vw, var(--quiz-width));
   max-width: 100%;
 }
@@ -37,7 +37,7 @@
   padding-top: var(--quiz-top-space);
 }
 
-.multiplayerQuestion .play { padding-top: var(--quiz-timer-top-space); }
+.timedQuestion .play { padding-top: var(--quiz-timer-top-space); }
 
 .timerSpace {
   --timer-size: var(--quiz-timer-size);
@@ -106,14 +106,6 @@
   justify-content: center;
   gap: 6px;
   min-width: 0;
-}
-
-.questionPoints img { width: 1.15em; height: 1.15em; }
-
-.questionPoints {
-  border-left: 2px solid var(--color-divider);
-  padding-left: var(--quiz-meta-gap);
-  white-space: nowrap;
 }
 
 .card h2 {

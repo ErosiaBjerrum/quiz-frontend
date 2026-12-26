@@ -24,7 +24,7 @@ function FormIcon({ name }) {
   );
 }
 
-export default function CreateQuestionForm({ draft, categoryOptions, image, onChange, onChangeAnswer,
+export default function CreateQuestionForm({ draft, categoryOptions, image, imageTypes, onChange, onChangeAnswer,
   onSelectImage, onRemoveImage, onSubmit, onCancel, busy, reading, message, fileError }) {
   const imageInput = useRef(null);
   const answerHelpId = useId();
@@ -86,14 +86,14 @@ export default function CreateQuestionForm({ draft, categoryOptions, image, onCh
 
         <section className={styles.imageColumn} aria-label="Billede">
           <h2 className={styles.heading}><FormIcon name="image" />Billede <span className={styles.optional}>(valgfrit)</span></h2>
-          <FileDrop accept="image/png,image/jpeg" disabled={imageDisabled} onFile={onSelectImage}
+          <FileDrop accept={imageTypes} disabled={imageDisabled} onFile={onSelectImage}
             className={`${styles.imageDrop}${image ? " " + styles.hasImage : ""}`} inputRef={imageInput} inputLabel="Vælg billedfil">
             {image ? <img src={image} alt="Forhåndsvisning af spørgsmålsbillede" /> : (
               <span className={styles.imagePlaceholder}>
                 <FormIcon name="image" />
                 <strong>Tilføj billede</strong>
                 <span>Træk og slip, eller klik for at vælge</span>
-                <span>PNG eller JPEG · maks. 15 MiB</span>
+                <span>PNG og JPEG op til 15 MiB, WebP op til 2 MiB</span>
               </span>
             )}
           </FileDrop>

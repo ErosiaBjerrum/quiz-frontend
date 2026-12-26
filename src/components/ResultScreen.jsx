@@ -6,8 +6,8 @@ import Button from "./Button";
 import Icon from "./Icon";
 import { theme } from "../theme";
 
-function ResultScreen({ result, correctCount, onRestart }) {
-  const { score, maxScore, totalQuestions } = result;
+function ResultScreen({ result, onRestart }) {
+  const { score, maxScore } = result;
   const { title, illustration, description, pointShare } = getSingleplayerResult(score, maxScore);
 
   return (
@@ -24,9 +24,9 @@ function ResultScreen({ result, correctCount, onRestart }) {
 
       <div className={styles.points}>
         <progress className={`${progress.bar} ${styles.bar}`} value={pointShare} max={1} aria-label="Andel af mulige point" />
-        <p className={styles.correctCount}>
+        <p className={styles.scoreSummary}>
           <Icon name="correct" />
-          {correctCount} af {totalQuestions} rigtige
+          {score.toLocaleString("da-DK")} af {maxScore.toLocaleString("da-DK")} point
         </p>
       </div>
 

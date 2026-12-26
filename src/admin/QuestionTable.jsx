@@ -7,7 +7,8 @@ import FileDrop from "./FileDrop";
 import CreateQuestionForm from "./CreateQuestionForm";
 import { questionPayload } from "./questionDraft";
 
-const maxImageBytes = 15 * 1024 * 1024;
+const imageTypes = ["image/png", "image/jpeg", "image/webp"];
+const acceptedImages = imageTypes.join(",");
 const asText = value => typeof value === "string" ? value : "";
 
 function editorDraft(question) {
@@ -73,8 +74,8 @@ export function QuestionEditor({ question, categories, onSave, onCancel, create,
 
   async function selectImage(file) {
     setMessage("");
-    if (file.size > maxImageBytes || !["image/png", "image/jpeg"].includes(file.type)) {
-      setFileError("Vælg et PNG- eller JPEG-billede på højst 15 MiB.");
+    if (file.size > 15 * 1024 * 1024 || !imageTypes.includes(file.type)) {
+      setFileError("Vælg PNG eller JPEG på højst 15 MiB eller WebP på højst 2 MiB.");
       return;
     }
     setFileError("");
@@ -114,10 +115,12 @@ export function QuestionEditor({ question, categories, onSave, onCancel, create,
     }
   }
 
-  const safeDataImage = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(asText(draft.image));
+  const safeDataImage = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(asText(draft.image));
   const categoryName = asText(question?.category);
-  const image = safeDataImage ? draft.image : draft.image === undefined && question?.imagePath
-    ? API_URL + question.imagePath : "";
+  let image = "";
+  if (safeDataImage) image = draft.image;
+  else if (draft.image?.ref) image = question.thumbnail;
+  else if (!local && draft.image === undefined && question?.imagePath) image = API_URL + question.imagePath;
   const categoryOptions = <>
     <option value="">{categoryName ? "Vælg kategori (" + categoryName + ")" : "Vælg kategori"}</option>
     <Categories categories={categories} />
@@ -125,7 +128,7 @@ export function QuestionEditor({ question, categories, onSave, onCancel, create,
 
   if (create) {
     return <CreateQuestionForm draft={draft} categoryOptions={categoryOptions} image={image}
-      onChange={change} onChangeAnswer={changeAnswer} onSelectImage={selectImage} onRemoveImage={removeImage}
+      imageTypes={acceptedImages} onChange={change} onChangeAnswer={changeAnswer} onSelectImage={selectImage} onRemoveImage={removeImage}
       onSubmit={save} onCancel={onCancel} busy={busy} reading={reading} message={message} fileError={fileError} />;
   }
 
@@ -157,8 +160,8 @@ export function QuestionEditor({ question, categories, onSave, onCancel, create,
               aria-label={`Markér svar ${index + 1} som korrekt`} onClick={() => markCorrect(index + 1)}>Gør korrekt</button>
           </div>
         ))}
-        <FileDrop accept="image/png,image/jpeg" onFile={selectImage} disabled={reading || busy}>
-          Træk og slip et billede her, eller klik for at vælge en fil (PNG eller JPEG, højst 15 MiB).
+        <FileDrop accept={acceptedImages} onFile={selectImage} disabled={reading || busy}>
+          Træk og slip et billede her, eller klik for at vælge en fil (PNG og JPEG op til 15 MiB, WebP op til 2 MiB).
         </FileDrop>
         {(image || draft.image) && (
           <div className={styles.bar}>

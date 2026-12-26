@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
 import { after, test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 import { difficulties } from "../src/components/quizSettings.js";
+import { questionPayload } from "../src/admin/questionDraft.js";
 import { countImportStatuses, importPage, mergePreviewRows, selectedImportRows } from "../src/admin/question-import/importRows.js";
 
 const vite = await createServer({
@@ -16,6 +18,7 @@ after(() => vite.close());
 
 const { default: ImportUpload, ImportTemplateLink } = await vite.ssrLoadModule("/src/admin/question-import/ImportUpload.jsx");
 const { default: ImportPreview } = await vite.ssrLoadModule("/src/admin/question-import/ImportPreview.jsx");
+const { QuestionEditor } = await vite.ssrLoadModule("/src/admin/QuestionTable.jsx");
 
 function previewRow(index, status, draft, message = "") {
   return {
@@ -81,8 +84,8 @@ test("import validation preserves deselection and selects only valid rows", () =
 });
 
 test("import status totals and pagination count all rows before slicing the chosen status", () => {
-  assert.deepEqual(countImportStatuses(rows), { all: 4, valid: 2, duplicate: 1, invalid: 1 });
-  assert.deepEqual(countImportStatuses([]), { all: 0, valid: 0, duplicate: 0, invalid: 0 });
+  assert.deepEqual(countImportStatuses(rows), { all: 4, withImage: 0, valid: 2, duplicate: 1, invalid: 1 });
+  assert.deepEqual(countImportStatuses([]), { all: 0, withImage: 0, valid: 0, duplicate: 0, invalid: 0 });
 
   const page = importPage(rows, "valid", 2, "1");
   assert.deepEqual(page.rows, [unselected]);
@@ -103,7 +106,7 @@ test("import status totals and pagination count all rows before slicing the chos
   assert.equal(empty.lastPage, 1);
 });
 
-test("the downloadable template follows the existing JSON question import format", () => {
+test("the downloadable template pairs a text question with a small embedded WebP", () => {
   const template = JSON.parse(readFileSync(new URL("../src/admin/question-import/question-template.json", import.meta.url), "utf8"));
   assert.ok(Array.isArray(template) && template.length > 0 && template.length <= 500);
   for (const draft of template) {
@@ -120,8 +123,16 @@ test("the downloadable template follows the existing JSON question import format
       assert.ok(answer.trim() && answer.length <= 255);
     }
     assert.equal(new Set(answers.map(answer => answer.trim().replace(/\s+/g, " ").toLowerCase())).size, 4);
-    assert.ok(draft.image === undefined || draft.image === null);
   }
+  assert.ok(template.some(draft => draft.image == null));
+  const { image } = template.find(draft => draft.image);
+  assert.equal(image.mimeType, "image/webp");
+  assert.match(image.data, /^[A-Za-z0-9+/]+=*$/);
+  const bytes = Buffer.from(image.data, "base64");
+  assert.equal(bytes.toString("ascii", 0, 4), "RIFF");
+  assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
+  assert.equal(bytes.readUInt32LE(4), bytes.length - 8);
+  assert.ok(bytes.length < 16 * 1024);
   const link = renderToStaticMarkup(createElement(ImportTemplateLink));
   assert.match(link, /<a\b[^>]*href="[^"]+"/);
   assert.match(link, /\bdownload="[^"]+\.json"/);
@@ -133,6 +144,7 @@ test("the upload control presents a Danish file picker before and after file sel
   const empty = renderToStaticMarkup(createElement(ImportUpload, { ...props, file: null }));
   assert.match(empty, /Træk og slip/);
   assert.match(empty, /Vælg JSON-fil/);
+  assert.match(empty, /500 spørgsmål og højst 64 MiB/);
   assert.doesNotMatch(empty, /Skift fil/);
   for (const html of [empty, renderToStaticMarkup(createElement(ImportUpload, {
     ...props, file: { name: "bornholm.json", size: 12 * 1024, count: 25 },
@@ -156,6 +168,7 @@ test("the upload control presents a Danish file picker before and after file sel
 
 test("the preview has counted status filters, descriptive badges and inline validation errors", () => {
   const preview = renderPreview();
+  assert.doesNotMatch(preview, /<img\b/);
   const buttons = [...preview.matchAll(/<button\b[^>]*>[\s\S]*?<\/button>/g)].map(match => match[0]);
   for (const [label, count] of [["Alle", 4], ["Klar", 2], ["Dubletter", 1], ["Fejl", 1]]) {
     const button = buttons.find(value => new RegExp(`^${label}\\s*${count}$`).test(textContent(value)));
@@ -168,6 +181,54 @@ test("the preview has counted status filters, descriptive badges and inline vali
   assert.match(preview, /Meget let/);
   assert.doesNotMatch(preview, /Allinge|Svaneke|Nexø/);
   assert.match(preview, /aria-expanded="false"/);
+});
+
+test("mixed previews show only server thumbnails on the current page and keep backend duplicate decisions", () => {
+  const thumbnail = "data:image/jpeg;base64,QUJD";
+  const pictorial = (index, status, ref) => ({
+    ...previewRow(index, status, { ...ready.draft, image: { ref } }), thumbnail,
+  });
+  const mixed = [
+    ready, pictorial(1, "valid", "first"), pictorial(2, "duplicate", "same"), pictorial(3, "valid", "different"),
+    previewRow(4, "invalid", { ...ready.draft, image: {} }, "Billedet skal have både mimeType og data."),
+  ];
+  const counts = countImportStatuses(mixed);
+  assert.deepEqual(counts, { all: 5, withImage: 3, valid: 3, duplicate: 1, invalid: 1 });
+  const preview = renderPreview({ rows: mixed.slice(1, 3), counts, expanded: 1 });
+  assert.match(textContent(preview), /3 med billede/);
+  assert.match(textContent(preview), /Dubletter 1/);
+  assert.match(preview, /Vis svar og billede for spørgsmål/);
+  assert.match(preview, /Henter billede/);
+  const images = preview.match(/<img\b[^>]*>/g);
+  assert.equal(images.length, 2);
+  for (const image of images) {
+    assert.ok(image.includes(thumbnail));
+    assert.match(image, /loading="lazy"/);
+  }
+  const errors = renderPreview({ rows: [mixed[4]], counts });
+  assert.match(errors, /Billedet skal have både mimeType og data/);
+  assert.doesNotMatch(errors, /<img\b/);
+  const selected = selectedImportRows(mergePreviewRows(mixed));
+  assert.deepEqual(selected.map(row => row.draft.image), [null, { ref: "first" }, { ref: "different" }]);
+});
+
+test("the import editor previews a referenced image and offers explicit removal for invalid images", () => {
+  const editor = (image, thumbnail) => renderToStaticMarkup(createElement(QuestionEditor, {
+    local: true, categories: [], question: { ...ready.draft, image, thumbnail },
+  }));
+  const thumbnail = "data:image/jpeg;base64,QUJD";
+  const referenced = editor({ ref: "example" }, thumbnail);
+  assert.ok(referenced.includes(thumbnail));
+  assert.match(referenced, /Fjern billede/);
+  assert.match(referenced, /accept="image\/png,image\/jpeg,image\/webp"/);
+  const malformed = editor({}, null);
+  assert.match(malformed, /Fjern billede/);
+  assert.doesNotMatch(malformed, /<img\b/);
+  assert.doesNotMatch(editor(null, null), /Fjern billede/);
+  const edited = { question: "Ny tekst", answers: ["A", "B", "C", "D"], correctIndex: 1 };
+  for (const image of [{ ref: "example" }, {}, null]) {
+    assert.deepEqual(questionPayload({ ...edited, image }, "Geografi").image, image);
+  }
 });
 
 test("the expanded preview shows all answer options and preserves the per-question import selection", () => {

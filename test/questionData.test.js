@@ -14,7 +14,7 @@ after(() => vite.close());
 const { postQuiz, requestQuiz, requestCategories, isFeedback, applyMultiplayerError } =
   await vite.ssrLoadModule("/src/components/quizData.js");
 const { expiresSoon, refreshAuthSession, restoreSession } = await vite.ssrLoadModule("/src/auth.js");
-const { isRound } = await vite.ssrLoadModule("/src/components/questionData.js");
+const { isRound, readRoundTiming } = await vite.ssrLoadModule("/src/components/questionData.js");
 const { default: QuizInterrupted } = await vite.ssrLoadModule("/src/components/QuizInterrupted.jsx");
 const { default: QuestionScreen } = await vite.ssrLoadModule("/src/components/QuestionScreen.jsx");
 
@@ -26,7 +26,7 @@ const question = {
   answers: [{ id: 1, text: "Rom" }, { id: 2, text: "Oslo" }],
 };
 const round = { question, progress: { current: 2, total: 5 } };
-const feedback = { correct: true, correctAnswerId: 1, pointsEarned: 3, totalScore: 3, finished: false, nextRound: round };
+const feedback = { correct: true, correctAnswerId: 1, pointsEarned: 3, totalScore: 3, timedOut: false, finished: false };
 const answerOptions = {
   method: "POST",
   headers: { "Content-Type": "application/json", "X-Quiz-Token": "test-participant" },
@@ -46,6 +46,12 @@ test("a question needs usable choices and server progress", () => {
   ]) assert.equal(isRound(invalid), false);
 });
 
+test("the browser uses the server answer window and its original deadline", () => {
+  const timing = readRoundTiming({ serverTime: 15_000, answerStart: 10_000, deadline: 40_000 }, 10_000);
+  assert.deepEqual(timing, { duration: 30_000, startTime: 0, endTime: 30_000 });
+  assert.equal(readRoundTiming({ serverTime: 10_000, deadline: 10_000 }), null);
+});
+
 test("a question can render without a recognised difficulty", () => {
   const withUnknownDifficulty = { ...question, difficulty: "UNKNOWN" };
   assert.ok(isRound({ ...round, question: withUnknownDifficulty }));
@@ -59,11 +65,11 @@ test("an accepted answer includes feedback, score and completion data", async (t
   const result = await postQuiz("/7/answer", { answerId: 1 }, "test-participant");
   assert.deepEqual(result, { ok: true, status: 200, data: feedback });
   assert.equal(isFeedback(result.data), true);
-  assert.equal(isFeedback({ ...feedback, finished: true, maxScore: 15, nextRound: null }), true);
+  assert.equal(isFeedback({ ...feedback, finished: true, maxScore: 1_500 }), true);
   for (const invalid of [
     null, {}, { ...feedback, correct: undefined }, { ...feedback, totalScore: undefined },
     { ...feedback, correctAnswerId: null }, { ...feedback, finished: undefined }, { ...feedback, finished: true },
-    { ...feedback, nextRound: null }, { ...feedback, nextRound: { ...round, question: null } },
+    { ...feedback, timedOut: undefined },
   ]) assert.equal(isFeedback(invalid), false);
 
   const [url, options] = fetch.mock.calls[0].arguments;
@@ -194,7 +200,7 @@ test("a rejected multiplayer answer loses its highlight and remains locked and u
   const rejected = applyMultiplayerError(pending, { code: "QUESTION_DEADLINE_PASSED", message: "Updated server text" });
   assert.equal(rejected.selectedAnswerId, null);
   const page = renderToStaticMarkup(createElement(QuestionScreen, {
-    ...round, timing: { duration: 30_000, endTime: performance.now() + 10_000 }, ...rejected,
+    ...round, multiplayer: true, timing: { duration: 30_000, endTime: performance.now() + 10_000 }, ...rejected,
   }));
   assert.match(page, /role="alert">Dit svar blev ikke registreret, fordi svartiden er udløbet/);
   assert.match(page, /aria-hidden="true"><strong>Dit svar er registreret/);

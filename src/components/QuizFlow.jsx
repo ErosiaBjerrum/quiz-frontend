@@ -7,8 +7,8 @@ import QuestionScreen from "./QuestionScreen";
 import ResultScreen from "./ResultScreen";
 import LobbyScreen from "./LobbyScreen";
 import QuizInterrupted from "./QuizInterrupted";
-import { isId, isRound } from "./questionData";
-import { isFeedback, postQuiz } from "./quizData";
+import { isId, isRound, readRoundTiming } from "./questionData";
+import { isFeedback, postQuiz, requestQuiz } from "./quizData";
 import { accountAlreadyInRoomError } from "./quizSettings";
 import useWakeLock from "./useWakeLock";
 import { loadQuizRoom, saveQuizRoom, clearQuizRoom } from "./quizRoomStorage";
@@ -94,13 +94,15 @@ function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
     }
 
     const { sessionId, participantToken, round } = response.data ?? {};
-    if (!isId(sessionId) || typeof participantToken !== "string" || !participantToken || !isRound(round)) {
+    const timing = isRound(round) && readRoundTiming(round);
+    if (!isId(sessionId) || typeof participantToken !== "string" || !participantToken || !timing) {
       return interruptQuiz("Spørgsmålet kunne ikke hentes.");
     }
-    setGame({ type: "PLAYING", sessionId, participantToken, round, score: 0, correctCount: 0 });
+    setGame({ type: "PLAYING", sessionId, participantToken, round: { ...round, timing }, score: 0 });
   }
 
   function interruptQuiz(message) {
+    requestPending.current = false;
     setGame({ type: "INTERRUPTED", message: message + " Quizzen er blevet afbrudt." });
   }
 
@@ -110,29 +112,36 @@ function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
     const round = { ...game.round, selectedAnswerId: answerId };
     setGame({ ...game, round });
 
-    const response = await postQuiz(`/${game.sessionId}/answer`, { answerId }, game.participantToken);
+    const response = await postQuiz(`/${game.sessionId}/answer`, { answerId, round: round.progress.current }, game.participantToken);
     if (!response?.ok || !isFeedback(response.data)) {
       return interruptQuiz("Svaret kunne ikke bekræftes.");
     }
 
-    const { totalScore, nextRound, ...feedback } = response.data;
-    const correctCount = game.correctCount + (feedback.correct ? 1 : 0);
-    setGame({ ...game, score: totalScore, correctCount, round: { ...round, feedback, nextRound } });
+    const { totalScore, ...feedback } = response.data;
+    setGame({ ...game, score: totalScore, round: { ...round, feedback } });
     requestPending.current = false;
   }
 
-  function nextQuestion() {
-    const { round, score, correctCount } = game;
+  async function nextQuestion() {
+    if (requestPending.current) return;
+    const { round, score } = game;
     if (round.feedback.finished) {
       setGame({
         type: "RESULT",
-        result: { score, maxScore: round.feedback.maxScore, totalQuestions: round.progress.total },
-        correctCount,
+        result: { score, maxScore: round.feedback.maxScore },
       });
       return;
     }
 
-    setGame({ ...game, round: round.nextRound });
+    requestPending.current = true;
+    const response = await requestQuiz(`/${game.sessionId}/question`, {
+      headers: { "X-Quiz-Token": game.participantToken },
+    });
+    const nextRound = response?.data;
+    const timing = isRound(nextRound) && readRoundTiming(nextRound);
+    if (!response?.ok || !timing) return interruptQuiz("Spørgsmålet kunne ikke hentes.");
+    setGame({ ...game, round: { ...nextRound, timing } });
+    requestPending.current = false;
   }
 
   function leaveQuiz(message) {
@@ -153,14 +162,15 @@ function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
   }
 
   if (gameType === "RESULT") {
-    return <ResultScreen result={game.result} correctCount={game.correctCount} onRestart={() => navigate("/")} />;
+    return <ResultScreen result={game.result} onRestart={() => navigate("/")} />;
   }
 
   if (gameType === "PLAYING") {
-    const { question, progress, selectedAnswerId, feedback } = game.round;
+    const { question, progress, timing, selectedAnswerId, feedback } = game.round;
     return (
-      <QuestionScreen question={question} progress={progress} totalScore={game.score} onAnswer={submitAnswer}
-        selectedAnswerId={selectedAnswerId}
+      <QuestionScreen key={progress.current} question={question} progress={progress} totalScore={game.score} onAnswer={submitAnswer}
+        timing={timing} selectedAnswerId={selectedAnswerId} answerRegistered={Boolean(feedback && !feedback.timedOut)}
+        onTimeout={() => submitAnswer(null)}
         onLeave={leaveQuiz} feedback={feedback} onNext={nextQuestion}
         nextLabel={feedback?.finished ? "Se resultatet" : "Næste"} />
     );

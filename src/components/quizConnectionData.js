@@ -1,4 +1,4 @@
-import { isId, isRound } from "./questionData";
+import { isId, isRound, readRoundTiming } from "./questionData";
 
 const nextLabels = {
   NEXT_QUESTION: "Næste",
@@ -19,10 +19,9 @@ export function readFeedback(data) {
 
 export function readGame(type, data, clockOffset) {
   if (type === "QUESTION") {
-    const { serverTime, answerStart = serverTime, deadline, question, progress, presentation, selectedAnswerId, answerRegistered } = data;
-    if (!isRound(data) || !Number.isFinite(serverTime) || !Number.isFinite(answerStart)
-      || !Number.isFinite(deadline) || deadline <= answerStart) throw new Error("Invalid question");
-    const timing = { duration: deadline - answerStart, startTime: answerStart - clockOffset, endTime: deadline - clockOffset };
+    const { question, progress, presentation, selectedAnswerId, answerRegistered } = data;
+    const timing = readRoundTiming(data, clockOffset);
+    if (!isRound(data) || !timing) throw new Error("Invalid question");
     return { type, question, progress, timing, presentation, selectedAnswerId, answerRegistered,
       ...(data.feedback && readFeedback(data.feedback)) };
   }

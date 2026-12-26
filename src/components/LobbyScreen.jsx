@@ -5,7 +5,6 @@ import LeaveQuizButton from "./LeaveQuizButton";
 import QuizInterrupted from "./QuizInterrupted";
 import QuizConfiguration from "./QuizConfiguration";
 import { PlayerName } from "./Avatar";
-import { scoringModes } from "./quizSettings";
 import screen from "./Screen.module.css";
 import countdownStyles from "./StartCountdown.module.css";
 import dialogStyles from "./LeaveQuizButton.module.css";
@@ -104,7 +103,7 @@ function LobbyScreen({ room: initialRoom, onLeave }) {
 
   if (game.type === "QUESTION") {
     return (
-      <QuestionScreen
+      <QuestionScreen multiplayer
         key={`${room.sessionId}-${game.progress.current}`}
         question={game.question}
         progress={game.progress}
@@ -130,7 +129,7 @@ function LobbyScreen({ room: initialRoom, onLeave }) {
 
   return (
     <LobbyWaitingRoom roomCode={room.roomCode} participants={game.participants ?? []} avatarIds={game.avatarIds}
-      numberOfQuestions={game.numberOfQuestions ?? room.numberOfQuestions} scoringMode={game.scoringMode ?? room.scoringMode}
+      numberOfQuestions={game.numberOfQuestions ?? room.numberOfQuestions}
       isHost={isHost} canStart={connected && game.canStart === true} connecting={!connected}
       connectionNotice={notice} hostPresent={!waitingForHost}
       pendingNames={game.pendingNames} configuring={game.configuring}
@@ -164,10 +163,8 @@ function ReplayStartDialog({ names, onCancel, onConfirm }) {
   );
 }
 
-export function LobbyWaitingRoom({ roomCode, participants, numberOfQuestions, scoringMode, isHost, canStart, connecting, error, connectionNotice, hostPresent = true,
+export function LobbyWaitingRoom({ roomCode, participants, numberOfQuestions, isHost, canStart, connecting, error, connectionNotice, hostPresent = true,
   onStart, onLeave, pendingNames = [], avatarIds = {}, configuring = false, confirmation, onCancelConfirmation, onConfirmStart }) {
-  const scoring = scoringModes.find(({ value }) => value === scoringMode);
-
   useEffect(() => {
     document.body.scrollTo(0, 0);
   }, []);
@@ -183,16 +180,10 @@ export function LobbyWaitingRoom({ roomCode, participants, numberOfQuestions, sc
           <p className={screen.roomCode}>Rumkode <strong>{String(roomCode ?? "").split("").map((digit, index) => (
             <span key={index}>{digit}</span>
           ))}</strong></p>
-          {!configuring && Number.isInteger(numberOfQuestions) && numberOfQuestions > 0 && scoring && (
-            <p className={screen.lobbySummary}>
-              <span className={screen.lobbyInfo}>
-                <Icon className={screen.lobbyInfoIcon} name="question" />
-                <span>{numberOfQuestions} spørgsmål</span>
-              </span>
-              <span className={screen.lobbyInfo}>
-                <Icon className={screen.lobbyInfoIcon} name={scoring.icon} />
-                <span>{scoring.lobbyLabel ?? scoring.label}</span>
-              </span>
+          {!configuring && Number.isInteger(numberOfQuestions) && numberOfQuestions > 0 && (
+            <p className={screen.lobbyInfo}>
+              <Icon className={screen.lobbyInfoIcon} name="question" />
+              <span>{numberOfQuestions} spørgsmål</span>
             </p>
           )}
         </div>

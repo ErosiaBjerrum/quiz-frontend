@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import styles from "./QuestionTimer.module.css";
 import { theme } from "../theme";
 
-function QuestionTimer({ timing: { duration, endTime }, concealed = false, answered = false }) {
+function QuestionTimer({ timing: { duration, endTime }, concealed = false, answered = false, onTimeout }) {
   const [initialRemaining] = useState(() => Math.max(0, Math.min(duration, endTime - performance.now())));
   const [remaining, setRemaining] = useState(initialRemaining);
 
@@ -14,13 +14,16 @@ function QuestionTimer({ timing: { duration, endTime }, concealed = false, answe
       if (timeLeft === 0) window.clearInterval(interval);
     };
     const interval = window.setInterval(update, 50);
-    const deadline = window.setTimeout(update, Math.max(0, Math.ceil(endTime - performance.now())));
+    const deadline = window.setTimeout(() => {
+      update();
+      if (!answered) onTimeout?.();
+    }, Math.max(0, Math.ceil(endTime - performance.now()) + (onTimeout ? 1 : 0)));
     update();
     return () => {
       window.clearInterval(interval);
       window.clearTimeout(deadline);
     };
-  }, [duration, endTime, concealed]);
+  }, [duration, endTime, concealed, answered, onTimeout]);
 
   const fraction = remaining / duration;
   const color = fraction > .5 ? styles.green : fraction > .25 ? styles.orange : styles.red;

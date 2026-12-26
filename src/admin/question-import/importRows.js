@@ -1,3 +1,5 @@
+export const maxImportMiB = 64;
+
 export function mergePreviewRows(result, previous = []) {
   return result.map(row => {
     const excluded = previous[row.index]?.excluded ?? false;
@@ -8,6 +10,7 @@ export function mergePreviewRows(result, previous = []) {
 export function countImportStatuses(rows) {
   return {
     all: rows.length,
+    withImage: rows.filter(row => row.thumbnail).length,
     valid: rows.filter(row => row.status === "valid").length,
     duplicate: rows.filter(row => row.status === "duplicate").length,
     invalid: rows.filter(row => row.status === "invalid").length,

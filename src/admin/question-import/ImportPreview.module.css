@@ -24,6 +24,7 @@
   line-height: 1.25;
 }
 .headingIcon { color: var(--admin-accent); }
+.imageCount { display: flex; align-items: center; gap: .45rem; color: var(--admin-muted); font-size: var(--import-control-font); }
 
 .statusTabs {
   display: flex;
@@ -96,6 +97,8 @@
 }
 .previewCard .questionToggle:not(:disabled):hover { color: var(--admin-accent); background: transparent; }
 .previewCard .questionToggle:disabled { background: transparent; cursor: default; }
+.previewCard .questionToggle:has(.thumbnail) { align-items: center; }
+.thumbnail { width: clamp(5.25rem, 8vw, 8rem); aspect-ratio: 3 / 2; flex: none; object-fit: contain; border-radius: .35rem; }
 .chevron { color: var(--admin-accent); margin-block-start: .08rem; }
 .questionContent { display: grid; min-width: 0; gap: .18rem; overflow-wrap: anywhere; }
 .questionContent strong { font-weight: 700; }
@@ -140,7 +143,7 @@
 .answers .correctAnswer { border-color: #97d8b5; background: #e8f9ef; color: #12673b; }
 .correctAnswer strong { flex: none; font-size: .85em; }
 .answers .missingAnswer { color: #b91c31; }
-.questionImage { max-width: min(25vw, 18rem); max-height: 15rem; object-fit: contain; border-radius: .45rem; }
+.questionImage { width: min(32vw, 28rem); max-height: 22rem; object-fit: contain; border-radius: .45rem; }
 .duplicateMessage { display: flex; align-items: center; gap: .45rem; color: #80511a; font-size: .92em; }
 .duplicateMessage svg { color: #d9770a; }
 
@@ -193,6 +196,8 @@
 .previewCard :is(.statusTabs button, .questionToggle, .bulkButtons button, .detailDifficulty button, .secondaryButton, .pagination button, .pagination select, .selectRow input):focus-visible { outline: 2px solid var(--admin-accent); }
 
 @media (max-width: 42rem) {
+  .detailContent { grid-template-columns: minmax(0, 1fr); }
+  .questionImage { grid-row: 1; width: min(72vw, 22rem); }
   .answers { grid-template-columns: minmax(0, 1fr); }
   .statusTabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .previewCard .statusTabs button { padding-inline: .5rem; }

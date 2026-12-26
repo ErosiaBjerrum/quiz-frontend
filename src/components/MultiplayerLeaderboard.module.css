@@ -8,7 +8,6 @@
 :global(.screen-area) > .intermediate { padding-top: 0; }
 :global(.screen-area) > .final {
   container-type: inline-size;
-  padding-top: calc(clamp(4px, 2svh, 24px) + 10svh);
 }
 
 .heading {

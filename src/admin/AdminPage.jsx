@@ -46,8 +46,10 @@ export default function AdminPage({ session, renewSession }) {
           413: "Filen eller forespørgslen overskrider uploadgrænsen.",
           500: "Der opstod en uventet serverfejl. Prøv igen senere.",
         };
-        const detail = response.status === 409 ? result?.title : response.status === 400 ? result?.msg : null;
-        throw Object.assign(new Error(detail || messages[response.status] || "Handlingen kunne ikke gennemføres. Kontrollér værdierne, og prøv igen."), { status: response.status });
+        const detail = [409, 503].includes(response.status) ? result?.title : response.status === 400 ? result?.msg : null;
+        throw Object.assign(new Error(detail || messages[response.status] || "Handlingen kunne ikke gennemføres. Kontrollér værdierne, og prøv igen."), {
+          status: response.status, code: result?.details?.code,
+        });
       }
       return result;
     } catch (error) {

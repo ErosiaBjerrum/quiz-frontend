@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { createServer } from "vite";
 import { rewriteLegacyHashRoute } from "../src/legacyHashRoute.js";
-import { questionPayload } from "../src/admin/questionDraft.js";
+import { imageTooLarge, questionPayload } from "../src/admin/questionDraft.js";
 import { categoryLink, goalState, recentLink } from "../src/admin/overview/overviewData.js";
 
 const vite = await createServer({
@@ -16,7 +16,7 @@ const vite = await createServer({
 after(() => vite.close());
 
 const { default: App, AppRoutes, ApplicationScreen } = await vite.ssrLoadModule("/src/App.jsx");
-const { default: QuizConfiguration, Options } = await vite.ssrLoadModule("/src/components/QuizConfiguration.jsx");
+const { default: QuizConfiguration, Options, QuestionCountOptions } = await vite.ssrLoadModule("/src/components/QuizConfiguration.jsx");
 const { builtInCategoryIcons, getCategoryIcon } = await vite.ssrLoadModule("/src/components/categoryIcons.js");
 const { API_URL } = await vite.ssrLoadModule("/src/backendConfig.js");
 const { difficulties } = await vite.ssrLoadModule("/src/components/quizSettings.js");
@@ -155,6 +155,15 @@ test("the creation form offers four editable answers and one correct-answer radi
   assert.match(form, /<button[^>]*type="submit"[^>]*value="next"[^>]*>.*?<\/svg>Gem og opret næste<\/button>/);
 });
 
+test("manual image selection allows the exact limit for each format and rejects one byte more", () => {
+  for (const [type, mib] of [["image/webp", 2], ["image/png", 15], ["image/jpeg", 15]]) {
+    const size = mib * 1024 * 1024;
+    assert.equal(imageTooLarge({ type, size }), false);
+    assert.equal(imageTooLarge({ type, size: size + 1 }), true);
+  }
+  assert.equal(imageTooLarge({ type: "image/webp", size: 15 * 1024 * 1024 }, true), false);
+});
+
 test("the selected answer is converted to the existing API format without rearranging the editor's inputs", () => {
   const answers = ["Isfugl", "Biæder", "Spætmejse", "Dompap"];
   for (let correctIndex = 0; correctIndex < answers.length; correctIndex++) {
@@ -254,6 +263,8 @@ test("the home page links to both quiz flows", () => {
   assert.match(page, /<h1[^>]*><img[^>]*alt="BornQuiz"[^>]*\/><\/h1>/);
   assert.match(page, /href="\/opret"[^>]*>.*?Ny quiz<\/span><\/span><\/a>/);
   assert.match(page, /href="\/deltag"[^>]*>.*?Deltag<\/span><\/span><\/a>/);
+  assert.match(page, /aria-describedby="create-hint"[^>]*>.*?Ny quiz<\/span><\/span><\/a><p id="create-hint">Spil alene eller<br\/>invitér andre<\/p>/);
+  assert.match(page, /aria-describedby="join-hint"[^>]*>.*?Deltag<\/span><\/span><\/a><p id="join-hint">Indtast koden<br\/>fra værten<\/p>/);
   assert.match(page, /<picture><source media="\(min-aspect-ratio: 1\/1\)"[^>]*Arkadehavnen-desktop\.webp/);
   assert.match(page, /arkadehavnen-mobil\.webp/);
   assert.doesNotMatch(page, /aria-label="Konto"/);
@@ -468,10 +479,31 @@ test("replay configuration starts on the multiplayer choices in step two", () =>
   assert.match(page, /Trin <span[^>]*>2\/4<\/span>/);
   assert.match(page, /Hvor quizsulten er du\?/);
   assert.doesNotMatch(page, /scoring-mode|Pointmodel|tidsbonus|team-count|Antal hold|Deltag med rumkode/);
-  assert.equal((page.match(/name="question-count"/g) ?? []).length, 6);
+  assert.match(page, /role="status">Henter quizindstillinger…/);
+  assert.doesNotMatch(page, /name="question-count"/);
   assert.match(page, /type="submit" disabled[^>]*>.*?>Næste<\/span>/);
   assert.match(page, /Forlad rum/);
   assert.doesNotMatch(page, /Hvem spiller med|Vi er flere|Dit spillernavn|aria-label="Tilbage"/);
+});
+
+test("question counts follow the server's choices and preserve the selected count", () => {
+  for (const questionCounts of [[5, 10, 15, 20, 30, 50], [10, 25]]) {
+    const page = renderToStaticMarkup(createElement(QuestionCountOptions, {
+      options: { questionCounts }, selected: 10,
+    }));
+    assert.match(page, /Antal spørgsmål/);
+    const choices = page.match(/<input[^>]*name="question-count"[^>]*>/g);
+    assert.deepEqual(choices.map(input => Number(input.match(/value="(\d+)"/)[1])), questionCounts);
+    assert.equal(choices.filter(input => input.includes('checked=""')).length, 1);
+    assert.match(page, /checked=""[^>]*value="10"/);
+  }
+});
+
+test("loading quiz options can be retried without submitting the form", () => {
+  const page = renderToStaticMarkup(createElement(QuestionCountOptions, { options: "error", onRetry() {} }));
+  assert.match(page, /role="alert">Quizindstillingerne kunne ikke hentes\./);
+  assert.match(page, /<button[^>]*type="button"[^>]*>.*>Prøv igen<\/span>/);
+  assert.doesNotMatch(page, /name="question-count"/);
 });
 
 test("the lobby uses the server's team count and lists all 16 players for either multiplayer mode", () => {

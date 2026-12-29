@@ -5,6 +5,29 @@ import { applyMultiplayerError } from "./quizData";
 import { clearQuizRoom, saveQuizRoom } from "./quizRoomStorage";
 import { readGame, readFeedback } from "./quizConnectionData";
 
+// Browser JavaScript cannot observe the server's WebSocket pings.
+export function createConnectionTimer(sendCheck, reconnect) {
+  let timer;
+
+  function cancel() {
+    clearTimeout(timer);
+  }
+
+  function expectReply() {
+    cancel();
+    timer = setTimeout(reconnect, 10_000);
+  }
+
+  function scheduleCheck() {
+    cancel();
+    timer = setTimeout(() => {
+      if (sendCheck()) expectReply();
+    }, 15_000);
+  }
+
+  return { cancel, expectReply, scheduleCheck };
+}
+
 export default function useQuizConnection(initialRoom) {
   const [room, setRoom] = useState(initialRoom);
   const [game, setGame] = useState({ type: "CONNECTING" });
@@ -17,18 +40,20 @@ export default function useQuizConnection(initialRoom) {
     let active = true;
     let socket;
     let retryTimer;
-    let connectionTimer;
+    let leaveTimer;
     let attempts = 0;
     let ready = false;
     let leaving = false;
     let clockOffset;
     let requestedAt;
+    const timer = createConnectionTimer(() => document.visibilityState === "visible" && send("CLOCK"), reconnect);
 
     function stop(terminal) {
       active = false;
       ready = false;
       clearTimeout(retryTimer);
-      clearTimeout(connectionTimer);
+      clearTimeout(leaveTimer);
+      timer.cancel();
       if (socket) {
         socket.onopen = socket.onmessage = socket.onclose = null;
         socket.close();
@@ -53,8 +78,8 @@ export default function useQuizConnection(initialRoom) {
       leaving = true;
       setConnected(false);
       clearQuizRoom();
-      clearTimeout(connectionTimer);
-      connectionTimer = setTimeout(() => finish("LEFT"), 3000);
+      timer.cancel();
+      leaveTimer = setTimeout(() => finish("LEFT"), 3000);
     }
 
     function updateRoom(details) {
@@ -72,9 +97,15 @@ export default function useQuizConnection(initialRoom) {
         hostDeadline: localDeadline }));
     }
 
-    function expectReply() {
-      clearTimeout(connectionTimer);
-      connectionTimer = setTimeout(() => socket.close(), 10000);
+    function reconnect() {
+      timer.cancel();
+      // A stalled socket may never deliver a close event. Ignore any late events from it.
+      const previous = socket;
+      socket = null;
+      previous.close();
+      ready = false;
+      setConnected(false);
+      retryTimer = setTimeout(connect, Math.min(5000, 500 * 2 ** attempts++));
     }
 
     function synchronize() {
@@ -84,7 +115,7 @@ export default function useQuizConnection(initialRoom) {
         setConnected(false);
         requestedAt = performance.now();
         socket.send("SYNC");
-        expectReply();
+        timer.expectReply();
       } else if (!socket || socket.readyState === WebSocket.CLOSED) connect();
     }
 
@@ -93,7 +124,7 @@ export default function useQuizConnection(initialRoom) {
       if (type === "READY") {
         requestedAt = performance.now();
         socket.send("SYNC");
-        expectReply();
+        timer.expectReply();
       } else if (type === "STATE") {
         const now = performance.now();
         clockOffset = data.presence.serverTime - (requestedAt === undefined ? now : (requestedAt + now) / 2);
@@ -102,10 +133,12 @@ export default function useQuizConnection(initialRoom) {
         updateRoom(data.room);
         updatePresence(data.presence);
         setGame(restored);
-        clearTimeout(connectionTimer);
+        if (!leaving) timer.scheduleCheck();
         attempts = 0;
         ready = true;
         setConnected(true);
+      } else if (type === "CLOCK") {
+        if (ready && !leaving) timer.scheduleCheck();
       } else if (type === "PRESENCE") {
         updatePresence(data);
       } else if (type === "PARTICIPANTS_UPDATED") {
@@ -149,8 +182,9 @@ export default function useQuizConnection(initialRoom) {
       setConnected(false);
       const current = new WebSocket(`${WS_URL}/ws/quiz/${roomRef.current.sessionId}`);
       socket = current;
-      expectReply();
+      timer.expectReply();
       current.onopen = () => {
+        if (current !== socket || !active) return;
         requestedAt = performance.now();
         current.send("AUTH:" + roomRef.current.participantToken);
       };
@@ -161,15 +195,14 @@ export default function useQuizConnection(initialRoom) {
       };
       current.onclose = ({ code, reason }) => {
         if (current !== socket || !active) return;
-        clearTimeout(connectionTimer);
-        ready = false;
-        setConnected(false);
         if (leaving) return finish("LEFT");
         if (code === 4001) return finish("INTERRUPTED", "Din quizforbindelse er overtaget af en anden fane.");
         if (code === 1008) return finish("INTERRUPTED", reason === "ACCOUNT_ALREADY_IN_ROOM"
           ? accountAlreadyInRoomError : "Din deltagelse i quizzen er udløbet eller afsluttet.");
-        if (code === 1011) return finish("INTERRUPTED", "Quizzen blev afbrudt på grund af en serverfejl.");
-        retryTimer = setTimeout(connect, Math.min(5000, 500 * 2 ** attempts++));
+        if (code === 1011 && reason === "Quiz interrupted") {
+          return finish("INTERRUPTED", "Quizzen blev afbrudt på grund af en serverfejl.");
+        }
+        reconnect();
       };
     }
 

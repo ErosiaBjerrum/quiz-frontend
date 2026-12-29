@@ -1,39 +1,20 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { difficulties } from "../../components/quizSettings";
 import { QuestionEditor } from "../QuestionTable";
 import ImportUpload from "./ImportUpload";
 import ImportPreview from "./ImportPreview";
 import ImportIcon from "./ImportIcon";
 import { countImportStatuses, importPage, maxImportMiB, mergePreviewRows, selectedImportRows } from "./importRows";
+import { progressText, submitImport } from "./importRequest";
 import styles from "./QuestionImport.module.css";
 
-const importTimeout = 5 * 60_000;
-
-function ImportProgress({ request, importId, total }) {
-  const [processed, setProcessed] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    async function check() {
-      try {
-        const progress = await request(`questions/import/${importId}/progress`);
-        if (active && progress.processed) setProcessed(progress.processed);
-      } catch {
-        // The upload or import request reports any failure.
-      }
-      if (active) timer = setTimeout(check, 1000);
-    }
-    let timer = setTimeout(check, 1000);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [request, importId]);
-
+function ImportProgress({ operation, total, onCancel }) {
   return (
-    <span role="status">
-      {total ? `Importerer … ${processed} af ${total} spørgsmål` : `${processed} spørgsmål kontrolleret`}
-    </span>
+    <div className={styles.footer}>
+      <p className={styles.info} role="status">{progressText(operation, total)}</p>
+      {onCancel && <button type="button" className={styles.secondary} disabled={operation.cancelling}
+        onClick={onCancel}>Annullér import</button>}
+    </div>
   );
 }
 
@@ -41,6 +22,12 @@ export default function QuestionImport({ categories, request, addCategory }) {
   const [file, setFile] = useState(null);
   const [rows, setRows] = useState([]);
   const [operation, setOperation] = useState(null);
+  const cancelRequested = useRef(false);
+  const latestRequest = useRef(request);
+  useEffect(() => {
+    latestRequest.current = request;
+    return () => { latestRequest.current = null; };
+  }, [request]);
   const [editing, setEditing] = useState(null);
   const [expanded, setExpanded] = useState(null);
   const [status, setStatus] = useState("");
@@ -72,9 +59,25 @@ export default function QuestionImport({ categories, request, addCategory }) {
   });
   useEffect(() => () => discardOnLeave(), []);
 
+  function submit(type, id, body) {
+    cancelRequested.current = false;
+    setOperation({ type, id });
+    // Poll with the latest access token, including after a session renewal.
+    return submitImport((...args) => latestRequest.current(...args), type, id, body, ({ phase, processed }) => {
+      setOperation(current => ({ ...current, phase, processed }));
+    });
+  }
+
+  function cancelActive() {
+    cancelRequested.current = true;
+    setOperation({ ...operation, cancelling: true });
+    request(`questions/import/${operation.id}`, "DELETE").catch(() => {
+      setOperation(current => current?.id === operation.id ? { ...current, cancelling: false, cancelFailed: true } : current);
+    });
+  }
+
   async function preview(importId, body, previous = []) {
-    const recheck = previous.length ? "&recheck=true" : "";
-    const result = await request(`questions/import/preview?importId=${importId}${recheck}`, "POST", body, importTimeout);
+    const result = await submit(previous.length ? "validate" : "upload", importId, body);
     if (!Array.isArray(result)) throw new Error("Serveren returnerede ikke en forhåndsvisning. Prøv igen.");
     return mergePreviewRows(result, previous);
   }
@@ -102,9 +105,12 @@ export default function QuestionImport({ categories, request, addCategory }) {
       return;
     }
     const id = crypto.randomUUID();
-    setOperation({ type: "upload", id });
     try {
       const validated = await preview(id, incoming);
+      if (cancelRequested.current) {
+        discard(id);
+        return;
+      }
       if (file) discard(file.id);
       setRows(validated);
       setFile({ id, name: incoming.name, size: incoming.size, count: validated.length });
@@ -118,7 +124,6 @@ export default function QuestionImport({ categories, request, addCategory }) {
   }
 
   async function revalidate(index, draft) {
-    setOperation({ type: "validate" });
     setNotice(null);
     try {
       setRows(await preview(file.id, rows.map(row => row.index === index ? draft : row.draft), rows));
@@ -180,10 +185,9 @@ export default function QuestionImport({ categories, request, addCategory }) {
 
   async function importSelected() {
     if (busy || editing !== null || !selected.length) return;
-    setOperation({ type: "import" });
     setNotice(null);
     try {
-      const result = await request(`questions/import?importId=${file.id}`, "POST", selected.map(row => row.draft), importTimeout);
+      const result = await submit("import", file.id, selected.map(row => row.draft));
       if (result?.imported !== selected.length) {
         throw new Error("Importen kunne ikke bekræftes. Kontrollér filen igen, før du prøver igen.");
       }
@@ -195,22 +199,37 @@ export default function QuestionImport({ categories, request, addCategory }) {
     } catch (error) {
       showError(error);
     } finally {
+      if (cancelRequested.current) clearPreview();
       setOperation(null);
     }
   }
 
-  function cancelImport() {
-    discard(file.id);
+  function clearPreview() {
     setRows([]);
     setFile(null);
-    setNotice(null);
     changeStatus("");
+  }
+
+  function cancelImport() {
+    discard(file.id);
+    clearPreview();
+    setNotice(null);
+  }
+
+  async function optimizeImage(image) {
+    setOperation({ type: "image" });
+    try {
+      return await request("images/optimize", "POST", image);
+    } finally {
+      setOperation(null);
+    }
   }
 
   return (
     <section className={styles.importPage} data-admin-page="question-import" aria-label="Importér spørgsmål">
-      <ImportUpload file={file} busy={busy} uploading={operation?.type === "upload"} onFile={upload} />
-      {operation?.type === "upload" && <ImportProgress request={request} importId={operation.id} />}
+      <ImportUpload file={file} busy={busy || editing !== null} uploading={operation?.type === "upload"} onFile={upload} />
+      {operation?.type === "upload" && <ImportProgress operation={operation} onCancel={cancelActive} />}
+      {operation?.type === "validate" && <ImportProgress operation={operation} total={rows.length} />}
       {notice && (
         <div className={styles.notice} data-kind={notice.kind} role={notice.kind === "error" ? "alert" : "status"}>
           <ImportIcon name={notice.kind === "error" ? "error" : "checkCircle"} />
@@ -235,25 +254,27 @@ export default function QuestionImport({ categories, request, addCategory }) {
             busy={busy} expanded={expanded} editing={editing} onExpand={toggleExpanded} onEdit={edit}
             onSelectRow={selectRow} onStep={step}
             renderEditor={row => <QuestionEditor key={row.index} question={{ ...row.draft, ...row }} categories={categories}
-              local optimizeImage={image => request("images/optimize", "POST", image)}
+              local optimizeImage={optimizeImage}
               onCancel={() => setEditing(null)} onSave={draft => revalidate(row.index, draft)} />}
             page={currentPage.page} lastPage={currentPage.lastPage} pageSize={pageSize} matches={currentPage.matches}
             onPageChange={changePage} onPageSizeChange={size => { setPageSize(size); changePage(1); }}
             selectedCount={selected.length} onSelectAll={selectAll} onClearSelection={clearSelection}
             onRevalidate={() => revalidate().catch(showError)} />
-          <div className={styles.footer}>
-            <p className={styles.info}><ImportIcon name="info" />
-              {selected.length < counts.valid ? "Fravalgte spørgsmål, dubletter og fejl springes over." : "Dubletter og spørgsmål med fejl springes over."}
-            </p>
-            <div className={styles.actions}>
-              <button type="button" className={styles.cancel} disabled={busy} onClick={cancelImport}>Annullér</button>
-              <button type="button" className={styles.primary} disabled={busy || editing !== null || !selected.length} onClick={importSelected}>
-                <ImportIcon name="download" />{operation?.type === "import"
-                  ? <ImportProgress request={request} importId={file.id} total={selected.length} />
-                  : `Importér ${selected.length} spørgsmål`}
-              </button>
+          {operation?.type === "import" ? (
+            <ImportProgress operation={operation} total={selected.length} onCancel={cancelActive} />
+          ) : (
+            <div className={styles.footer}>
+              <p className={styles.info}><ImportIcon name="info" />
+                {selected.length < counts.valid ? "Fravalgte spørgsmål, dubletter og fejl springes over." : "Dubletter og spørgsmål med fejl springes over."}
+              </p>
+              <div className={styles.actions}>
+                <button type="button" className={styles.cancel} disabled={busy} onClick={cancelImport}>Annullér</button>
+                <button type="button" className={styles.primary} disabled={busy || editing !== null || !selected.length} onClick={importSelected}>
+                  <ImportIcon name="download" />Importér {selected.length} spørgsmål
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </>
       )}
     </section>

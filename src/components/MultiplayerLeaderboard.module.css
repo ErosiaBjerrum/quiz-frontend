@@ -15,7 +15,6 @@
   justify-items: center;
   gap: .25em;
 }
-.intermediate .heading { margin-top: 10svh; }
 .final .heading {
   display: flex;
   justify-content: center;

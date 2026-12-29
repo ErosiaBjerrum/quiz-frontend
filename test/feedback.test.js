@@ -384,6 +384,24 @@ test("server snapshots restore a registered answer without restarting the curren
   assert.equal(state.nextLabel, "Næste");
 });
 
+test("late team snapshots preserve large answer IDs, progress and the final action", () => {
+  const answers = feedbackQuestion.answers.map((answer, i) => ({ ...answer, id: 2 ** 52 + 50 + i }));
+  for (const [current, total] of [[21, 30], [30, 30], [33, 50], [50, 50]]) {
+    const snapshot = {
+      ...teamQuestion, progress: { current, total }, question: { ...teamQuestion.question, answers },
+      selectedAnswerId: answers[1].id, answerRegistered: true,
+      feedback: { correct: false, correctAnswerId: answers[0].id,
+        nextAction: current === total ? "SHOW_RESULT" : "NEXT_QUESTION" },
+    };
+    const restored = readGame("QUESTION", JSON.parse(JSON.stringify(snapshot)), 45_000);
+    const page = renderFeedback({ ...restored, multiplayer: true, onNext() {} });
+    assert.ok(page.includes(`${current}/${total}`));
+    assert.match(page, /Rom, rigtigt svar/);
+    assert.match(page, /Milano, dit forkerte svar/);
+    assert.equal(restored.nextLabel, current === total ? "Se resultatet" : "Næste");
+  }
+});
+
 test("a restored active question does not contain feedback or an unregistered selection", () => {
   const state = readGame("QUESTION", {
     question: { ...feedbackQuestion, id: 8 }, progress: { current: 2, total: 5 },

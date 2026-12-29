@@ -38,6 +38,10 @@ function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
   const sessionId = game?.sessionId;
   const participantToken = game?.participantToken;
 
+  useEffect(() => () => {
+    requestPending.current = false;
+  }, []);
+
   useEffect(() => {
     if (presentedRound) void postQuiz(`/${sessionId}/presented/${presentedRound}`, {}, participantToken);
   }, [sessionId, participantToken, presentedRound]);
@@ -64,18 +68,23 @@ function QuizFlow({ action, user, accessToken, renewSession, onLogout }) {
     try {
       const needsRenewal = accessToken && expiresSoon(accessToken);
       if (!needsRenewal) response = await postQuiz(path, settings, undefined, accessToken);
+      if (!requestPending.current) return;
       if (needsRenewal || (accessToken && response?.status === 401)) {
         const renewed = await renewSession(user.id);
+        if (!requestPending.current) return;
         if (renewed.status === 401) {
           return setError("Din loginsession kunne ikke fornyes. Gå tilbage for at logge ind igen.");
         }
         if (renewed.status === 409) return setError(renewed.data.title);
         if (renewed.status !== 200) return setError("Din loginsession kunne ikke fornyes lige nu. Prøv igen.");
         response = await postQuiz(path, settings, undefined, renewed.data.token);
+        if (!requestPending.current) return;
       }
     } finally {
-      requestPending.current = false;
-      setSubmitting(false);
+      if (requestPending.current) {
+        requestPending.current = false;
+        setSubmitting(false);
+      }
     }
 
     if (!response) return setError("Kunne ikke kommunikere med serveren.");

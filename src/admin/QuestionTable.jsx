@@ -5,7 +5,7 @@ import { difficulties } from "../components/quizSettings";
 import styles from "./AdminPage.module.css";
 import FileDrop from "./FileDrop";
 import CreateQuestionForm from "./CreateQuestionForm";
-import { questionPayload } from "./questionDraft";
+import { imageTooLarge, questionPayload } from "./questionDraft";
 
 const imageTypes = ["image/png", "image/jpeg", "image/webp"];
 const acceptedImages = imageTypes.join(",");
@@ -47,6 +47,7 @@ export function DifficultyButtons({ difficulty, onStep, disabled, bank = false }
 
 export function QuestionEditor({ question, categories, onSave, onCancel, create, local, optimizeImage }) {
   const [draft, setDraft] = useState(() => editorDraft(question));
+  const [versionId] = useState(question?.id);
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);
   const [message, setMessage] = useState("");
@@ -74,7 +75,7 @@ export function QuestionEditor({ question, categories, onSave, onCancel, create,
 
   async function selectImage(file) {
     setMessage("");
-    if (file.size > 15 * 1024 * 1024 || !imageTypes.includes(file.type)) {
+    if (imageTooLarge(file, local) || !imageTypes.includes(file.type)) {
       setFileError("Vælg PNG eller JPEG på højst 15 MiB eller WebP på højst 2 MiB.");
       return;
     }
@@ -98,6 +99,10 @@ export function QuestionEditor({ question, categories, onSave, onCancel, create,
   async function save(event) {
     event.preventDefault();
     if (busy || reading) return;
+    if (!create && !local && question.id !== versionId) {
+      setMessage("Spørgsmålet er ændret, siden du åbnede det. Kopiér din kladde, og åbn spørgsmålet igen.");
+      return;
+    }
     const keepFilters = event.nativeEvent.submitter?.value === "next";
     setBusy(true);
     setMessage("");

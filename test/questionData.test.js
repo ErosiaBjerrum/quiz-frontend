@@ -11,10 +11,11 @@ const vite = await createServer({
 });
 after(() => vite.close());
 
-const { postQuiz, requestQuiz, requestCategories, isFeedback, applyMultiplayerError } =
+const { postQuiz, requestQuiz, requestCategories, requestQuizOptions, isFeedback, applyMultiplayerError } =
   await vite.ssrLoadModule("/src/components/quizData.js");
 const { expiresSoon, refreshAuthSession, restoreSession } = await vite.ssrLoadModule("/src/auth.js");
 const { isRound, readRoundTiming } = await vite.ssrLoadModule("/src/components/questionData.js");
+const { createConnectionTimer } = await vite.ssrLoadModule("/src/components/useQuizConnection.js");
 const { default: QuizInterrupted } = await vite.ssrLoadModule("/src/components/QuizInterrupted.jsx");
 const { default: QuestionScreen } = await vite.ssrLoadModule("/src/components/QuestionScreen.jsx");
 
@@ -32,6 +33,43 @@ const answerOptions = {
   headers: { "Content-Type": "application/json", "X-Quiz-Token": "test-participant" },
   body: JSON.stringify({ answerId: 1 }),
 };
+
+test("idle connections stay ready until a check actually goes unanswered", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let checks = 0;
+  let retries = 0;
+  const timer = createConnectionTimer(() => { checks++; return true; }, () => retries++);
+  timer.scheduleCheck();
+  for (let i = 1; i <= 80; i++) {
+    t.mock.timers.tick(15_000);
+    assert.equal(checks, i);
+    t.mock.timers.tick(100);
+    timer.scheduleCheck();
+  }
+  assert.equal(retries, 0);
+  t.mock.timers.tick(15_000);
+  t.mock.timers.tick(9_999);
+  assert.equal(retries, 0);
+  t.mock.timers.tick(1);
+  assert.equal(retries, 1);
+});
+
+test("a skipped check or leaving never triggers a retry and sync has its own deadline", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let retries = 0;
+  const timer = createConnectionTimer(() => false, () => retries++);
+  timer.scheduleCheck();
+  t.mock.timers.tick(15_000);
+  t.mock.timers.tick(60_000);
+  timer.expectReply();
+  timer.cancel();
+  t.mock.timers.tick(60_000);
+  assert.equal(retries, 0);
+  timer.scheduleCheck();
+  timer.expectReply();
+  t.mock.timers.tick(10_000);
+  assert.equal(retries, 1);
+});
 
 test("a question needs usable choices and server progress", () => {
   assert.ok(isRound(round));
@@ -175,6 +213,29 @@ test("renewal does not return the other tab's account token", async (t) => {
   fetch.mock.mockImplementation(async () => new Response(null, { status: 503 }));
   assert.equal((await refreshAuthSession(2)).status, 503);
   assert.equal(fetch.mock.callCount(), 3);
+});
+
+test("quiz options use the server's question counts and category icons in a single request", async (t) => {
+  const options = { questionCounts: [5, 25, 50], categories: [{ id: 1, name: "Geografi", iconKey: "geography" }] };
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(options));
+  assert.deepEqual(await requestQuizOptions(), options);
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.match(fetch.mock.calls[0].arguments[0], /\/quizzes\/options$/);
+});
+
+test("quiz options reject unusable responses and allow a fresh request", async (t) => {
+  const options = { questionCounts: [5], categories: [] };
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(options, { status: 503 }));
+  assert.equal(await requestQuizOptions(), null);
+  for (const data of [
+    null, {}, { ...options, categories: [null] }, { ...options, categories: [{ id: "1", name: "Geografi" }] },
+    ...[null, [], [5, 5], ["5"], [0], [1.5]].map(questionCounts => ({ ...options, questionCounts })),
+  ]) {
+    fetch.mock.mockImplementation(async () => Response.json(data));
+    assert.equal(await requestQuizOptions(), null);
+  }
+  fetch.mock.mockImplementation(async () => Response.json(options));
+  assert.deepEqual(await requestQuizOptions(), options);
 });
 
 test("category timeout covers a stalled response body and allows a fresh request", { timeout: 2000 }, async (t) => {

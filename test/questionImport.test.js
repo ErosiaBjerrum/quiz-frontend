@@ -8,6 +8,7 @@ import { createServer } from "vite";
 import { difficulties } from "../src/components/quizSettings.js";
 import { questionPayload } from "../src/admin/questionDraft.js";
 import { countImportStatuses, importPage, mergePreviewRows, selectedImportRows } from "../src/admin/question-import/importRows.js";
+import { progressText, submitImport } from "../src/admin/question-import/importRequest.js";
 
 const vite = await createServer({
   appType: "custom",
@@ -47,6 +48,96 @@ const invalid = previewRow(3, "invalid", {
   incorrectAnswers: ["Rytterknægten", "Hammerknuden", "Klinten"],
 }, "Korrekt svar skal udfyldes.");
 const rows = [ready, unselected, duplicate, invalid];
+
+test("import progress distinguishes reading, checking and uncommitted writes", () => {
+  const progress = { type: "upload", phase: "preparing", processed: 99 };
+  assert.match(progressText(progress), /Forhåndsvisning.*99 rækker læst/);
+  assert.match(progressText({ ...progress, phase: "checking" }), /dubletter/);
+  for (const processed of [0, 99, 250]) {
+    const text = progressText({ type: "import", phase: "writing", processed }, 250);
+    assert.ok(text.includes(`${processed} af 250`));
+    assert.match(text, /Afventer samlet lagring/);
+    assert.doesNotMatch(text, /gemt|importeret/);
+  }
+});
+
+test("each request keeps the existing POST route and uses one operation id for recovery", async () => {
+  const ids = new Set();
+  for (const type of ["upload", "validate", "import"]) {
+    const requests = [];
+    const expected = type === "import" ? { imported: 1 } : [ready];
+    async function request(url, method, data) {
+      requests.push({ url: new URL(url, "http://localhost/"), method, data });
+      if (method === "POST") throw new Error("network", { cause: new TypeError() });
+      return type === "import" ? { phase: "committed", imported: 1 } : { phase: "ready", preview: expected };
+    }
+    const body = type === "upload" ? new Blob(["[]"]) : [ready.draft];
+    assert.deepEqual(await submitImport(request, type, "file-id", body, () => {}), expected);
+    assert.deepEqual(requests.map(call => call.method), ["POST", "GET"]);
+    const [post, get] = requests;
+    assert.equal(post.data, body);
+    assert.equal(get.data, undefined);
+    assert.equal(post.url.pathname, type === "import" ? "/questions/import" : "/questions/import/preview");
+    assert.equal(post.url.searchParams.get("importId"), "file-id");
+    assert.equal(post.url.searchParams.get("recheck"), type === "validate" ? "true" : null);
+    assert.equal(get.url.pathname, "/questions/import/file-id/progress");
+    assert.equal(get.url.searchParams.get("result"), "true");
+    const operationId = post.url.searchParams.get("operationId");
+    assert.ok(operationId);
+    assert.equal(get.url.searchParams.get("operationId"), operationId);
+    ids.add(operationId);
+  }
+  assert.equal(ids.size, 3);
+});
+
+test("a transport-level replay of a POST recovers the first result", async () => {
+  const methods = [];
+  function request(url, method) {
+    methods.push(method);
+    if (method === "POST") throw Object.assign(new Error(), { status: 409, code: "IMPORT_REPLAY" });
+    return { phase: "committed", imported: 250 };
+  }
+  assert.deepEqual(await submitImport(request, "import", "test", [], () => {}), { imported: 250 });
+  assert.deepEqual(methods, ["POST", "GET"]);
+});
+
+test("a timeout polls the active transaction until the server confirms the committed count", async () => {
+  const methods = [];
+  async function request(url, method) {
+    methods.push(method);
+    if (method === "POST") throw Object.assign(new Error(), { status: 504 });
+    assert.match(url, /result=true/);
+    return methods.length === 2 ? { phase: "writing", processed: 250 } : { phase: "committed", imported: 250 };
+  }
+  const result = await submitImport(request, "import", "test", [], () => {});
+  assert.deepEqual(methods, ["POST", "GET", "GET"]);
+  assert.deepEqual(result, { imported: 250 });
+});
+
+test("cancellation, failed and unknown outcomes never report success or repeat the import", async () => {
+  for (const [phase, expected] of [["cancelled", /annulleret/], ["failed", /Prøv senere/], ["idle", /ikke bekræftes/]]) {
+    const methods = [];
+    function request(url, method) {
+      methods.push(method);
+      return method === "POST" ? null : { phase, processed: 1, message: "Prøv senere" };
+    }
+    await assert.rejects(submitImport(request, "import", "test", [ready.draft], () => {}), expected);
+    assert.deepEqual(methods, ["POST", "GET"]);
+  }
+});
+
+test("a busy server, invalid draft or rejected login returns its own error without a retry", async () => {
+  for (const status of [400, 401, 403, 409, 503]) {
+    const error = Object.assign(new Error("Afvist"), { status });
+    const methods = [];
+    function request(url, method) {
+      methods.push(method);
+      throw error;
+    }
+    await assert.rejects(submitImport(request, "validate", "test", [ready.draft], () => {}), error);
+    assert.deepEqual(methods, ["POST"]);
+  }
+});
 
 function renderPreview(overrides = {}) {
   const props = {

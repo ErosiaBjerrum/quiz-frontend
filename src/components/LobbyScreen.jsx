@@ -180,14 +180,6 @@ export function LobbyWaitingRoom({ roomCode, participants, numberOfQuestions, is
     : {};
   const startEnabled = canStart && !connecting && (!teamCount || Boolean(teams));
 
-  // The lobby omits reserved players until they reconnect or their reservation expires.
-  if (editingTeams && !disconnectedNames.length) {
-    const ids = Object.values(participantIds);
-    const choices = Object.entries(draft.assignments);
-    const current = choices.filter(([id]) => ids.includes(Number(id)));
-    if (current.length !== choices.length) setDraft({ ...draft, assignments: Object.fromEntries(current) });
-  }
-
   useEffect(() => {
     document.body.scrollTo(0, 0);
   }, []);

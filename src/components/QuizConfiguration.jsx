@@ -9,7 +9,7 @@ import { theme } from "../theme";
 import screen from "./Screen.module.css";
 import styles from "./QuizConfiguration.module.css";
 import { difficulties, isMultiplayerNameValid, quizRequest, selectGameMode } from "./quizSettings";
-import { requestCategories } from "./quizData";
+import { requestQuizOptions } from "./quizData";
 
 const steps = ["Hvem spiller med?", "Hvor quizsulten er du?", "Vælg én eller flere sværhedsgrader", "Vælg én eller flere kategorier"];
 const modes = [
@@ -18,7 +18,6 @@ const modes = [
   { value: "teams", label: "Vi er flere", description: "Hold", icon: "group" },
 ];
 const teamCounts = [2, 3, 4, 5, 6, 7, 8].map(count => ({ value: count, label: String(count) }));
-const questionCounts = [5, 10, 15, 20, 30, 50].map((count) => ({ value: count, label: String(count), description: "spørgsmål" }));
 const questionOrderSelectionEnabled = false;
 const questionOrders = [
   { value: "ASCENDING", label: "Tiltagende\nsværhedsgrad", icon: "ascending" },
@@ -59,6 +58,21 @@ export function Options({ name, label, options, selected, onChange, multiple = f
   );
 }
 
+export function QuestionCountOptions({ options, selected, onChange, onRetry }) {
+  if (options === null) return <p className={styles.help} role="status">Henter quizindstillinger…</p>;
+  if (options === "error") {
+    return (
+      <>
+        <p className={screen.error} role="alert">Quizindstillingerne kunne ikke hentes.</p>
+        <Button variant="secondary" className={styles.retry} onClick={onRetry}>Prøv igen</Button>
+      </>
+    );
+  }
+  const counts = options.questionCounts.map(count => ({ value: count, label: String(count), description: "spørgsmål" }));
+  return <Options name="question-count" label="Antal spørgsmål" className={styles.questionCounts}
+    options={counts} selected={selected} onChange={onChange} />;
+}
+
 function SelectionActions({ options, selected, onChange, showCount = false }) {
   const allSelected = selected.length === options.length;
 
@@ -91,9 +105,8 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
     difficultyLevels: [],
     categoryIds: [],
   });
-  const [categories, setCategories] = useState(null);
-  const categoriesLoading = categories === null;
-  const categoryOptions = Array.isArray(categories) ? categories : [];
+  const [options, setOptions] = useState(null);
+  const categoryOptions = options?.categories ?? [];
   const guestNameStep = step === "guestName";
   const stepIndex = guestNameStep ? 0 : step;
   const title = guestNameStep ? "Vi er flere" : steps[stepIndex];
@@ -120,17 +133,19 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
   }, [previewKey, onPreview]);
 
   useEffect(() => {
-    if (!categoriesLoading) return;
+    if (options !== null) return;
     const controller = new AbortController();
-    requestCategories(controller.signal).then(data => {
-      if (!controller.signal.aborted) {
-        setCategories(data ? data.map(({ id, name, iconKey }) => ({ value: id, label: name, category: name, categoryIconKey: iconKey }))
-          .sort((a, b) => a.label.localeCompare(b.label, "da")) : "error");
-      }
+    requestQuizOptions(controller.signal).then(data => {
+      if (controller.signal.aborted) return;
+      setOptions(data ? {
+        questionCounts: data.questionCounts,
+        categories: data.categories.map(({ id, name, iconKey }) => ({ value: id, label: name, category: name, categoryIconKey: iconKey }))
+          .sort((a, b) => a.label.localeCompare(b.label, "da")),
+      } : "error");
     });
 
     return () => controller.abort();
-  }, [categoriesLoading]);
+  }, [options]);
 
   function changeSetting(name, value) {
     setSettings((previous) => ({ ...previous, [name]: value }));
@@ -154,6 +169,14 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
         ? previous[name].filter((selected) => selected !== value)
         : [...previous[name], value],
     }));
+  }
+
+  function getSubmitLabel() {
+    if (!finalStep && guestNameStep) return "Fortsæt";
+    if (!finalStep) return "Næste";
+    if (replay) return "Til venterum";
+    if (multiplayer) return "Opret rum";
+    return "Start quiz";
   }
 
   function submit(event) {
@@ -204,9 +227,8 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
 
         {step === 1 && (
           <>
-            <Options name="question-count" label="Antal spørgsmål" className={styles.questionCounts}
-              options={questionCounts}
-              selected={settings.numberOfQuestions} onChange={(value) => changeSetting("numberOfQuestions", value)} />
+            <QuestionCountOptions options={options} selected={settings.numberOfQuestions}
+              onChange={(value) => changeSetting("numberOfQuestions", value)} onRetry={() => setOptions(null)} />
             {settings.mode === "teams" && (
               <Options name="team-count" label="Antal hold" className={styles.teamCounts}
                 options={teamCounts} selected={settings.teamCount} onChange={(value) => changeSetting("teamCount", value)} />
@@ -230,14 +252,7 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
         )}
         {finalStep && (
           <>
-            {categories === "error" ? (
-              <>
-                <p className={screen.error} role="alert">Kategorierne kunne ikke hentes.</p>
-                <Button variant="secondary" className={styles.retry} onClick={() => setCategories(null)}>Prøv igen</Button>
-              </>
-            ) : categoriesLoading ? (
-              <p className={styles.help} role="status">Henter kategorier…</p>
-            ) : categoryOptions.length === 0 ? (
+            {categoryOptions.length === 0 ? (
               <p className={styles.help} role="status">Der er ingen tilgængelige kategorier.</p>
             ) : (
               <fieldset className={styles.selectionGroup} disabled={submitting}>
@@ -268,7 +283,7 @@ function QuizConfiguration({ user, error, submitting, onStart, replay = false, o
               <Button className={styles.backLink} variant="secondary" icon="back" onClick={goBack} disabled={submitting} aria-label="Tilbage">Tilbage</Button>
             )}
             <Button type="submit" variant={finalStep ? "primary" : "forward"} disabled={!canSubmit} icon={!finalStep || multiplayer ? "next" : undefined}>
-              {finalStep ? (replay ? "Til venterum" : multiplayer ? "Opret rum" : "Start quiz") : guestNameStep ? "Fortsæt" : "Næste"}
+              {getSubmitLabel()}
             </Button>
           </div>
         )}

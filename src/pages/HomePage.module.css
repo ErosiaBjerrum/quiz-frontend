@@ -150,7 +150,7 @@
 
 .actions {
   position: absolute;
-  top: max(62%, calc(48% + 27cqw));
+  top: clamp(62%, 48% + 27cqw, 66%);
   left: 50%;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -165,11 +165,21 @@
   --hero-icon-width: 39.1%;
 }
 
-.actions > a > span > span { font-size: 1.1em; }
+.actions a > span > span { font-size: 1.1em; }
 
 .actions > :last-child {
   --hero-icon-width: 38%;
 }
+
+.actions p {
+  margin-top: .45em;
+  color: var(--color-on-dark);
+  font-size: clamp(16px, .6em, 36px);
+  text-align: center;
+  text-shadow: 0 2px 2px var(--color-edge);
+}
+
+.actions:has(+ .notices) { top: 62%; }
 
 .notices {
   position: absolute;
@@ -192,7 +202,7 @@
     width: min(55%, 74cqh);
   }
 
-  .actions { top: 75%; width: 44cqh; }
+  .actions { top: 68.5%; width: 44cqh; }
 }
 
 @media (max-height: 650px) {

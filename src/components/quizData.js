@@ -19,11 +19,22 @@ export function requestQuiz(path, options, timeoutMs) {
   return requestJson(`${API_URL}/quizzes${path}`, options, timeoutMs);
 }
 
+function isCategoryList(categories) {
+  return Array.isArray(categories)
+    && categories.every(category => isId(category?.id) && typeof category.name === "string");
+}
+
 export async function requestCategories(signal, timeoutMs) {
   const response = await requestJson(`${API_URL}/categories`, { signal }, timeoutMs);
-  return response?.ok && Array.isArray(response.data)
-    && response.data.every(category => isId(category?.id) && typeof category.name === "string")
-    ? response.data : null;
+  return response?.ok && isCategoryList(response.data) ? response.data : null;
+}
+
+export async function requestQuizOptions(signal, timeoutMs) {
+  const response = await requestQuiz("/options", { signal }, timeoutMs);
+  const counts = response?.data?.questionCounts;
+  return response?.ok && isCategoryList(response.data?.categories)
+    && Array.isArray(counts) && counts.length > 0 && counts.every(isId)
+    && new Set(counts).size === counts.length ? response.data : null;
 }
 
 async function requestJson(url, options, timeoutMs = REQUEST_TIMEOUT_MS) {

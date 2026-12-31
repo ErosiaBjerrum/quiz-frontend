@@ -154,9 +154,9 @@
   left: 50%;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5%;
+  gap: clamp(12px, 2.6cqh, 30px) 5%;
   width: min(89%, 46cqh);
-  transform: translateX(-50%);
+  transform: translate(-50%, -3dvh);
   font-size: var(--home-action-font-size);
   line-height: 1;
 }
@@ -167,19 +167,11 @@
 
 .actions a > span > span { font-size: 1.1em; }
 
-.actions > :last-child {
+.actions > a:last-of-type {
   --hero-icon-width: 38%;
 }
 
-.actions p {
-  margin-top: .45em;
-  color: var(--color-on-dark);
-  font-size: clamp(16px, .6em, 36px);
-  text-align: center;
-  text-shadow: 0 2px 2px var(--color-edge);
-}
-
-.actions:has(+ .notices) { top: 62%; }
+.actions:has(+ .notices) { top: 60%; }
 
 .notices {
   position: absolute;
@@ -202,13 +194,16 @@
     width: min(55%, 74cqh);
   }
 
-  .actions { top: 68.5%; width: 44cqh; }
+  .actions { top: min(68.5%, 75% - 50px); width: 44cqh; }
 }
 
 @media (max-height: 650px) {
   .actions {
+    top: 62%;
     width: min(84%, 43cqh);
   }
+
+  .actions:has(+ .notices) { top: 55%; }
 }
 
 @media (max-height: 540px) {

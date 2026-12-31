@@ -263,12 +263,25 @@ test("the home page links to both quiz flows", () => {
   assert.match(page, /<h1[^>]*><img[^>]*alt="BornQuiz"[^>]*\/><\/h1>/);
   assert.match(page, /href="\/opret"[^>]*>.*?Ny quiz<\/span><\/span><\/a>/);
   assert.match(page, /href="\/deltag"[^>]*>.*?Deltag<\/span><\/span><\/a>/);
-  assert.match(page, /aria-describedby="create-hint"[^>]*>.*?Ny quiz<\/span><\/span><\/a><p id="create-hint">Spil alene eller<br\/>invitér andre<\/p>/);
-  assert.match(page, /aria-describedby="join-hint"[^>]*>.*?Deltag<\/span><\/span><\/a><p id="join-hint">Indtast koden<br\/>fra værten<\/p>/);
+  assert.doesNotMatch(page, /create-hint|join-hint/);
   assert.match(page, /<picture><source media="\(min-aspect-ratio: 1\/1\)"[^>]*Arkadehavnen-desktop\.webp/);
   assert.match(page, /arkadehavnen-mobil\.webp/);
   assert.doesNotMatch(page, /aria-label="Konto"/);
   assert.match(page, /aria-label="Skift til nat"[^>]*><img[^>]*havblik-dag\.svg/);
+});
+
+test("the home page offers a labelled help dialog with four illustrated sections", () => {
+  const page = renderRoute("/");
+  assert.match(page, /aria-haspopup="dialog".*?arcade\/question\.svg.*?>Sådan spiller du<\/span>/);
+  const dialog = page.match(/<dialog\b.*?<\/dialog>/)[0];
+  assert.doesNotMatch(dialog, /<dialog[^>]*\bopen\b/);
+  assert.match(dialog, /aria-labelledby="how-to-play-title".*<h2 id="how-to-play-title">Sådan spiller du<\/h2>/);
+  assert.deepEqual([...dialog.matchAll(/<h3>(.*?)<\/h3>/g)].map(match => match[1]),
+    ["Ny quiz", "Deltag", "Hvorfor logge ind?", "Hvordan får jeg point?"]);
+  assert.deepEqual([...dialog.matchAll(/arcade\/(\w+)\.svg/g)].map(match => match[1]),
+    ["close", "create", "join", "login", "trophy"]);
+  assert.match(dialog, /aria-label="Luk"/);
+  assert.match(dialog, />Luk<\/span>/);
 });
 
 test("Nattehavnen uses its own responsive artwork and the night Havblik switch for guests and administrators", () => {

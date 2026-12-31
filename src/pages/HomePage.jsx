@@ -2,6 +2,7 @@ import { useContext } from "react";
 import { Link, useLocation } from "react-router";
 import { avatars } from "../components/avatarCatalog";
 import Button from "../components/Button";
+import HowToPlayButton from "../components/HowToPlayButton";
 import Icon from "../components/Icon";
 import Scene from "../components/Scene";
 import { theme, themeAssets } from "../theme";
@@ -41,14 +42,9 @@ function HomePage({ user }) {
       </nav>
       <h1 className={styles.title}><img src={themeAssets.logo} alt="BornQuiz" /></h1>
       <div className={styles.actions}>
-        <div>
-          <Button to="/opret" icon="create" size="hero" aria-describedby="create-hint">Ny quiz</Button>
-          <p id="create-hint">Spil alene eller<br />invitér andre</p>
-        </div>
-        <div>
-          <Button to="/deltag" icon="join" size="hero" variant="secondary" aria-describedby="join-hint">Deltag</Button>
-          <p id="join-hint">Indtast koden<br />fra værten</p>
-        </div>
+        <Button to="/opret" icon="create" size="hero">Ny quiz</Button>
+        <Button to="/deltag" icon="join" size="hero" variant="secondary">Deltag</Button>
+        <HowToPlayButton />
       </div>
       {(state?.accountDeleted || state?.quizNotice) && (
         <div className={styles.notices}>

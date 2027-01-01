@@ -1,6 +1,6 @@
 import { useLocation, useOutletContext } from "react-router";
-import { QuestionEditor } from "./QuestionTable";
-import QuestionBank from "./QuestionBank";
+import { QuestionEditor } from "./questions/QuestionTable";
+import QuestionBank from "./questions/QuestionBank";
 import QuestionImport from "./question-import/QuestionImport";
 import Overview from "./overview/Overview";
 import CategoryManagement from "./categories/CategoryManagement";

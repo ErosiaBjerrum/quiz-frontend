@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import { rewriteLegacyHashRoute } from './legacyHashRoute.js'
-import './index.css'
+import './styles/global.css'
 import { ApplicationScreen } from './App.jsx'
 import ThemeProvider from './theme/ThemeProvider.jsx'
 

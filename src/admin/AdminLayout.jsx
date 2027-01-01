@@ -1,8 +1,8 @@
 import { Link, matchPath, useLocation } from "react-router";
-import { AvatarImage } from "../components/Avatar";
+import { AvatarImage } from "../player/Avatar";
 import { ImportTemplateLink } from "./question-import/ImportUpload";
 import { OverviewActions } from "./overview/Overview";
-import pageStyles from "./AdminPage.module.css";
+import pageStyles from "./AdminShared.module.css";
 import styles from "./AdminLayout.module.css";
 
 const navigation = [

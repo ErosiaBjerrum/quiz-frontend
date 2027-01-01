@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { difficulties } from "../../components/quizSettings";
-import { getCategoryIcon } from "../../components/categoryIcons";
-import { BankIcon } from "../QuestionBankTable";
-import ImportIcon from "../question-import/ImportIcon";
+import { difficulties } from "../../quiz/quizSettings";
+import { getCategoryIcon } from "../../theme/categoryIcons";
+import { BankIcon } from "../questions/QuestionBankTable";
+import AdminActionIcon from "../AdminActionIcon";
 import { categoryLink, goalOptions, goalProgress, goalState, readGoal, recentLink, saveGoal } from "./overviewData";
 import questionsIcon from "./assets/questions.png";
 import categoriesIcon from "./assets/categories.png";
@@ -13,8 +13,8 @@ import styles from "./Overview.module.css";
 export function OverviewActions() {
   return (
     <div className={styles.actions}>
-      <Link to="/administration/import" className={styles.secondary}><ImportIcon name="upload" />Importér spørgsmål</Link>
-      <Link to="/administration" className={styles.primary}><ImportIcon name="plus" />Opret spørgsmål</Link>
+      <Link to="/administration/import" className={styles.secondary}><AdminActionIcon name="upload" />Importér spørgsmål</Link>
+      <Link to="/administration" className={styles.primary}><AdminActionIcon name="plus" />Opret spørgsmål</Link>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import styles from "./AdminPage.module.css";
+import styles from "./AdminShared.module.css";
 
 export default function FileDrop({ accept, disabled, onFile, onFiles, multiple = false, children, className = "", inputRef, inputLabel }) {
   const [dragging, setDragging] = useState(false);

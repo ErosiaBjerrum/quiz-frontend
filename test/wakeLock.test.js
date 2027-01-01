@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate as settle } from "node:timers/promises";
-import { keepScreenAwake } from "../src/components/useWakeLock.js";
+import { keepScreenAwake } from "../src/quiz/useWakeLock.js";
 
 test("wake lock is acquired, renewed after returning to the tab and released", async () => {
   const page = new EventTarget();

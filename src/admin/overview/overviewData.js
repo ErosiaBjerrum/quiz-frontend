@@ -1,4 +1,4 @@
-import { difficulties } from "../../components/quizSettings.js";
+import { difficulties } from "../../quiz/quizSettings.js";
 
 export const goalOptions = [5, 10, 15, 20, 25, 30, 50, 100];
 const goalKey = "bornquiz-overview-goal";

@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { createServer } from "vite";
 import { rewriteLegacyHashRoute } from "../src/legacyHashRoute.js";
-import { imageTooLarge, questionPayload } from "../src/admin/questionDraft.js";
+import { imageTooLarge, questionPayload } from "../src/admin/questions/questionDraft.js";
 import { categoryLink, goalState, recentLink } from "../src/admin/overview/overviewData.js";
 
 const vite = await createServer({
@@ -16,17 +16,17 @@ const vite = await createServer({
 after(() => vite.close());
 
 const { default: App, AppRoutes, ApplicationScreen } = await vite.ssrLoadModule("/src/App.jsx");
-const { default: QuizConfiguration, Options, QuestionCountOptions } = await vite.ssrLoadModule("/src/components/QuizConfiguration.jsx");
-const { builtInCategoryIcons, getCategoryIcon } = await vite.ssrLoadModule("/src/components/categoryIcons.js");
+const { default: QuizConfiguration, Options, QuestionCountOptions } = await vite.ssrLoadModule("/src/quiz/setup/QuizConfiguration.jsx");
+const { builtInCategoryIcons, getCategoryIcon } = await vite.ssrLoadModule("/src/theme/categoryIcons.js");
 const { API_URL } = await vite.ssrLoadModule("/src/backendConfig.js");
-const { difficulties } = await vite.ssrLoadModule("/src/components/quizSettings.js");
-const { default: JoinScreen } = await vite.ssrLoadModule("/src/components/JoinScreen.jsx");
-const { LobbyWaitingRoom } = await vite.ssrLoadModule("/src/components/LobbyScreen.jsx");
-const { readGame } = await vite.ssrLoadModule("/src/components/quizConnectionData.js");
+const { difficulties } = await vite.ssrLoadModule("/src/quiz/quizSettings.js");
+const { default: JoinScreen } = await vite.ssrLoadModule("/src/quiz/setup/JoinScreen.jsx");
+const { LobbyWaitingRoom } = await vite.ssrLoadModule("/src/quiz/multiplayer/MultiplayerFlow.jsx");
+const { readGame } = await vite.ssrLoadModule("/src/quiz/multiplayer/quizConnectionData.js");
 const { default: Button } = await vite.ssrLoadModule("/src/components/Button.jsx");
-const { default: QuestionBank } = await vite.ssrLoadModule("/src/admin/QuestionBank.jsx");
-const { default: QuestionBankTable, QuestionBankPagination } = await vite.ssrLoadModule("/src/admin/QuestionBankTable.jsx");
-const { default: QuestionTable, QuestionEditor } = await vite.ssrLoadModule("/src/admin/QuestionTable.jsx");
+const { default: QuestionBank } = await vite.ssrLoadModule("/src/admin/questions/QuestionBank.jsx");
+const { default: QuestionBankTable, QuestionBankPagination } = await vite.ssrLoadModule("/src/admin/questions/QuestionBankTable.jsx");
+const { default: QuestionTable, QuestionEditor } = await vite.ssrLoadModule("/src/admin/questions/QuestionTable.jsx");
 const { themeAssets, teamColors } = await vite.ssrLoadModule("/src/theme/index.js");
 const { ThemeContext } = await vite.ssrLoadModule("/src/theme/ThemeContext.js");
 

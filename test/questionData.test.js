@@ -12,12 +12,12 @@ const vite = await createServer({
 after(() => vite.close());
 
 const { postQuiz, requestQuiz, requestCategories, requestQuizOptions, isFeedback, applyMultiplayerError } =
-  await vite.ssrLoadModule("/src/components/quizData.js");
-const { expiresSoon, refreshAuthSession, restoreSession } = await vite.ssrLoadModule("/src/auth.js");
-const { isRound, readRoundTiming } = await vite.ssrLoadModule("/src/components/questionData.js");
-const { createConnectionTimer } = await vite.ssrLoadModule("/src/components/useQuizConnection.js");
-const { default: QuizInterrupted } = await vite.ssrLoadModule("/src/components/QuizInterrupted.jsx");
-const { default: QuestionScreen } = await vite.ssrLoadModule("/src/components/QuestionScreen.jsx");
+  await vite.ssrLoadModule("/src/quiz/quizData.js");
+const { expiresSoon, refreshAuthSession, restoreSession } = await vite.ssrLoadModule("/src/account/auth.js");
+const { isRound, readRoundTiming } = await vite.ssrLoadModule("/src/quiz/questionData.js");
+const { createConnectionTimer } = await vite.ssrLoadModule("/src/quiz/multiplayer/useQuizConnection.js");
+const { default: QuizInterrupted } = await vite.ssrLoadModule("/src/quiz/QuizInterrupted.jsx");
+const { default: QuestionScreen } = await vite.ssrLoadModule("/src/quiz/question/QuestionScreen.jsx");
 
 const question = {
   id: 17,

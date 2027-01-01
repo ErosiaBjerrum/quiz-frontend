@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { builtInCategoryIcons, getCategoryIcon } from "../../components/categoryIcons";
+import { builtInCategoryIcons, getCategoryIcon } from "../../theme/categoryIcons";
 import FileDrop from "../FileDrop";
-import ImportIcon from "../question-import/ImportIcon";
+import AdminActionIcon from "../AdminActionIcon";
 import { prepareIcon } from "./iconUpload";
 import styles from "./CategoryManagement.module.css";
 
@@ -47,7 +47,7 @@ export default function IconLibrary({ icons, selected, onSelect, onUploaded, req
         <h3 id="category-icon-heading">Kategoriikon</h3>
         <FileDrop accept=".png,.webp,image/png,image/webp" multiple disabled={uploading} onFiles={upload}
           className={styles.uploadZone} inputLabel="Vælg en eller flere ikonfiler">
-          <ImportIcon name="upload" /><span className={styles.uploadDetails}>
+          <AdminActionIcon name="upload" /><span className={styles.uploadDetails}>
             <strong>{uploading ? "Uploader ikoner …" : "Upload ikon(er)"}</strong>
             <small>PNG eller WebP · Maks. 2 MB pr. fil</small>
           </span>
@@ -58,7 +58,7 @@ export default function IconLibrary({ icons, selected, onSelect, onUploaded, req
           {allIcons.map(icon => <label key={icon.iconKey} className={styles.iconChoice} title={icon.name}>
             <input type="radio" name="categoryIcon" value={icon.iconKey} checked={selected === icon.iconKey} onChange={() => onSelect(icon.iconKey)} aria-label={icon.name} />
             <img src={getCategoryIcon(icon.name, icon.iconKey)} alt="" loading="lazy" />
-            {selected === icon.iconKey && <span className={styles.iconCheck}><ImportIcon name="check" /></span>}
+            {selected === icon.iconKey && <span className={styles.iconCheck}><AdminActionIcon name="check" /></span>}
           </label>)}
         </div>
       </fieldset>

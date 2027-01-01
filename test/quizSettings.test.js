@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isMultiplayerNameValid, quizRequest, selectGameMode } from "../src/components/quizSettings.js";
+import { isMultiplayerNameValid, quizRequest, selectGameMode } from "../src/quiz/quizSettings.js";
 
 const settings = {
   guestName: "  Ida  ", guestAvatarId: "avatar-03", numberOfQuestions: 5,

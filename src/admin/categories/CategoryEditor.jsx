@@ -1,11 +1,11 @@
 import { useRef } from "react";
 import { Link } from "react-router";
-import { BankIcon } from "../QuestionBankTable";
-import ImportIcon from "../question-import/ImportIcon";
+import { BankIcon } from "../questions/QuestionBankTable";
+import AdminActionIcon from "../AdminActionIcon";
 import IconLibrary from "./IconLibrary";
 import { categoryBankLink } from "./categoryData";
 import styles from "./CategoryManagement.module.css";
-import dialogStyles from "../../components/LeaveQuizButton.module.css";
+import dialogStyles from "../../styles/Dialog.module.css";
 
 export default function CategoryEditor({ draft, selected, icons, request, busy, saving, onChange, onSaveName,
   onCreate, onDelete, onClose, onIconUploaded, message, error, nameError }) {
@@ -62,7 +62,7 @@ export default function CategoryEditor({ draft, selected, icons, request, busy, 
         {editing && saving ? <p role="status">Gemmer …</p>
           : message && <p className={styles.success} role="status"><BankIcon name="check" />{message}</p>}
         {!editing && <button type="submit" className={`${styles.primary} ${styles.createButton}`} disabled={busy || saving}>
-          <ImportIcon name="plus" />{busy ? "Gemmer …" : "Opret kategori"}
+          <AdminActionIcon name="plus" />{busy ? "Gemmer …" : "Opret kategori"}
         </button>}
         {editing && <div className={styles.deleteArea}>
           <button type="button" className={styles.deleteButton} disabled={busy || !selected?.canDelete} onClick={confirmDelete}>

@@ -1,7 +1,7 @@
 import logo from "../../assets/logos/bornquiz.svg";
 import mobileBackground from "../../assets/backgrounds/arkadehavnen-mobil.webp";
 import desktopBackground from "../../assets/backgrounds/Arkadehavnen-desktop.webp";
-import { getCategoryIcon } from "../../components/categoryIcons";
+import { getCategoryIcon } from "../categoryIcons";
 
 const iconFiles = import.meta.glob("../../assets/icons/arcade/*.svg", {
   eager: true, query: "?url&no-inline", import: "default",

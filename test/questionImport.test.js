@@ -5,8 +5,8 @@ import { after, test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
-import { difficulties } from "../src/components/quizSettings.js";
-import { questionPayload } from "../src/admin/questionDraft.js";
+import { difficulties } from "../src/quiz/quizSettings.js";
+import { questionPayload } from "../src/admin/questions/questionDraft.js";
 import { countImportStatuses, importPage, mergePreviewRows, selectedImportRows } from "../src/admin/question-import/importRows.js";
 import { progressText, submitImport } from "../src/admin/question-import/importRequest.js";
 
@@ -19,7 +19,7 @@ after(() => vite.close());
 
 const { default: ImportUpload, ImportTemplateLink } = await vite.ssrLoadModule("/src/admin/question-import/ImportUpload.jsx");
 const { default: ImportPreview } = await vite.ssrLoadModule("/src/admin/question-import/ImportPreview.jsx");
-const { QuestionEditor } = await vite.ssrLoadModule("/src/admin/QuestionTable.jsx");
+const { QuestionEditor } = await vite.ssrLoadModule("/src/admin/questions/QuestionTable.jsx");
 
 function previewRow(index, status, draft, message = "") {
   return {

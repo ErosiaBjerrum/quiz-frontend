@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { getCategoryIcon } from "../../components/categoryIcons";
-import { BankIcon, QuestionBankPagination } from "../QuestionBankTable";
+import { getCategoryIcon } from "../../theme/categoryIcons";
+import { BankIcon, QuestionBankPagination } from "../questions/QuestionBankTable";
 import { matchingCategories } from "./categoryData";
 import styles from "./CategoryManagement.module.css";
 

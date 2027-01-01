@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { prepareTeams, startCommand } from "../src/components/teamAssignments.js";
+import { prepareTeams, startCommand } from "../src/quiz/multiplayer/teamAssignments.js";
 
 const ids = { Ida: 51, Lars: 17, Bo: 23, Liv: 42 };
 const draft = { names: [" Nord ", "Syd"], assignments: { 51: 1, 17: 2, 23: 1, 42: 2 } };

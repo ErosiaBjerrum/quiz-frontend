@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clearQuizRoom, loadQuizRoom, saveQuizRoom } from "../src/components/quizRoomStorage.js";
+import { clearQuizRoom, loadQuizRoom, saveQuizRoom } from "../src/quiz/multiplayer/quizRoomStorage.js";
 
 test("the current participation survives a reload, replaces replay credentials and is cleared on departure", t => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");

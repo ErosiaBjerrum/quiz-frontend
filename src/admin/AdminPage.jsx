@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { matchPath, Outlet, useLocation } from "react-router";
 import { API_URL } from "../backendConfig";
-import { expiresSoon } from "../auth";
+import { expiresSoon } from "../account/auth";
 import AdminLayout from "./AdminLayout";
 
 export default function AdminPage({ session, renewSession }) {

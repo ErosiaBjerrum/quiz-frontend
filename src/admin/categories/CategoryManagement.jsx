@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import CategoryList from "./CategoryList";
 import CategoryEditor from "./CategoryEditor";
 import { categoryNameError, emptyCategory, loadCategoryManagement } from "./categoryData";
-import ImportIcon from "../question-import/ImportIcon";
+import AdminActionIcon from "../AdminActionIcon";
 import layoutStyles from "../AdminLayout.module.css";
 import styles from "./CategoryManagement.module.css";
 
@@ -154,7 +154,7 @@ export default function CategoryManagement({ request, onSaved, onDeleted }) {
     <section className={styles.management} data-admin-page="categories" aria-label="Kategoriadministration">
       <header className={`${layoutStyles.header} ${styles.pageHeader}`}>
         <div className={styles.pageTitle}><h1>Kategorier</h1><span className={styles.total} aria-label={loading || loadError ? "Antal kategorier ukendt" : `${rows.length} kategorier`}>{loading ? "…" : loadError ? "–" : rows.length.toLocaleString("da-DK")}</span></div>
-        <button type="button" className={styles.primary} onClick={() => edit()} disabled={busy || loading || Boolean(loadError)}><ImportIcon name="plus" />Opret kategori</button>
+        <button type="button" className={styles.primary} onClick={() => edit()} disabled={busy || loading || Boolean(loadError)}><AdminActionIcon name="plus" />Opret kategori</button>
       </header>
       {loadError ? <div className={styles.loadError} role="alert">{loadError}<button type="button" className={styles.secondary} onClick={() => { setLoading(true); setLoadError(""); setRevision(value => value + 1); }}>Prøv igen</button></div> : <>
         <CategoryList categories={rows} loading={loading} busy={busy || loading} selectedId={draft.id} onEdit={edit}

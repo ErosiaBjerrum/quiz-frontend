@@ -1,9 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { difficulties } from "../../components/quizSettings";
-import { QuestionEditor } from "../QuestionTable";
+import { difficulties } from "../../quiz/quizSettings";
+import { QuestionEditor } from "../questions/QuestionTable";
 import ImportUpload from "./ImportUpload";
 import ImportPreview from "./ImportPreview";
-import ImportIcon from "./ImportIcon";
+import AdminActionIcon from "../AdminActionIcon";
 import { countImportStatuses, importPage, maxImportMiB, mergePreviewRows, selectedImportRows } from "./importRows";
 import { progressText, submitImport } from "./importRequest";
 import styles from "./QuestionImport.module.css";
@@ -232,7 +232,7 @@ export default function QuestionImport({ categories, request, addCategory }) {
       {operation?.type === "validate" && <ImportProgress operation={operation} total={rows.length} />}
       {notice && (
         <div className={styles.notice} data-kind={notice.kind} role={notice.kind === "error" ? "alert" : "status"}>
-          <ImportIcon name={notice.kind === "error" ? "error" : "checkCircle"} />
+          <AdminActionIcon name={notice.kind === "error" ? "error" : "checkCircle"} />
           <span>{notice.text}</span>
         </div>
       )}
@@ -240,11 +240,11 @@ export default function QuestionImport({ categories, request, addCategory }) {
         <>
           {missing.size > 0 && (
             <div className={styles.missingCategories}>
-              <p><ImportIcon name="info" />Ukendte kategorier skal vælges eller oprettes.</p>
+              <p><AdminActionIcon name="info" />Ukendte kategorier skal vælges eller oprettes.</p>
               <div className={styles.categoryActions}>
                 {[...missing.values()].map(name => (
                   <button type="button" className={styles.secondary} key={name} disabled={busy || editing !== null}
-                    onClick={() => createMissingCategory(name)}><ImportIcon name="plus" />Opret kategorien »{name}«</button>
+                    onClick={() => createMissingCategory(name)}><AdminActionIcon name="plus" />Opret kategorien »{name}«</button>
                 ))}
               </div>
             </div>
@@ -264,13 +264,13 @@ export default function QuestionImport({ categories, request, addCategory }) {
             <ImportProgress operation={operation} total={selected.length} onCancel={cancelActive} />
           ) : (
             <div className={styles.footer}>
-              <p className={styles.info}><ImportIcon name="info" />
+              <p className={styles.info}><AdminActionIcon name="info" />
                 {selected.length < counts.valid ? "Fravalgte spørgsmål, dubletter og fejl springes over." : "Dubletter og spørgsmål med fejl springes over."}
               </p>
               <div className={styles.actions}>
                 <button type="button" className={styles.cancel} disabled={busy} onClick={cancelImport}>Annullér</button>
                 <button type="button" className={styles.primary} disabled={busy || editing !== null || !selected.length} onClick={importSelected}>
-                  <ImportIcon name="download" />Importér {selected.length} spørgsmål
+                  <AdminActionIcon name="download" />Importér {selected.length} spørgsmål
                 </button>
               </div>
             </div>

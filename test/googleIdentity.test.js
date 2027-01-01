@@ -19,7 +19,7 @@ function installBrowser(t) {
 
 test("Google sign-in loads the official SDK once for simultaneous callers", async t => {
   const scripts = installBrowser(t);
-  const { loadGoogleIdentity } = await import("../src/googleIdentity.js?concurrent");
+  const { loadGoogleIdentity } = await import("../src/account/googleIdentity.js?concurrent");
   const first = loadGoogleIdentity();
   const second = loadGoogleIdentity();
   assert.equal(first, second);
@@ -35,7 +35,7 @@ test("Google sign-in loads the official SDK once for simultaneous callers", asyn
 
 test("unavailable Google script can be retried", async t => {
   const scripts = installBrowser(t);
-  const { loadGoogleIdentity } = await import("../src/googleIdentity.js?retry");
+  const { loadGoogleIdentity } = await import("../src/account/googleIdentity.js?retry");
   const first = assert.rejects(loadGoogleIdentity(), /unavailable/);
   scripts[0].onerror();
   await first;

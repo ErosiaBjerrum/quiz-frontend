@@ -3,7 +3,7 @@ import { after, test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
-import { difficulties } from "../src/components/quizSettings.js";
+import { difficulties } from "../src/quiz/quizSettings.js";
 
 const vite = await createServer({
   appType: "custom",
@@ -12,16 +12,16 @@ const vite = await createServer({
 });
 after(() => vite.close());
 
-const { default: LobbyScreen, LobbyWaitingRoom } = await vite.ssrLoadModule("/src/components/LobbyScreen.jsx");
-const { default: MultiplayerLeaderboard } = await vite.ssrLoadModule("/src/components/MultiplayerLeaderboard.jsx");
-const { default: QuestionScreen } = await vite.ssrLoadModule("/src/components/QuestionScreen.jsx");
+const { default: MultiplayerFlow, LobbyWaitingRoom } = await vite.ssrLoadModule("/src/quiz/multiplayer/MultiplayerFlow.jsx");
+const { default: MultiplayerLeaderboard } = await vite.ssrLoadModule("/src/quiz/results/MultiplayerLeaderboard.jsx");
+const { default: QuestionScreen } = await vite.ssrLoadModule("/src/quiz/question/QuestionScreen.jsx");
 const { API_URL } = await vite.ssrLoadModule("/src/backendConfig.js");
-const { default: ResultScreen } = await vite.ssrLoadModule("/src/components/ResultScreen.jsx");
-const { avatarIds } = await vite.ssrLoadModule("/src/components/avatarCatalog.js");
-const { default: DisplayNameField } = await vite.ssrLoadModule("/src/components/DisplayNameField.jsx");
-const { readGame, readFeedback } = await vite.ssrLoadModule("/src/components/quizConnectionData.js");
+const { default: SingleplayerResultScreen } = await vite.ssrLoadModule("/src/quiz/results/SingleplayerResultScreen.jsx");
+const { avatarIds } = await vite.ssrLoadModule("/src/player/avatarCatalog.js");
+const { default: DisplayNameField } = await vite.ssrLoadModule("/src/player/DisplayNameField.jsx");
+const { readGame, readFeedback } = await vite.ssrLoadModule("/src/quiz/multiplayer/quizConnectionData.js");
 const { teamColors } = await vite.ssrLoadModule("/src/theme/index.js");
-const { default: ConnectionNotice } = await vite.ssrLoadModule("/src/components/ConnectionNotice.jsx");
+const { default: ConnectionNotice } = await vite.ssrLoadModule("/src/quiz/multiplayer/ConnectionNotice.jsx");
 const quizSession = { sessionId: 7, participantToken: "test-participant" };
 
 test("the neutral avatar catalog contains exactly 36 optional choices", () => {
@@ -241,8 +241,8 @@ test("the result shows shared third place and only first place when everyone tie
 
 test("the multiplayer lobby offers confirmed leave and initially disables the host's start button", () => {
   const room = { ...quizSession, roomCode: "0123", numberOfQuestions: 10 };
-  const host = renderToStaticMarkup(createElement(LobbyScreen, { room: { ...room, isHost: true } }));
-  const participant = renderToStaticMarkup(createElement(LobbyScreen, { room }));
+  const host = renderToStaticMarkup(createElement(MultiplayerFlow, { room: { ...room, isHost: true } }));
+  const participant = renderToStaticMarkup(createElement(MultiplayerFlow, { room }));
 
   assert.doesNotMatch(host + participant, /Er alle klar\?|Del koden med de andre/);
   assert.match(host, /Rumkode <strong><span>0<\/span><span>1<\/span><span>2<\/span><span>3<\/span><\/strong>/);
@@ -764,7 +764,7 @@ test("the multiplayer leave dialog describes what happens to the other players",
 });
 
 test("the singleplayer result shows the exact point share and the earned and maximum points", () => {
-  const page = renderToStaticMarkup(createElement(ResultScreen, {
+  const page = renderToStaticMarkup(createElement(SingleplayerResultScreen, {
     result: { score: 6_000, maxScore: 14_000 },
   }));
   assert.match(page, /<h2>Quiz gennemført!<\/h2>/);
@@ -788,7 +788,7 @@ test("singleplayer result titles and illustrations follow the unrounded point sh
   for (const { scores, title, illustration } of cases) {
     for (const score of scores) {
       await t.test(`${score}/1000 points shows ${title}`, () => {
-        const page = renderToStaticMarkup(createElement(ResultScreen, {
+        const page = renderToStaticMarkup(createElement(SingleplayerResultScreen, {
           result: { score, maxScore: 1000 },
         }));
         assert.ok(page.includes(`<h3>${title}</h3>`));

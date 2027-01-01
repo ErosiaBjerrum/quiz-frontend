@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useState } from "react";
-import { difficulties } from "../../components/quizSettings";
-import { QuestionBankPagination } from "../QuestionBankTable";
-import { DifficultyButtons } from "../QuestionTable";
-import ImportIcon from "./ImportIcon";
+import { difficulties } from "../../quiz/quizSettings";
+import { QuestionBankPagination } from "../questions/QuestionBankTable";
+import { DifficultyButtons } from "../questions/QuestionTable";
+import AdminActionIcon from "../AdminActionIcon";
 import styles from "./ImportPreview.module.css";
 
 const statusFilters = [
@@ -27,7 +27,7 @@ function ImportStatus({ row }) {
   const badge = statusBadges[status] ?? statusBadges.invalid;
   return (
     <span className={styles.badge} data-status={status} title={asText(row.message) || undefined}>
-      <ImportIcon name={badge.icon} />{badge.label}
+      <AdminActionIcon name={badge.icon} />{badge.label}
     </span>
   );
 }
@@ -80,7 +80,7 @@ function QuestionDetails({ row, busy, onSelectRow, onStep, onEdit, request, impo
           <h3>Svarmuligheder <span>· Spørgsmål {row.questionId}</span></h3>
           <ul className={styles.answers}>
             <li className={correct ? styles.correctAnswer : styles.missingAnswer}>
-              <ImportIcon name={correct ? "check" : "error"} />
+              <AdminActionIcon name={correct ? "check" : "error"} />
               <span>{correct || "Mangler korrekt svar"}</span>
               {correct && <strong>Korrekt</strong>}
             </li>
@@ -91,7 +91,7 @@ function QuestionDetails({ row, busy, onSelectRow, onStep, onEdit, request, impo
         {imageRef && <ExpandedImage key={imageRef} request={request} importId={importId} imageRef={imageRef} />}
       </div>
       {row.status === "duplicate" && asText(row.message) && (
-        <p className={styles.duplicateMessage}><ImportIcon name="duplicate" />{row.message}</p>
+        <p className={styles.duplicateMessage}><AdminActionIcon name="duplicate" />{row.message}</p>
       )}
       <div className={styles.detailActions}>
         {row.status === "valid" && (
@@ -106,7 +106,7 @@ function QuestionDetails({ row, busy, onSelectRow, onStep, onEdit, request, impo
               onStep={direction => onStep(row, direction)} />
           </div>
           <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => onEdit(row.index)}>
-            <ImportIcon name="edit" />Redigér
+            <AdminActionIcon name="edit" />Redigér
           </button>
         </div>
       </div>
@@ -122,13 +122,13 @@ export default function ImportPreview({ rows, counts, status, onStatusChange, bu
   return (
     <section className={styles.previewCard} aria-label="Forhåndsvisning" aria-busy={busy}>
       <div className={styles.header}>
-        <h2><ImportIcon name="preview" className={styles.headingIcon} />Forhåndsvisning</h2>
-        <span className={styles.imageCount}><ImportIcon name="image" />{counts.withImage} med billede</span>
+        <h2><AdminActionIcon name="preview" className={styles.headingIcon} />Forhåndsvisning</h2>
+        <span className={styles.imageCount}><AdminActionIcon name="image" />{counts.withImage} med billede</span>
         <div className={styles.statusTabs} role="group" aria-label="Valideringsstatus">
           {statusFilters.map(filter => (
             <button type="button" key={filter.key} data-status={filter.value} aria-pressed={status === filter.value}
               disabled={busy} onClick={() => onStatusChange(filter.value)}>
-              {filter.icon && <ImportIcon name={filter.icon} />}{filter.label} {counts[filter.key]}
+              {filter.icon && <AdminActionIcon name={filter.icon} />}{filter.label} {counts[filter.key]}
             </button>
           ))}
         </div>
@@ -154,7 +154,7 @@ export default function ImportPreview({ rows, counts, status, onStatusChange, bu
                         aria-expanded={isExpanded} aria-controls={isExpanded ? detailsId : undefined}
                         aria-describedby={error ? `${detailsId}-error` : undefined}
                         disabled={busy || isEditing} onClick={() => onExpand(row.index)}>
-                        <ImportIcon name={isExpanded ? "down" : "right"} className={styles.chevron} />
+                        <AdminActionIcon name={isExpanded ? "down" : "right"} className={styles.chevron} />
                         {row.thumbnail && <img className={styles.thumbnail} src={row.thumbnail} alt="Billede til spørgsmålet" loading="lazy" />}
                         <span className={styles.questionContent}>
                           <strong>{question}</strong>
@@ -192,7 +192,7 @@ export default function ImportPreview({ rows, counts, status, onStatusChange, bu
         <div className={styles.bulkButtons}>
           <button type="button" disabled={actionsDisabled || selectedCount === counts.valid} onClick={onSelectAll}>Vælg alle gyldige</button>
           <button type="button" disabled={actionsDisabled || selectedCount === 0} onClick={onClearSelection}>Fravælg alle</button>
-          <button type="button" disabled={actionsDisabled || counts.all === 0} onClick={onRevalidate}><ImportIcon name="reset" />Kontrollér igen</button>
+          <button type="button" disabled={actionsDisabled || counts.all === 0} onClick={onRevalidate}><AdminActionIcon name="reset" />Kontrollér igen</button>
         </div>
       </div>
     </section>

@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
-import { expiresSoon, postAuth, requestAuth, refreshAuthSession, restoreSession } from "./auth";
-import AccountScreen from "./components/AccountScreen";
-import QuizFlow from "./components/QuizFlow";
-import HomePage from "./pages/HomePage";
-import ProfilePage from "./pages/ProfilePage";
-import UserChoicePage from "./pages/UserChoicePage";
+import { expiresSoon, postAuth, requestAuth, refreshAuthSession, restoreSession } from "./account/auth";
+import AccountScreen from "./account/AccountScreen";
+import QuizFlow from "./quiz/QuizFlow";
+import HomePage from "./home/HomePage";
+import ProfilePage from "./account/ProfilePage";
+import UserChoicePage from "./account/UserChoicePage";
 import AdminPage from "./admin/AdminPage";
 import { AdminOverview, AdminCreateQuestion, AdminQuestionBank, AdminQuestionImport, AdminCategories } from "./admin/AdminSections";
-import screen from "./components/Screen.module.css";
-import { loadQuizRoom } from "./components/quizRoomStorage";
+import screen from "./styles/Screen.module.css";
+import { loadQuizRoom } from "./quiz/multiplayer/quizRoomStorage";
 import { theme } from "./theme";
 import Button from "./components/Button";
 

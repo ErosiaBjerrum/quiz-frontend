@@ -38,3 +38,8 @@ dist-ssr
 
 # ZIP archives
 *.zip
+
+# Local reports and design references
+/BornQuiz-*.html
+/Arkadehavnen-start/
+/Spoergsmaal-A/
